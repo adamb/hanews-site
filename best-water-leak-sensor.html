@@ -3,21 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The best water leak sensor for Home Assistant (2026) — HA News</title>
-  <meta name="description" content="Best water leak sensor for Home Assistant in 2026: Aqara T1 and ThirdReality on Zigbee, Zooz ZSE42 on Z-Wave, Shelly Flood on Wi-Fi, plus how to pair each one and trigger a shut-off valve.">
+  <title>The best water leak sensors for Home Assistant: Thread and Matter picks (2026) — HA News</title>
+  <meta name="description" content="Best water leak sensors for Home Assistant in 2026: the IKEA KLIPPBOK Matter-over-Thread sensor as the top pick, YoLink for long range, Eve Water Guard, plus Thread setup and where to place sensors.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="The best water leak sensors for Home Assistant: Thread and Matter picks (2026)">
+  <meta property="og:description" content="Best water leak sensors for Home Assistant in 2026: the IKEA KLIPPBOK Matter-over-Thread sensor as the top pick, YoLink for long range, Eve Water Guard, plus Thread setup and where to place sensors.">
+  <meta property="og:url" content="https://hanews.org/best-water-leak-sensor">
+  <meta property="og:image" content="https://hanews.org/images/ikea-klippbok-water-leak-sensor.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://hanews.org/best-water-leak-sensor">
   <meta name="robots" content="index, follow">
   <link rel="stylesheet" href="styles.css">
   <script src="/ga.js" defer></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "The best water leak sensor for Home Assistant (2026)", "image": "https://hanews.org/images/aqara-water-leak-sensor-t1.jpg", "datePublished": "2026-11-03", "dateModified": "2026-11-03", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/best-water-leak-sensor"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the best water leak sensor for Home Assistant in 2026?", "acceptedAnswer": {"@type": "Answer", "text": "For a Zigbee network, the Aqara Water Leak Sensor T1 is the smallest and simplest choice and pairs straight to ZHA. On Z-Wave, the Zooz ZSE42 is the equivalent pick, and it is designed to pair with a Z-Wave valve actuator. With no radio at all, the Shelly Flood runs on Wi-Fi and needs no hub."}}, {"@type": "Question", "name": "Do I need a hub for a Zigbee water leak sensor, or does ZHA pair it directly?", "acceptedAnswer": {"@type": "Answer", "text": "No vendor hub is needed. Zigbee sensors pair through the Zigbee Home Automation integration, which talks directly to a USB or network Zigbee coordinator. The Aqara hub is only required if you use Aqara's own app."}}, {"@type": "Question", "name": "Zigbee or Z-Wave water leak sensor — which reaches further?", "acceptedAnswer": {"@type": "Answer", "text": "Both are mesh radios, so reach depends on the mains-powered devices already in your house. Zooz claims up to 1300 feet for the ZSE42 with a hub that supports Z-Wave Long Range. In a house that already has one radio, staying on it costs nothing and avoids a second network."}}, {"@type": "Question", "name": "Will an Aqara leak sensor work in Home Assistant without the Aqara hub?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, as a Zigbee sensor it joins ZHA or Zigbee2MQTT through your own coordinator. Aqara's T1 product page does not publish battery life or IP rating in its HTML, so confirm those on the printed manual or the device page in ZHA or Zigbee2MQTT."}}, {"@type": "Question", "name": "How do I make a water leak sensor close a shut-off valve automatically?", "acceptedAnswer": {"@type": "Answer", "text": "Pair the sensor with a valve controller on the same radio and drive it from a Home Assistant automation. Aqara makes the Valve Controller T1, and Zooz positions the ZSE42 to work with a Z-Wave valve actuator such as its Titan. Detection and shut-off stay local, with no cloud round trip."}}, {"@type": "Question", "name": "How long do water leak sensor batteries last?", "acceptedAnswer": {"@type": "Answer", "text": "Shelly rates the Flood at up to 18 months on one CR123A, which the vendor does not include and says must not be a rechargeable. The Zooz ZSE42 uses a single CR2032. Aqara and ThirdReality do not publish a battery figure on the pages we read, so check the manual before planning a replacement schedule."}}, {"@type": "Question", "name": "Can a leak sensor sit in a sump pit or under a water heater where it might get submerged?", "acceptedAnswer": {"@type": "Answer", "text": "Not with these sensors. Zooz states plainly that the ZSE42 is sealed but not submersible and cannot be used in pools or aquariums, and the Aqara and ThirdReality pages do not claim submersion ratings at all. Put the sensor on the floor beside the hazard, not in standing water."}}]}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "The best water leak sensors for Home Assistant: Thread and Matter picks (2026)", "image": "https://hanews.org/images/ikea-klippbok-water-leak-sensor.jpg", "datePublished": "2026-11-03", "dateModified": "2026-12-30", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/best-water-leak-sensor"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the best water leak sensor for Home Assistant in 2026?", "acceptedAnswer": {"@type": "Answer", "text": "For most homes, the IKEA KLIPPBOK: a $11.99 Matter-over-Thread sensor that beeps on its own and works with Home Assistant through a Thread border router. For long distances, such as outbuildings or a water tank, a YoLink leak sensor with a YoLink hub is the better choice."}}, {"@type": "Question", "name": "Does the IKEA KLIPPBOK need the DIRIGERA hub?", "acceptedAnswer": {"@type": "Answer", "text": "No. It needs a Thread border router and a Matter controller. IKEA's DIRIGERA hub can provide those, but so can Home Assistant with a Thread radio, or another platform's border router."}}, {"@type": "Question", "name": "Is the IKEA BADRING the same as KLIPPBOK?", "acceptedAnswer": {"@type": "Answer", "text": "No. BADRING was IKEA's Zigbee leak sensor, and IKEA now lists it as retired. KLIPPBOK is IKEA's current Matter-over-Thread leak sensor."}}, {"@type": "Question", "name": "Does YoLink work locally with Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "The official built-in YoLink integration connects through YoLink's cloud. YoLink's Local Hub offers a local API, but it was unavailable when we checked. YoLink leak sensors paired directly with a YoLink valve controller can still shut off water locally if the internet goes down."}}, {"@type": "Question", "name": "Is Eve Water Guard a Matter device?", "acceptedAnswer": {"@type": "Answer", "text": "Not according to Eve's own page, which still describes Matter support as a future update, and it isn't in the CSA's list of certified Matter products. It uses Thread and Bluetooth with Apple Home."}}]}]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <div class="topbar" aria-hidden="true"></div>
   <header class="masthead">
     <div class="masthead__meta">
-      <span class="dateline">Monday, 2 November 2026</span>
+      <span class="dateline">Wednesday, 30 December 2026</span>
       <div class="masthead__aside">
         <span class="masthead__edition">Home automation edition</span>
         <button type="button" class="signup-trigger">Get the briefing</button>
@@ -44,115 +50,119 @@
     <div class="sheet page-with-rail">
       <div class="page-inner">
         <p class="kicker">Guide · Sensors</p>
-        <h1>The best water leak sensor for Home Assistant (2026)</h1>
-        <p class="byline">HA News · 3 Nov 2026</p>
+        <h1>The best water leak sensors for Home Assistant: Thread and Matter picks (2026)</h1>
+        <p class="byline">HA News · Updated 30 Dec 2026</p>
 
-        <p>A water leak sensor is the cheapest insurance in a smart home, and it's the one device where reaction time matters more than features: either Home Assistant knows the laundry feed is dripping, or it doesn't. <strong>If you already run Zigbee, the best water leak sensor for Home Assistant is the Aqara Water Leak Sensor T1</strong> — small enough to slide under a dishwasher, and it pairs straight into ZHA with no Aqara hub. On Z-Wave, the Zooz ZSE42 is the equivalent pick. If you have no radio at all, the Shelly Flood runs on Wi-Fi and needs nothing in the middle.</p>
+        <p>A water leak sensor is cheap insurance, and it's one of the few smart-home devices where a few minutes really matter. <strong>For most homes, the best water leak sensor to buy now is the IKEA KLIPPBOK</strong>, a Matter-over-Thread sensor that costs $11.99, beeps on its own when it touches water, and joins Home Assistant through a Thread border router without an IKEA hub. <strong>If the leak could happen far from the house</strong> — a detached garage, a pump house, a well or a water tank — <strong>the long-range pick is a YoLink leak sensor</strong>, which talks to its own hub over a LoRa-based radio.</p>
 
-        <p>The advice below follows the radio decision, not the brand. Pick the sensor that speaks a protocol your house already has, then spend the effort on placement and on making something close the valve.</p>
+        <p>This guide covers Thread and Matter sensors, which are the sensible default for anyone starting fresh. If you already run a Zigbee or Z-Wave network, see <a href="/zigbee-z-wave-water-leak-sensors">water leak sensors for Zigbee and Z-Wave setups</a> instead.</p>
 
         <figure class="figure">
-          <img src="images/aqara-water-leak-sensor-t1.jpg" alt="Aqara Water Leak Sensor T1, a small white puck with two metal probe contacts on the base" width="2560" height="2491" loading="lazy">
-          <figcaption>Aqara Water Leak Sensor T1. Photo: <a href="https://www.aqara.com/en/product/water-leak-sensor-t1/">Aqara</a></figcaption>
+          <img src="images/ikea-klippbok-water-leak-sensor.jpg" alt="IKEA KLIPPBOK water leak sensor, a small white oval puck with a speaker grille and an LED" width="1000" height="1000">
+          <figcaption>IKEA KLIPPBOK water leak sensor. Photo: <a href="https://www.ikea.com/us/en/p/klippbok-water-leak-sensor-smart-50617769/">IKEA</a></figcaption>
         </figure>
 
         <h2>The short list</h2>
         <table>
-          <caption>Four sensors, three radios</caption>
-          <thead><tr><th>Sensor</th><th>Radio</th><th>How it lands in Home Assistant</th><th>Best for</th></tr></thead>
+          <caption>Thread and Matter leak sensors, plus the long-range option</caption>
+          <thead><tr><th>Sensor</th><th>Radio</th><th>Price checked 30 Dec 2026</th><th>Best for</th></tr></thead>
           <tbody>
-            <tr><td>Aqara Water Leak Sensor T1</td><td>Zigbee</td><td>ZHA or Zigbee2MQTT, via your own coordinator</td><td>Smallest footprint, existing Zigbee mesh</td></tr>
-            <tr><td>ThirdReality Smart Water Leak Sensor</td><td>Zigbee</td><td>ZHA or Zigbee2MQTT</td><td>A local 120 dB alarm that works with the hub down</td></tr>
-            <tr><td>Zooz ZSE42 Water Leak XS</td><td>Z-Wave (800 series)</td><td>Z-Wave JS app plus the Z-Wave integration</td><td>An existing Z-Wave network and a valve on the same radio</td></tr>
-            <tr><td>Shelly Flood</td><td>Wi-Fi 2.4 GHz</td><td>Shelly integration or MQTT</td><td>No hub, and a Wi-Fi access point near the leak</td></tr>
+            <tr><td>IKEA KLIPPBOK</td><td>Matter over Thread</td><td>$11.99 at IKEA (batteries not included)</td><td>Most homes; cheap enough to put one at every risky spot</td></tr>
+            <tr><td>YoLink Water Leak Sensor 4</td><td>YoLink LoRa, needs a YoLink hub</td><td>$19.99 at YoLink, hub $23.59</td><td>Long distances: outbuildings, wells, tanks</td></tr>
+            <tr><td>YoLink Water Leak Sensor 1</td><td>YoLink LoRa, needs a YoLink hub</td><td>$16.99 at YoLink, hub $23.59</td><td>The cheaper YoLink sensor, rated IP68</td></tr>
+            <tr><td>YoLink Water Leak Sensor 2</td><td>YoLink LoRa, needs a YoLink hub</td><td>$24.99 at YoLink, hub $23.59</td><td>A 1.2 m sensing cable that covers a strip of floor</td></tr>
+            <tr><td>Eve Water Guard</td><td>Thread and Bluetooth (Apple Home)</td><td>See Eve's store</td><td>Apple households that want a loud siren and a sensing cable</td></tr>
           </tbody>
         </table>
 
-        <h2>Zigbee pick: Aqara Water Leak Sensor T1</h2>
-        <p>Aqara lists the T1 under Sensors on its global site alongside the Door and Window Sensor P2 and the Motion Sensor P1, which is the company telling you it's a mainstream part of the line rather than a one-off. It's a Zigbee device: the two probe contacts on the base bridge when water reaches them, and the sensor reports.</p>
-        <p>Two things are worth saying plainly. First, you don't need the Aqara hub. The Zigbee Home Automation integration talks directly to a USB or network coordinator and pairs devices itself, and Aqara's hub only matters if you want Aqara's app. Second, Aqara's product page renders its spec tab in the browser, so battery life and any IP rating are not in the page HTML. That's not a reason to avoid the sensor, but it is a reason to check the printed manual or the device page in ZHA or Zigbee2MQTT rather than trusting a review's number. <a href="https://www.amazon.com/s?k=Aqara+Water+Leak+Sensor+T1&amp;tag=hanews01-20" rel="sponsored nofollow">Aqara Water Leak Sensor T1 on Amazon</a>.</p>
+        <h2>Top pick: IKEA KLIPPBOK</h2>
+        <p>IKEA's current smart water leak sensor is the <strong>KLIPPBOK</strong> (article number 506.177.69), part of the Matter-over-Thread range IKEA rolled out from late 2025. If you remember IKEA's older BADRING leak sensor, that was a Zigbee device, and IKEA now lists BADRING as retired. KLIPPBOK is the Matter-over-Thread replacement.</p>
+        <p>IKEA's product page says the sensor "beeps if there's a leak", so it warns you in the room even if it was never connected to anything. When it is connected to a hub, it also sends a notification to your phone. IKEA says it is built on Matter and "uses Matter over Thread, which means that you need a Thread Border Router to control it through your phone, for example our DIRIGERA hub." DIRIGERA is one option, not a requirement: any Thread border router plus a Matter controller works, including Home Assistant with its own Thread radio. IKEA lists Amazon, Apple, Google, Homey and Samsung as examples of compatible systems.</p>
+        <p>It runs on two AAA batteries, which are sold separately; IKEA recommends its LADDA rechargeable AAA cells. IKEA's manual says two new LADDA batteries should last about 24 months, and that the sensor gives a warning sound every 5 hours and flashes red when the battery is low. The sensor measures about 3 by 2 by 1 inches. IKEA lists it at $11.99 in the US, and it was sold online when we checked.</p>
+        <p>One thing to know before you buy several: KLIPPBOK's rating on IKEA's US site is 3.7 out of 5 from 200 reviews, and IKEA's summary of those reviews notes that many customers report connectivity problems, with devices dropping off the Thread network. Others report easy pairing with Home Assistant. Keep the firmware current — IKEA released firmware 1.1.1 in late 2026 with Matter 1.5 and Thread 1.4, which it describes as improving stability — and make sure there's a mains-powered Thread device reasonably close by. Because the sensor still beeps locally if it loses its connection, it can still warn someone at home, but it's worth adding a Home Assistant automation that notifies you if a leak sensor becomes unavailable, so a dropped sensor doesn't go unnoticed.</p>
 
-        <h2>Zigbee alternative: ThirdReality Smart Water Leak Sensor</h2>
-        <p>The ThirdReality sensor is also Zigbee, and it carries a 120 dB onboard alarm. That matters more than it sounds: if Home Assistant is restarting, or the coordinator is unplugged, the sensor still makes noise in the room where the water is. The vendor sells it direct in single and multi-pack variants, and confirms Zigbee rather than Wi-Fi. If you want a sensor that shouts before the automation even runs, this is the one. <a href="https://www.amazon.com/s?k=ThirdReality+Water+Leak+Sensor&amp;tag=hanews01-20" rel="sponsored nofollow">ThirdReality Water Leak Sensor on Amazon</a>.</p>
-
-        <figure class="figure">
-          <img src="images/thirdreality-water-leak-sensor.jpg" alt="ThirdReality Smart Water Leak Sensor, a white rectangular Zigbee sensor with a probe plate on top" width="1080" height="1080" loading="lazy">
-          <figcaption>ThirdReality Smart Water Leak Sensor. Photo: <a href="https://thirdreality.com/products/water-leak-sensor">ThirdReality</a></figcaption>
-        </figure>
-
-        <h2>Z-Wave pick: Zooz ZSE42 Water Leak XS</h2>
-        <p>Zooz's ZSE42 is the sensor you buy because your house already speaks Z-Wave. It runs on a single CR2032 coin cell, uses an 800-series chip, and is 0.3 inches thick — thin enough to sit under a fridge or a washing machine without lifting anything. Pairing is SmartStart: scan the QR code, enter the PIN, and the Z-Wave JS app adds it.</p>
-        <p>The range claim is the interesting one. Zooz says that with a hub supporting Z-Wave Long Range the signal can extend to 1300 feet. That's a marketing number measured in ideal conditions, not a promise about your basement, but on a large property it's the reason to prefer Z-Wave over a Wi-Fi sensor at the far end of a garden room. Zooz also registers the ZSE42 for a five-year warranty. See <a href="z-wave-hub">the Z-Wave hub guide</a> if you're still choosing an adapter. <a href="https://www.amazon.com/s?k=Zooz+ZSE42+Water+Leak+XS&amp;tag=hanews01-20" rel="sponsored nofollow">Zooz ZSE42 on Amazon</a>.</p>
+        <h2>Long-range pick: YoLink leak sensors</h2>
+        <p>YoLink sensors don't use Thread, Matter, Zigbee, Wi-Fi or Z-Wave. They talk to a YoLink hub over YoLink's own LoRa-based radio, and the hub connects to your network by Ethernet or 2.4 GHz Wi-Fi. YoLink rates the hub's radio range at up to 2,034 ft in open air, and says buildings and site conditions can reduce coverage. That's still far beyond what a Thread or Zigbee sensor normally reaches, which is why YoLink makes sense for a detached garage, a pump house, a well house or a water tank away from the house.</p>
 
         <figure class="figure">
-          <img src="images/zooz-zse42-water-leak-xs.jpeg" alt="Zooz ZSE42 Water Leak XS sensor, a flat white Z-Wave sensor with a small logo" width="1024" height="683" loading="lazy">
-          <figcaption>Zooz ZSE42 Water Leak XS. Photo: <a href="https://www.getzooz.com/zooz-zse42-water-leak-xs-sensor/">Zooz</a></figcaption>
+          <img src="images/yolink-water-leak-sensor-4.jpg" alt="YoLink Water Leak Sensor 4, a white square sensor with contacts on top" width="1000" height="1000" loading="lazy">
+          <figcaption>YoLink Water Leak Sensor 4. Photo: <a href="https://shop.yosmart.com/products/ys7906">YoLink</a></figcaption>
         </figure>
 
-        <h2>No-hub pick: Shelly Flood</h2>
-        <p>The Shelly Flood is a Wi-Fi sensor — 802.11 b/g/n on 2.4 GHz — so there is no coordinator to buy and nothing to flash. It takes one CR123A 3 V lithium cell, which Shelly does not include and says must not be a rechargeable, and rates battery life at up to 18 months. It also reports temperature: operational range is -40 to +40 °C, with measurement from -40 to 60 °C at ±1 °C. The body is 70 mm by 19 mm.</p>
-        <p>On the software side it's unusually open for a consumer sensor: an embedded web server, plus MQTT, CoAP and REST. In Home Assistant that means the Shelly integration or MQTT, and either way you're not dependent on a vendor cloud. The tradeoff is honest and stated in the spec sheet: Wi-Fi means you need 2.4 GHz coverage where the leak would happen, and a battery Wi-Fi device that talks every so often will not last as long as a Zigbee sensor that whispers to a coordinator in the next room. <a href="https://www.amazon.com/s?k=Shelly+Flood+water+sensor&amp;tag=hanews01-20" rel="sponsored nofollow">Shelly Flood on Amazon</a>.</p>
-
-        <figure class="figure">
-          <img src="images/shelly-flood.png" alt="Shelly Flood Wi-Fi water leak sensor, a white rounded rectangle with the Shelly logo" width="1000" height="1000" loading="lazy">
-          <figcaption>Shelly Flood. Photo: <a href="https://www.shelly.com/products/shelly-flood">Shelly</a></figcaption>
-        </figure>
-
-        <h2>How each one pairs with Home Assistant</h2>
-        <p>The three radios mean three different setup paths, and knowing which one you're on saves an hour of confusion.</p>
         <ul>
-          <li><strong>Zigbee (Aqara, ThirdReality).</strong> The <a href="https://www.home-assistant.io/integrations/zha/">ZHA integration</a> talks directly to a USB or network coordinator, with no vendor hub. The documentation covers adding devices, router devices, OTA firmware updates and a network-topology view. Choose your coordinator from <a href="zigbee-hub">the Zigbee hub guide</a>.</li>
-          <li><strong>Z-Wave (Zooz).</strong> You need a Z-Wave adapter plus the Z-Wave JS app and server, then the Z-Wave integration adds devices. SmartStart inclusion is by QR code, and the integration exposes notification and event entities and supports firmware updates from the UI — see the <a href="https://www.home-assistant.io/integrations/zwave_js/">Z-Wave JS documentation</a>.</li>
-          <li><strong>Wi-Fi (Shelly).</strong> The Flood arrives through the Shelly integration or MQTT. No radio coordinator involved, and no cloud account required to keep it working locally.</li>
+          <li><strong>Water Leak Sensor 4 ($19.99).</strong> Contacts on the top catch drips from above, and contacts underneath catch pooling water. When enabled, a built-in sounder gives a local alert, and it has a configurable low-temperature warning. YoLink rates it IP66 and says a hub is required for app alerts and full functionality.</li>
+          <li><strong>Water Leak Sensor 1 ($16.99).</strong> Also has electrodes on both sides for drips from above and pooling below. Unlike Sensors 4 and 2, its product page doesn't mention a built-in sounder. YoLink rates it IP68 and says it is for indoor use. A hub is required for app features.</li>
+          <li><strong>Water Leak Sensor 2 ($24.99, sale price).</strong> Uses a 1.2 m sensing cable, so you can lay the cable where water might appear and keep the sensor body dry. It has a built-in sounder. The body is rated IP50.</li>
         </ul>
-        <p>Still weighing radios generally? <a href="zigbee-vs-z-wave">Zigbee vs Z-Wave</a> covers the mesh behaviour that decides which sensors report quickly in a real house.</p>
+        <p>Every YoLink leak sensor needs a YoLink hub, which costs $23.59. YoLink also sells a starter kit with the hub and four Water Leak Sensor 4 units for $72.99. All of the sensors use two AAA batteries.</p>
+        <p><strong>Home Assistant:</strong> the built-in <a href="https://www.home-assistant.io/integrations/yolink/">YoLink integration</a> is official and lists Water Leak Sensor 1, 2 and 4 among its supported devices. It links your YoLink account and, as Home Assistant's documentation notes, receives updates from YoLink's cloud. YoLink's own Home Assistant guide says the built-in integration is a cloud connection. YoLink sells a separate Local Hub with a local API, but it was listed at $199.90 and unavailable when we checked, and YoLink says that hub's local features don't change how the built-in integration connects.</p>
+        <p><strong>Shutting off water:</strong> YoLink says a compatible leak sensor paired directly with a compatible YoLink valve controller through its Control-D2D pairing can close the valve locally even if the internet is down. Phone alerts still depend on the hub's connection.</p>
 
-        <h2>Making the sensor close the valve</h2>
-        <p>A notification at 3 a.m. is worth having. Water off is worth more. Both vendors in this roundup treat shut-off as the natural pairing rather than an add-on: Zooz explicitly positions the ZSE42 to work with a Z-Wave valve actuator such as its Titan, and Aqara sells the Valve Controller T1, a motorised ball-valve controller listed under its Controllers.</p>
-        <p>The automation itself is short. Trigger on the sensor's leak event, action on the valve entity, plus a notification so you know why the water stopped. Keeping sensor and actuator on the same radio keeps the whole chain local — no cloud round trip between the puddle and the valve. <a href="https://www.amazon.com/s?k=Aqara+Valve+Controller+T1&amp;tag=hanews01-20" rel="sponsored nofollow">Aqara Valve Controller T1 on Amazon</a>.</p>
+        <h2>Also worth knowing: Eve Water Guard</h2>
+        <p>Eve Water Guard is a Thread leak detector aimed at Apple Home. Eve describes it as connecting over Bluetooth or Thread, with a 100 dB siren and flashing light, and a 6.5 ft (2 m) sensing cable that can be extended. It plugs into mains power, and because it's always on it acts as a Thread router, relaying traffic for other Thread devices. It needs a Thread border router such as a HomePod mini or Apple TV 4K.</p>
+        <p>Eve's product page still describes Matter as something coming "with a future software update", and Eve Water Guard does not appear in the Connectivity Standards Alliance's list of certified Matter products. Treat it as a Thread device for Apple Home rather than a Matter sensor. Home Assistant users can add HomeKit-compatible devices, including Thread ones, with the <a href="https://www.home-assistant.io/integrations/homekit_controller/">HomeKit Device integration</a>, which talks to them locally. It's a good fit if everyone in the house uses Apple devices and you want to cover a long stretch of floor with one cable.</p>
 
-        <h2>Setup, in order</h2>
+        <h2>Matter sensors that don't use Thread</h2>
+        <p>Some current Matter leak sensors use Wi-Fi instead of Thread, so they need a Matter controller but no Thread border router. Two examples: the <a href="https://www.shelly.com/products/shelly-flood-gen4">Shelly Flood Gen4</a> is Matter-certified and offers Wi-Fi, Zigbee and Bluetooth, with a 2 m sensing cable, and the <a href="https://thirdreality.com/product/smart-water-leak-km1/">ThirdReality Smart Water Leak Kit KM1</a> is Matter over Wi-Fi, pairing one controller with a 100 dB alarm and three detectors ($29.99 on sale from $39.99). They're reasonable choices if you have Wi-Fi coverage where the leak would happen and don't want to set up Thread.</p>
+        <p>We didn't find a current Aqara leak sensor that uses Thread. Aqara's Water Leak Sensor T1 is Zigbee and is covered in the <a href="/zigbee-z-wave-water-leak-sensors">Zigbee and Z-Wave guide</a>.</p>
+
+        <h2>Which one should you buy?</h2>
+        <ul>
+          <li><strong>Starting fresh, or already using Thread:</strong> IKEA KLIPPBOK. At $11.99 you can cover the water heater, washer, sinks and AC drain without spending much.</li>
+          <li><strong>A leak could happen far from the house:</strong> YoLink, with its hub. Budget for the hub as well as the sensors.</li>
+          <li><strong>Apple Home household that wants a siren and cable:</strong> Eve Water Guard.</li>
+          <li><strong>No Thread border router, good Wi-Fi:</strong> a Matter-over-Wi-Fi sensor such as Shelly Flood Gen4.</li>
+          <li><strong>Already running Zigbee or Z-Wave:</strong> stay on that network. See <a href="/zigbee-z-wave-water-leak-sensors">Zigbee and Z-Wave leak sensors</a>.</li>
+        </ul>
+
+        <h2>Adding a Thread leak sensor to Home Assistant</h2>
         <ol>
-          <li>Decide the radio first: Zigbee if you run ZHA or Zigbee2MQTT, Z-Wave if you run Z-Wave JS, Wi-Fi if you run neither and have coverage.</li>
-          <li>Plug a Zigbee coordinator on a USB extension cable, away from USB 3 ports, or attach a network coordinator by Ethernet. Home Assistant Green has no built-in Zigbee radio.</li>
-          <li>For Z-Wave, attach the adapter, install the Z-Wave JS app, then add the integration and pair by QR code and PIN.</li>
-          <li>Add the sensor in Home Assistant and give it a name that says where it is — "Kitchen sink" beats "Water leak sensor 2".</li>
-          <li>Test it with a wet paper towel on the contacts rather than guessing. Note how long the notification takes.</li>
-          <li>Only then add the valve automation, so you know the trigger works before it can shut your water off by mistake.</li>
+          <li><strong>Have a Thread border router.</strong> Home Assistant can be one with a Thread radio such as the Home Assistant Connect ZBT-2 or Yellow, using the OpenThread Border Router app. A HomePod mini, Apple TV 4K or Nest Hub can also act as one. See <a href="/thread-border-router">our Thread border router guide</a>.</li>
+          <li><strong>Install the Matter integration.</strong> Home Assistant runs its Matter controller as the Matter Server app, which is supported on Home Assistant OS.</li>
+          <li><strong>Share Thread credentials with your phone.</strong> In the Home Assistant Companion app, sync the Thread credentials so the phone can put the sensor on your Thread network.</li>
+          <li><strong>Add the device.</strong> In the Companion app, add a Matter device and scan the QR code or enter the setup code printed on the sensor or its paperwork. Keep a photo of that code in case you ever reset it.</li>
+          <li><strong>Name it by location</strong> — "Water heater" beats "Leak sensor 3" — and test it by wetting the contacts with a damp paper towel.</li>
+          <li><strong>Then add alerts or a valve automation,</strong> once you know the sensor reports reliably.</li>
         </ol>
+        <p>More detail on the controller side is in <a href="/matter-controller">what a Matter controller is</a>.</p>
 
 <aside class="rail-sub article-cta" aria-label="Newsletter">
-  <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Zigbee, Z-Wave and ESPHome releases, sourced from the projects themselves.</p>
+  <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Thread, ESPHome and local-first devices, sourced from the projects themselves.</p>
   <button type="button" class="signup-trigger">Get the briefing</button>
 </aside>
-        <h2>Gotchas worth knowing before you buy</h2>
-        <p><strong>None of these are submersible.</strong> Zooz states it outright: the ZSE42 is sealed but cannot be used in pools or aquariums, or submerged. Aqara and ThirdReality don't claim a submersion rating at all. A sump pit that fills is exactly the case where the sensor floats and stops reporting.</p>
-        <p><strong>Battery figures are thinner than reviews suggest.</strong> Shelly publishes 18 months for the Flood and Zooz names the cell but not a runtime. Aqara and ThirdReality were not in the HTML of their product pages, which render specs client-side. Verify against the manual or the device page in ZHA or Zigbee2MQTT before you commit to a yearly swap.</p>
-        <p><strong>Zigbee2MQTT's old Aqara slug is dead.</strong> There is no device page at the legacy Aqara leak-sensor URL, so don't follow a link from an old forum post — look the device up inside Zigbee2MQTT itself.</p>
-        <p><strong>Battery sensors are listeners, not routers.</strong> They sleep between reports, so reaction time depends on the device's reporting behaviour, which none of these vendors publish on the pages above. Test the actual delay with water; don't assume the mesh makes it instant.</p>
+
+        <h2>Making a leak close the water</h2>
+        <p>A phone alert is useful, but shutting off the water is better. Any of these sensors can trigger a smart shut-off valve through a Home Assistant automation: trigger on the sensor's leak state, close the valve, and send a notification so you know why the water stopped. Test the sensor first, and test the automation with a notification before you let it close the valve. YoLink leak sensors can also be paired directly with a YoLink valve controller, which YoLink says keeps working if the internet goes down.</p>
+
+        <h2>Where to put leak sensors</h2>
+        <ul>
+          <li><strong>Water heater:</strong> on the floor next to the tank, where water from the tank or its fittings will collect.</li>
+          <li><strong>Under sinks:</strong> inside the cabinet under the kitchen and bathroom sinks, near the supply lines and drain.</li>
+          <li><strong>Washing machine and dishwasher:</strong> on the floor behind or beside the appliance, near the hoses.</li>
+          <li><strong>Air conditioner drain pan and condensate line:</strong> in or beside the drain pan, and near where the condensate line ends or could clog. A clogged condensate line is a common source of slow leaks.</li>
+          <li><strong>Water tank and pump:</strong> near the tank fittings, valves and pump. If the tank is far from the house, this is where a long-range sensor earns its keep.</li>
+        </ul>
+        <p>Put sensors on the floor where water will collect, not where they'll sit in water for long periods. YoLink says not to place its sensors where they stay in water or are frequently submerged.</p>
+
+        <h2>Already have Zigbee or Z-Wave?</h2>
+        <p>If your home already has a Zigbee or Z-Wave network, there's no need to add Thread just for leak sensors. <a href="/zigbee-z-wave-water-leak-sensors">Water leak sensors for Zigbee and Z-Wave setups</a> covers the Aqara, ThirdReality, SONOFF, Zooz and Aeotec options and how they pair with Home Assistant.</p>
 
         <h2>FAQ</h2>
         <h3>What is the best water leak sensor for Home Assistant in 2026?</h3>
-        <p>For a Zigbee network, the Aqara Water Leak Sensor T1 is the smallest and simplest choice and pairs straight to ZHA. On Z-Wave, the Zooz ZSE42 is the equivalent pick, and it is designed to pair with a Z-Wave valve actuator. With no radio at all, the Shelly Flood runs on Wi-Fi and needs no hub.</p>
-        <h3>Do I need a hub for a Zigbee water leak sensor, or does ZHA pair it directly?</h3>
-        <p>No vendor hub is needed. Zigbee sensors pair through the Zigbee Home Automation integration, which talks directly to a USB or network Zigbee coordinator. The Aqara hub is only required if you use Aqara's own app.</p>
-        <h3>Zigbee or Z-Wave water leak sensor — which reaches further?</h3>
-        <p>Both are mesh radios, so reach depends on the mains-powered devices already in your house. Zooz claims up to 1300 feet for the ZSE42 with a hub that supports Z-Wave Long Range. In a house that already has one radio, staying on it costs nothing and avoids a second network.</p>
-        <h3>Will an Aqara leak sensor work in Home Assistant without the Aqara hub?</h3>
-        <p>Yes, as a Zigbee sensor it joins ZHA or Zigbee2MQTT through your own coordinator. Aqara's T1 product page does not publish battery life or IP rating in its HTML, so confirm those on the printed manual or the device page in ZHA or Zigbee2MQTT.</p>
-        <h3>How do I make a water leak sensor close a shut-off valve automatically?</h3>
-        <p>Pair the sensor with a valve controller on the same radio and drive it from a Home Assistant automation. Aqara makes the Valve Controller T1, and Zooz positions the ZSE42 to work with a Z-Wave valve actuator such as its Titan. Detection and shut-off stay local, with no cloud round trip.</p>
-        <h3>How long do water leak sensor batteries last?</h3>
-        <p>Shelly rates the Flood at up to 18 months on one CR123A, which the vendor does not include and says must not be a rechargeable. The Zooz ZSE42 uses a single CR2032. Aqara and ThirdReality do not publish a battery figure on the pages we read, so check the manual before planning a replacement schedule.</p>
-        <h3>Can a leak sensor sit in a sump pit or under a water heater where it might get submerged?</h3>
-        <p>Not with these sensors. Zooz states plainly that the ZSE42 is sealed but not submersible and cannot be used in pools or aquariums, and the Aqara and ThirdReality pages do not claim submersion ratings at all. Put the sensor on the floor beside the hazard, not in standing water.</p>
-        <p>We publish a daily brief on Home Assistant, Zigbee, Z-Wave and Matter releases. <a href="brief-2026-11-02">Read today's</a>.</p>
+        <p>For most homes, the IKEA KLIPPBOK: a $11.99 Matter-over-Thread sensor that beeps on its own and works with Home Assistant through a Thread border router. For long distances, such as outbuildings or a water tank, a YoLink leak sensor with a YoLink hub is the better choice.</p>
+        <h3>Does the IKEA KLIPPBOK need the DIRIGERA hub?</h3>
+        <p>No. It needs a Thread border router and a Matter controller. IKEA's DIRIGERA hub can provide those, but so can Home Assistant with a Thread radio, or another platform's border router.</p>
+        <h3>Is the IKEA BADRING the same as KLIPPBOK?</h3>
+        <p>No. BADRING was IKEA's Zigbee leak sensor, and IKEA now lists it as retired. KLIPPBOK is IKEA's current Matter-over-Thread leak sensor.</p>
+        <h3>Does YoLink work locally with Home Assistant?</h3>
+        <p>The official built-in YoLink integration connects through YoLink's cloud. YoLink's Local Hub offers a local API, but it was unavailable when we checked. YoLink leak sensors paired directly with a YoLink valve controller can still shut off water locally if the internet goes down.</p>
+        <h3>Is Eve Water Guard a Matter device?</h3>
+        <p>Not according to Eve's own page, which still describes Matter support as a future update, and it isn't in the CSA's list of certified Matter products. It uses Thread and Bluetooth with Apple Home.</p>
 
         <dl class="facts">
           <dt>Primary sources</dt>
-          <dd><a href="https://www.aqara.com/en/product/water-leak-sensor-t1/">Aqara Water Leak Sensor T1</a>; <a href="https://www.aqara.com/en/product/valve-controller-t1/">Aqara Valve Controller T1</a>; <a href="https://www.getzooz.com/zooz-zse42-water-leak-xs-sensor/">Zooz ZSE42 Water Leak XS</a>; <a href="https://www.shelly.com/products/shelly-flood">Shelly Flood</a>; <a href="https://thirdreality.com/products/water-leak-sensor">ThirdReality Smart Water Leak Sensor</a>; <a href="https://www.home-assistant.io/integrations/zha/">Home Assistant ZHA integration</a>; <a href="https://www.home-assistant.io/integrations/zwave_js/">Home Assistant Z-Wave JS integration</a></dd>
+          <dd><a href="https://www.ikea.com/us/en/p/klippbok-water-leak-sensor-smart-50617769/">IKEA KLIPPBOK</a>; <a href="https://www.home-assistant.io/integrations/homekit_controller/">Home Assistant HomeKit Device integration</a>; <a href="https://www.shelly.com/products/shelly-flood-gen4">Shelly Flood Gen4</a>; <a href="https://thirdreality.com/product/smart-water-leak-km1/">ThirdReality Smart Water Leak Kit KM1</a>; <a href="https://shop.yosmart.com/products/ys7906">YoLink Water Leak Sensor 4</a>; <a href="https://shop.yosmart.com/products/ys7903">YoLink Water Leak Sensor 1</a>; <a href="https://shop.yosmart.com/products/ys7904">YoLink Water Leak Sensor 2</a>; <a href="https://shop.yosmart.com/products/ys1603">YoLink Hub</a>; <a href="https://shop.yosmart.com/pages/home-assistant">YoLink with Home Assistant</a>; <a href="https://www.evehome.com/en-us/eve-water-guard">Eve Water Guard</a>; <a href="https://www.home-assistant.io/integrations/matter/">Home Assistant Matter integration</a>; <a href="https://www.home-assistant.io/integrations/thread/">Home Assistant Thread integration</a>; <a href="https://www.home-assistant.io/integrations/yolink/">Home Assistant YoLink integration</a></dd>
         </dl>
-        <p class="affiliate-note"><small>As an Amazon Associate, HA News earns from qualifying purchases.</small></p>
       </div>
     </div>
   </main>
