@@ -9,7 +9,7 @@ export async function onRequest(context) {
     const loaded = await loadFeeds(context.env, catalog);
     return finish(
       request,
-      renderFeedsPage(catalog, loaded.aggregate),
+      loaded.html || renderFeedsPage(catalog, loaded.aggregate),
       "text/html; charset=utf-8",
       loaded.cacheControl,
       loaded.cache

@@ -9,7 +9,7 @@ const OG_LIMIT = 40;
 const OG_TIMEOUT_MS = 4000;
 const OG_CONCURRENCY = 4;
 const MISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const CACHE_CAP = 1500;
+const CACHE_CAP = 2000;
 const PAGE_BYTES = 80000;
 
 export async function attachImages(env, feeds, fetchImpl = fetch) {
@@ -17,14 +17,17 @@ export async function attachImages(env, feeds, fetchImpl = fetch) {
   const now = Date.now();
   const missing = [];
   for (const feed of feeds || []) {
-    if (isRedditFeed(feed)) continue;
+    if (isRedditFeed(feed) || isLowPriorityFeed(feed)) continue;
     for (const item of feed.items || []) {
+      if (item.topic === "shelf") continue;
       if (item.image && safeImageUrl(item.image)) continue;
       const cached = cache[item.url];
       if (cached && cached.image) {
+        cached.seen = now;
         item.image = cached.image;
         continue;
       }
+      if (cached) cached.seen = now;
       if (cached && !cached.image && now - cached.at < MISS_TTL_MS) continue;
       if (!/^https:\/\//i.test(item.url || "")) continue;
       missing.push(item);
@@ -40,13 +43,17 @@ export async function attachImages(env, feeds, fetchImpl = fetch) {
       if (index >= batch.length) return;
       const item = batch[index];
       const image = await fetchOgImage(item.url, fetchImpl);
-      cache[item.url] = { image: image || "", at: now };
+      cache[item.url] = { image: image || "", at: now, seen: now };
       if (image) item.image = image;
     }
   }
   await Promise.all(Array.from({ length: Math.min(OG_CONCURRENCY, batch.length) }, () => worker()));
   await writeCache(env, cache);
   return { lookedUp: batch.length };
+}
+
+function isLowPriorityFeed(feed) {
+  return !!feed && (feed.priority === "low" || feed.status === "deprioritize");
 }
 
 function isRedditFeed(feed) {
@@ -70,7 +77,7 @@ async function readCache(env) {
 async function writeCache(env, cache) {
   const entries = Object.entries(cache);
   if (entries.length > CACHE_CAP) {
-    entries.sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+    entries.sort((a, b) => (b[1].seen || b[1].at || 0) - (a[1].seen || a[1].at || 0));
     cache = Object.fromEntries(entries.slice(0, CACHE_CAP));
   }
   await env.SUBSCRIBERS.put(IMAGE_KEY, JSON.stringify(cache));
@@ -150,7 +157,7 @@ export function pickMetaImage(html, pageUrl) {
     }
     const content =
       /content\s*=\s*"([^"]*)"/i.exec(tag)?.[1] || /content\s*=\s*'([^']*)'/i.exec(tag)?.[1] || "";
-    const url = safeImageUrl(decode(content), pageUrl);
+    const url = safeImageUrl(content, pageUrl);
     if (url) return url;
   }
   return "";

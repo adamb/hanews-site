@@ -1,7 +1,9 @@
 // Topic groups for /feeds. Edit the keyword lists here.
-// Each item is classified from its title and summary. The first matching
-// group wins. Reddit items always go to "From the community".
-// Buying advice is used only when a buying keyword matches.
+// Classification uses the title first. The summary is checked only for
+// distinctive product names, so a passing word in the excerpt does not
+// move the story. Reddit items always go to "From the community".
+// Buying advice is used only when the title looks like a review, deal,
+// comparison, or buying guide. Zigbee and Z-Wave stories go to the shelf.
 // If nothing matches, a source with a specific category keeps that topic.
 // Smart home news, and anything else unmatched, goes to Smart home.
 
@@ -17,8 +19,6 @@ export const TOPIC_GROUPS = [
   { id: "community", name: "From the community" },
 ];
 
-// Source category -> group, used only when no keyword matches.
-// Smart home news has no specific topic, so those items fall through to Smart home.
 export const SOURCE_DEFAULTS = {
   "Home Assistant": "home-assistant",
   "Matter & Thread": "matter-thread",
@@ -28,23 +28,21 @@ export const SOURCE_DEFAULTS = {
   "Smart home news": "smart-home",
 };
 
-// Checked in this order. Buying phrases come first so a review or deal
-// stays in Buying advice even when the product is a camera or a plug.
+// Title rules, checked in this order.
 export const TOPIC_RULES = [
   {
     id: "buying",
     keywords: [
       "buying guide",
       "buyer's guide",
-      "best",
       "review",
       "reviewed",
-      "deal",
       "deals",
-      "vs",
-      "worth it",
       "should you buy",
-      "price",
+      "worth it",
+      "worth buying",
+      " vs ",
+      " vs. ",
     ],
   },
   {
@@ -54,6 +52,7 @@ export const TOPIC_RULES = [
       "nvr",
       "camera",
       "cameras",
+      "security camera",
       "doorbell",
       "video doorbell",
       "smart lock",
@@ -61,7 +60,7 @@ export const TOPIC_RULES = [
       "leak sensor",
       "water leak",
       "alarm",
-      "security camera",
+      "alarms",
     ],
   },
   {
@@ -71,17 +70,17 @@ export const TOPIC_RULES = [
       "energy monitor",
       "energy monitoring",
       "power meter",
-      "ups",
       "backup power",
-      "solar",
+      "home battery",
       "battery",
       "batteries",
-      "home battery",
+      "solar",
+      "ups",
     ],
   },
   {
     id: "matter-thread",
-    keywords: ["matter", "thread", "border router", "thread border"],
+    keywords: ["matter", "thread border", "border router", "openthread", "thread network"],
   },
   {
     id: "networking",
@@ -89,14 +88,12 @@ export const TOPIC_RULES = [
       "openwrt",
       "wi-fi",
       "wifi",
-      "wi fi",
-      "mesh wi-fi",
-      "mesh wifi",
       "vlan",
       "iot network",
       "failover",
       "access point",
       "travel router",
+      "mesh router",
     ],
   },
   {
@@ -110,27 +107,23 @@ export const TOPIC_RULES = [
       "lora",
       "meshtastic",
       "meshcore",
-      "sensor",
-      "sensors",
     ],
   },
   {
     id: "home-assistant",
-    keywords: [
-      "home assistant",
-      "home-assistant",
-      "hass",
-      "automation",
-      "automations",
-      "dashboard",
-      "dashboards",
-      "integration",
-      "integrations",
-      "nabu casa",
-      "blueprint",
-    ],
+    keywords: ["home assistant", "home-assistant", "nabu casa", "hass"],
   },
 ];
+
+// Distinctive names that may also match in the summary.
+const SUMMARY_KEYWORDS = {
+  cameras: ["frigate", "doorbell", "smart lock"],
+  energy: ["smart plug", "energy monitor", "home battery"],
+  "matter-thread": ["border router", "openthread"],
+  networking: ["openwrt", "travel router"],
+  diy: ["esphome", "esp32", "tasmota", "meshtastic", "meshcore", "lorawan"],
+  "home-assistant": ["home assistant", "nabu casa"],
+};
 
 export function isCommunityItem(item, feed) {
   const intake = (feed && (feed.intake || feed.type || feed.format)) || (item && item.intake) || "";
@@ -139,19 +132,40 @@ export function isCommunityItem(item, feed) {
   return /reddit\.com\/r\//i.test(url) || /arctic-shift\.photon-reddit\.com/i.test(url);
 }
 
+export function isDemotedStory(item) {
+  return /\b(zigbee|z-wave|zwave)\b/i.test(String((item && item.title) || ""));
+}
+
 function keywordHit(text, keyword) {
-  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  const escaped = keyword.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
   return new RegExp("(^|[^a-z0-9])" + escaped + "([^a-z0-9]|$)", "i").test(text);
+}
+
+function buyingTitle(title) {
+  if (/^(the\s+)?best\b/i.test(title)) return true;
+  if (/\bbest\b.+\b(for|to buy|of 20\d\d)\b/i.test(title)) return true;
+  return TOPIC_RULES[0].keywords.some((word) => keywordHit(title, word));
 }
 
 export function classifyItem(item, feed) {
   if (isCommunityItem(item, feed)) return "community";
-  const text = (String((item && item.title) || "") + " " + String((item && item.excerpt) || ""))
+  if (isDemotedStory(item)) return "shelf";
+  const title = String((item && item.title) || "")
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
+  const excerpt = String((item && item.excerpt) || "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  if (buyingTitle(title)) return "buying";
   for (const rule of TOPIC_RULES) {
-    if (rule.keywords.some((word) => keywordHit(text, word))) return rule.id;
+    if (rule.id === "buying") continue;
+    if (rule.keywords.some((word) => keywordHit(title, word))) return rule.id;
+  }
+  for (const rule of TOPIC_RULES) {
+    const extra = SUMMARY_KEYWORDS[rule.id] || [];
+    if (extra.some((word) => keywordHit(excerpt, word))) return rule.id;
   }
   const category = (feed && feed.category) || (item && item.category) || "";
   return SOURCE_DEFAULTS[category] || "smart-home";
