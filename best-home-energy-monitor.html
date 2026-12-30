@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Best home energy monitor for Home Assistant (2027): why we switched from Sense to circuit-level clamps — HA News</title>
+  <meta name="description" content="Best home energy monitor for Home Assistant: why per-circuit clamps beat appliance detection, our Refoss EM16P setup, its quirks, and how Emporia Vue 3, IoTaWatt, Shelly and Sense compare.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Best home energy monitor for Home Assistant (2027): why we switched from Sense to circuit-level clamps">
+  <meta property="og:description" content="Best home energy monitor for Home Assistant: why per-circuit clamps beat appliance detection, our Refoss EM16P setup, its quirks, and how Emporia Vue 3, IoTaWatt, Shelly and Sense compare.">
+  <meta property="og:url" content="https://hanews.org/best-home-energy-monitor">
+  <meta property="og:image" content="https://hanews.org/images/refoss-em16p.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://hanews.org/best-home-energy-monitor">
+  <meta name="robots" content="index, follow">
+  <link rel="stylesheet" href="styles.css">
+  <script src="/ga.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Best home energy monitor for Home Assistant (2027): why we switched from Sense to circuit-level clamps", "image": "https://hanews.org/images/refoss-em16p.webp", "datePublished": "2026-12-30", "dateModified": "2026-12-30", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/best-home-energy-monitor"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the best home energy monitor for Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "For seeing which circuits use power, our pick is the Refoss EM16P, with clamps on the two mains and up to 16 branch circuits, working locally with Home Assistant. The Emporia Vue 3 with 16 sensors is the closest alternative."}}, {"@type": "Question", "name": "Does the Refoss EM16P work with Home Assistant's built-in Refoss integration?", "acceptedAnswer": {"@type": "Answer", "text": "Not according to Home Assistant's documentation, which lists the EM16 but not the EM16P, and a Home Assistant issue reports the EM16P isn't recognized. Refoss's own Refoss RPC integration lists the EM16P as supported. It can also be read locally with RESTful sensors or MQTT."}}, {"@type": "Question", "name": "Is the Refoss EM16P cloud dependent?", "acceptedAnswer": {"@type": "Answer", "text": "No. Refoss says it can operate offline without cloud services, with local web access, an Open API and MQTT. Our setup runs fully locally."}}, {"@type": "Question", "name": "Can I still buy a Sense monitor?", "acceptedAnswer": {"@type": "Answer", "text": "Sense says it stopped selling its home monitor by 31 December 2025 and continues to support monitors already installed."}}]}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="topbar" aria-hidden="true"></div>
+  <header class="masthead">
+    <div class="masthead__meta">
+      <span class="dateline">Wednesday, 30 December 2026</span>
+      <div class="masthead__aside">
+        <span class="masthead__edition">Home automation edition</span>
+        <button type="button" class="signup-trigger">Get the briefing</button>
+      </div>
+    </div>
+    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
+    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
+  </header>
+  <nav class="sectionnav" aria-label="Sections">
+    <div class="sectionnav__inner">
+      <a href="index.html" class="sectionnav__home">HOME</a>
+      <a href="ha.html">HOME ASSISTANT</a>
+      <a href="matter.html">MATTER &amp; THREAD</a>
+      <a href="esphome.html">ESPHOME</a>
+      <a href="devices.html">DEVICES</a>
+      <a href="energy.html" aria-current="page">ENERGY</a>
+      <a href="explainers.html">EXPLAINERS</a>
+      <a href="/feeds">FEEDS</a>
+      <a href="about.html">ABOUT</a>
+    </div>
+  </nav>
+
+    <main id="main" class="page">
+    <div class="sheet page-with-rail">
+      <div class="page-inner">
+        <p class="kicker">Guide · Energy</p>
+        <h1>Best home energy monitor for Home Assistant (2027): why we switched from Sense to circuit-level clamps</h1>
+        <p class="byline">HA News · 30 Dec 2026</p>
+
+        <p>If you want to know what is using power in your house, <strong>a clamp on each circuit beats software that tries to guess appliances from the whole-house power line</strong>. A clamp, or CT (current transformer), measures one circuit directly, so the reading for the water heater is the water heater, with no detection step in between.</p>
+        <p>That is the lesson from our own house. We started with a Sense monitor, which identifies appliances by their electrical signatures. It never reliably picked out which appliances were running in the main house. We now use a <strong>Refoss EM16P</strong>, a monitor that goes in the main breaker panel with two clamps on the mains and 16 clamps on individual circuits. We like it a lot. It has been running for a couple of weeks, and this guide covers what it is, how it works with Home Assistant, its quirks, and the other circuit-level monitors worth comparing.</p>
+        <p>Our older comparison of Sense, Emporia, Shelly EM and ESPHome is still online as an <a href="/home-energy-monitor">archived older roundup</a>.</p>
+
+        <figure class="figure">
+          <img style="max-height:520px;width:auto;margin:0 auto" src="images/refoss-em16p.webp" alt="Refoss EM16P energy monitor: an orange monitor unit, two large mains clamps, a stack of smaller branch-circuit clamps and a phone showing the Refoss app" width="767" height="1000">
+          <figcaption>Refoss EM16P with its mains clamps and branch-circuit clamps. Photo: <a href="https://refoss.net/products/smart-energy-monitor-em16p">Refoss</a></figcaption>
+        </figure>
+
+        <h2>The short list</h2>
+        <table>
+          <caption>Circuit-level home energy monitors compared for Home Assistant</caption>
+          <thead><tr><th>Monitor</th><th>Circuits measured</th><th>Home Assistant</th><th>Price checked 30 Dec 2026</th></tr></thead>
+          <tbody>
+            <tr><td>Refoss EM16P (our pick)</td><td>2 mains + 16 branch circuits</td><td>Local. Refoss's own "Refoss RPC" integration, MQTT, or Home Assistant's RESTful sensors</td><td>$169.99 at Refoss (regular price $199.99); backordered when we checked</td></tr>
+            <tr><td>Emporia Vue 3 with 16 sensors</td><td>Mains + up to 16 circuits</td><td>Cloud through a community integration, or local with community ESPHome firmware</td><td>$199.99 at Emporia (8 sensors $149.99, monitor only $99.99)</td></tr>
+            <tr><td>IoTaWatt</td><td>14 inputs; the Pro Kit has 14 clamps for the mains plus 12 circuits</td><td>Local, built-in IoTaWatt integration</td><td>$478.00 USD for the Pro Kit at CircuitIQ</td></tr>
+            <tr><td>Shelly Pro 3EM-120 V2</td><td>3 channels</td><td>Local, built-in Shelly integration</td><td>$154.99 at Shelly USA</td></tr>
+            <tr><td>Shelly Pro EM-50</td><td>2 channels</td><td>Local, built-in Shelly integration</td><td>$119.99 at Shelly USA</td></tr>
+            <tr><td>Sense, with optional Flex sensors</td><td>Whole home, plus up to 2 dedicated circuits with Flex</td><td>Cloud, built-in Sense integration</td><td>Sense stopped selling its monitor by 31 Dec 2025</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Our pick: Refoss EM16P</h2>
+        <p>Refoss sells the EM16P as the "Refoss Open API Smart Energy Monitor, EM16P". Its product page lists monitoring of up to 18 circuits, accuracy within ±2%, ETL certification to UL 61010, and local operation: the device "can operate offline without cloud services, app download, or registration", with local web access, the Refoss Open API and MQTT. Refoss also says it supports solar monitoring, tracking both consumption and power fed back to the grid.</p>
+        <p>Refoss's own diagram of the unit shows two 200 A clamp inputs (A1 and B1) for the mains and 16 60 A clamp inputs for branch circuits, split into groups A2–A6, B2–B6 and C1–C6. The same diagram gives the monitor's size as 4.5 by 3.5 by 1.1 inches, and the label lists Wi-Fi on 2.4 GHz. On 30 December 2026 the Refoss store listed it at $169.99, down from $199.99, and marked it backordered.</p>
+
+        <h2>What it's like in Home Assistant</h2>
+        <p>In our house the EM16P is installed in the main panel on its own 20 A two-pole breaker. <strong>Work inside a breaker panel should be done by a licensed electrician.</strong></p>
+        <p>It runs fully locally, with no cloud. Refoss Cloud is left off because Home Assistant doesn't need it. Our setup uses Home Assistant's built-in <a href="https://www.home-assistant.io/integrations/rest/">RESTful sensor</a> platform, configured in a YAML package, to poll the monitor's local API: the energy readings every 15 seconds and the Wi-Fi status every 60 seconds.</p>
+        <p>That gives Home Assistant power in watts and today's energy in kilowatt-hours for each channel, for the panel total and for both main legs, plus a Wi-Fi signal sensor. This setup doesn't map voltage, current or power factor. A template sensor calculates "unmetered" use, which is the panel total minus the 16 branch circuits. The panel total and each mapped circuit show up as their own devices in the Home Assistant <a href="https://www.home-assistant.io/integrations/energy/">Energy dashboard</a>, including the AC, pool, freezer room, laundry, oven, kitchen, lights and water heater.</p>
+
+        <h3>Ways to connect it to Home Assistant</h3>
+        <ul>
+          <li><strong>Refoss RPC.</strong> This is Refoss's own Home Assistant integration, installed from the built-in Marketplace in Home Assistant 2026.11 or later, or through HACS. Its README lists the EM16P as supported and requires Home Assistant 2025.2.5 or later. We don't use it ourselves.</li>
+          <li><strong>The built-in Refoss integration: not for the EM16P.</strong> Home Assistant's built-in <a href="https://www.home-assistant.io/integrations/refoss/">Refoss integration</a> lists the R10 and R20 switches and the EM06 and EM16 energy monitors, but not the EM16P. A <a href="https://github.com/home-assistant/core/issues/173452">Home Assistant issue</a> reports that the EM16P isn't recognized by it, and the integration's code owner pointed users to Refoss RPC.</li>
+          <li><strong>RESTful sensors.</strong> What we use: YAML that polls the local Open API. More work to set up, but no custom integration.</li>
+          <li><strong>MQTT.</strong> Refoss lists MQTT support for the EM16P. We don't use it.</li>
+        </ul>
+
+        <h3>Quirks we've run into</h3>
+        <ul>
+          <li><strong>2.4 GHz Wi-Fi only.</strong> Setup means joining the monitor's own setup Wi-Fi network and opening its local web page.</li>
+          <li><strong>Mapping takes time.</strong> Matching 16 clamps to the right breakers took a few days of switching circuits on and off.</li>
+          <li><strong>Backwards clamps read negative.</strong> A clamp installed the wrong way round reads negative until you flip the sign. Refoss says a clamp installed in the wrong direction can also be corrected in its software.</li>
+          <li><strong>The "unmetered" number can jump.</strong> The clamps aren't all read at exactly the same instant, so when a big load like the oven switches, the calculated unmetered value briefly spikes or goes negative.</li>
+          <li><strong>Otherwise steady.</strong> In a couple of weeks it has only dropped out when its own breaker was off, a single 30-second blip during mapping.</li>
+        </ul>
+
+        <h2>Why Sense didn't work for us</h2>
+        <p>Sense takes a different approach. It measures the whole house at the mains and, in Sense's words, identifies "specific appliances by recognizing their unique electrical signature". In our main house, Sense never reliably identified the different loads. That is our experience, not a lab test, and other homes may get different results.</p>
+        <p>On 18 December 2026 we moved the Sense to the subpanel of a guest cottage that has only a few loads. It is connected to Home Assistant there through the official <a href="https://www.home-assistant.io/integrations/sense/">Sense integration</a>, which connects through Sense's cloud.</p>
+        <p>Sense says it <a href="https://help.sense.com/hc/en-us/articles/46109574810131-Support-For-Sense-Home-Energy-Monitors">stopped selling its home monitor</a> by 31 December 2025 and is putting Sense into utility smart meters instead, while continuing to support existing monitors. Sense also offered <a href="https://help.sense.com/hc/en-us/articles/25274134796819-Installation-Guide-Sense-With-Dedicated-Circuit-Monitoring">Flex add-on sensors</a> that let the monitor "track up to two specific circuits".</p>
+
+<aside class="rail-sub article-cta" aria-label="Newsletter">
+  <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Thread, ESPHome and local-first devices, sourced from the projects themselves.</p>
+  <button type="button" class="signup-trigger">Get the briefing</button>
+</aside>
+
+        <h2>Other circuit-level monitors worth comparing</h2>
+        <h3>Emporia Vue 3 with 16 sensors</h3>
+        <p>The closest mainstream alternative. Emporia's store lists the Vue 3 with 16 sensors at $199.99, with 8 sensors at $149.99 and the monitor only at $99.99, and says it can "monitor up to 16 individual circuits per Vue". <strong>Pro:</strong> widely sold, with circuit-level clamps like the Refoss. <strong>Con:</strong> Home Assistant has no built-in Emporia integration. The community <a href="https://github.com/magico13/ha-emporia-vue">Emporia Vue integration</a> reads data from Emporia's cloud API. For local data, the community <a href="https://github.com/rosenrot00/emporiavue">Emporia Vue ESPHome</a> project replaces the firmware and supports Vue 2 and Vue 3, which means flashing the device.</p>
+
+        <h3>IoTaWatt</h3>
+        <p>An open-source monitor with a built-in, local <a href="https://www.home-assistant.io/integrations/iotawatt/">IoTaWatt integration</a> in Home Assistant. The original IoTaWatt shop says it has stopped building and selling units and points buyers to dealers. CircuitIQ in Canada sells the <a href="https://circuitiq.ai/products/iotawatt-monitoring-pro-kit">IoTaWatt Monitoring Pro Kit</a> (version 6.4) for $478.00 USD, with 14 clamps "to monitor mains plus 12 individual circuits", and notes that orders from American customers may be delayed up to four weeks. <strong>Pro:</strong> open source and local. <strong>Con:</strong> much more expensive, and fewer branch circuits than the Refoss or the 16-sensor Vue 3.</p>
+
+        <h3>Shelly Pro 3EM and Shelly Pro EM-50</h3>
+        <p>Shelly's DIN-rail meters work locally with Home Assistant's built-in Shelly integration and have Ethernet as well as Wi-Fi. The <a href="https://us.shelly.com/products/shelly-pro-3em-v2">Shelly Pro 3EM-120 V2</a> is $154.99 at Shelly USA and comes with three 120 A clamps. The <a href="https://us.shelly.com/products/shelly-pro-em-50">Shelly Pro EM-50</a> is $119.99 and has two measurement channels. <strong>Pro:</strong> local, with wired Ethernet. <strong>Con:</strong> two or three channels each, so covering a whole panel circuit by circuit would take several units. They suit measuring the mains, solar, or a few big circuits. Two practical catches in a North American panel: both are DIN-rail units, while typical home panels have no DIN rail, and the Pro 3EM-120 V2's included clamps are rated 120 A, below a typical 200 A service. See also our <a href="/shelly-home-assistant">Shelly and Home Assistant guide</a>.</p>
+
+        <h2>Who the Refoss EM16P is for</h2>
+        <ul>
+          <li><strong>You want to know which circuit uses what.</strong> Sixteen branch clamps cover most circuits in a typical panel, and each one reports its own power and energy.</li>
+          <li><strong>You want local data.</strong> It can run without the cloud, and Home Assistant can read it on your own network.</li>
+          <li><strong>Maybe not:</strong> if you only care about whole-house use, or one or two big circuits, a smaller meter such as a Shelly does the job with fewer clamps. And if appliance-level detection from the mains worked well for you, there's no need to change.</li>
+        </ul>
+        <p>Before you buy, check that your panel has room for the monitor and the clamps, and have a licensed electrician do the installation.</p>
+
+        <h2>FAQ</h2>
+        <h3>What is the best home energy monitor for Home Assistant?</h3>
+        <p>For seeing which circuits use power, our pick is the Refoss EM16P, with clamps on the two mains and up to 16 branch circuits, working locally with Home Assistant. The Emporia Vue 3 with 16 sensors is the closest alternative.</p>
+        <h3>Does the Refoss EM16P work with Home Assistant's built-in Refoss integration?</h3>
+        <p>Not according to Home Assistant's documentation, which lists the EM16 but not the EM16P, and a Home Assistant issue reports the EM16P isn't recognized. Refoss's own Refoss RPC integration lists the EM16P as supported. It can also be read locally with RESTful sensors or MQTT.</p>
+        <h3>Is the Refoss EM16P cloud dependent?</h3>
+        <p>No. Refoss says it can operate offline without cloud services, with local web access, an Open API and MQTT. Our setup runs fully locally.</p>
+        <h3>Can I still buy a Sense monitor?</h3>
+        <p>Sense says it stopped selling its home monitor by 31 December 2025 and continues to support monitors already installed.</p>
+
+        <dl class="facts">
+          <dt>Primary sources</dt>
+          <dd><a href="https://refoss.net/products/smart-energy-monitor-em16p">Refoss EM16P</a>; <a href="https://docs.refoss.net/open-api">Refoss Open API documentation</a>; <a href="https://github.com/Refoss/refoss_rpc">Refoss RPC for Home Assistant</a>; <a href="https://www.home-assistant.io/integrations/refoss/">Home Assistant Refoss integration</a>; <a href="https://github.com/home-assistant/core/issues/173452">Home Assistant issue #173452</a>; <a href="https://www.home-assistant.io/integrations/rest/">Home Assistant RESTful sensor</a>; <a href="https://www.home-assistant.io/integrations/sense/">Home Assistant Sense integration</a>; <a href="https://help.sense.com/hc/en-us/articles/46109574810131-Support-For-Sense-Home-Energy-Monitors">Sense: support for home energy monitors</a>; <a href="https://shop.emporiaenergy.com/products/emporia-vue-3">Emporia Vue 3</a>; <a href="https://circuitiq.ai/products/iotawatt-monitoring-pro-kit">CircuitIQ IoTaWatt Pro Kit</a>; <a href="https://stuff.iotawatt.com/shop/">IoTaWatt shop</a>; <a href="https://www.home-assistant.io/integrations/iotawatt/">Home Assistant IoTaWatt integration</a>; <a href="https://us.shelly.com/products/shelly-pro-3em-v2">Shelly Pro 3EM-120 V2</a>; <a href="https://us.shelly.com/products/shelly-pro-em-50">Shelly Pro EM-50</a></dd>
+          <dt>Our older guide</dt>
+          <dd><a href="/home-energy-monitor">Home energy monitors: our older roundup (archived)</a></dd>
+        </dl>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="sheet foot-inner">
+      <span>HA News</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>Published weekdays · Review welcome</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>© 2026</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="advertise.html">Advertise</a>
+      <p class="host">Hosted target: Cloudflare Pages.</p>
+    </div>
+  </footer>
+  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
+    <form class="signup-modal__close" method="dialog">
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
+        <button type="submit" aria-label="Close">×</button>
+    </form>
+    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
+      <p class="signup-modal__kicker">The Briefing</p>
+      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
+      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
+      <label class="signup-modal__field">
+        <span>Name</span>
+        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
+      </label>
+      <label class="signup-modal__field">
+        <span>Email</span>
+        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
+      </label>
+      <label class="signup-modal__field">
+        <span>Phone</span>
+      </label>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
+        <button type="submit" class="signup-modal__submit">Subscribe</button>
+      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+      <p class="sub-status" role="status"></p>
+    </form>
+  </dialog>
+  <script src="subscribe.js"></script>
+</body>
+</html>
