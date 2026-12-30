@@ -1,0 +1,165 @@
+// node --test scripts/test-home.mjs
+import test from "node:test";
+import assert from "node:assert/strict";
+import { onRequest } from "../functions/index.js";
+import { home, renderHome } from "../functions/_home.js";
+import { SHORT_CACHE } from "../functions/_feeds.js";
+
+const story = {
+  title: 'How to fix <script> & "lights"', source: "<source>",
+  excerpt: "<img src=x>", url: "https://example.org/?a=1&b=2",
+  image: "https://example.org/photo?a=1&b=2",
+};
+const aggregate = {
+  feeds: [{ ok: true }],
+  page: {
+    groups: [
+      { id: "home-assistant", items: [
+        { ...story, image: "http://example.org/insecure", url: "http://example.org/other", title: "Other" },
+        story, story, { ...story, url: "javascript:alert(1)", title: "Bad" },
+      ] },
+      { id: "diy", items: [{ ...story, url: "https://example.org/diy", title: "Build this" }] },
+      { id: "community", items: [] },
+    ],
+    shelf: [{ ...story, url: "https://example.org/shelf", title: "Patch" }],
+  },
+};
+for (const v of [1, 2, 3]) {
+  test("v" + v + " reads only prepared KV and escapes stories", async () => {
+    const reads = [];
+    const env = { SUBSCRIBERS: { get(key) { reads.push(key); return aggregate; } } };
+    const response = await home(v)({ env, request: new Request("https://hanews.org/v" + v) });
+    assert.deepEqual(reads, ["feeds:aggregate"]);
+    assert.equal(response.headers.get("Cache-Control"), "public, max-age=180, s-maxage=1800, stale-while-revalidate=3600");
+    const html = await response.text();
+    assert.match(html, /&lt;script&gt; &amp; &quot;lights&quot;/);
+    assert.match(html, /&lt;source&gt;/);
+    assert.match(html, /a=1&amp;b=2/);
+    assert.doesNotMatch(html, /javascript:|insecure|<img src=x>|From the community/);
+    assert.match(html, /<img src="https:\/\/example.org\/photo[^"]*" alt="" loading="eager"/);
+    assert.match(html, /<details class="shelf">.*Patch/s);
+    assert.match(html, /action="\/subscribe" method="post"/);
+    assert.match(html, /<script src="\/ga.js" defer><\/script>/);
+  });
+}
+test("root defaults to the magazine and supports unavailable KV, HEAD and method errors", async () => {
+  const call = method => onRequest({ request: new Request("https://hanews.org/", { method }) });
+  const response = await call("GET");
+  assert.equal(response.headers.get("Cache-Control"), SHORT_CACHE);
+  assert.match(await response.text(), /class="v1".*Stories are updating/s);
+  assert.equal((await call("HEAD")).body, null);
+  assert.equal((await call("POST")).status, 405);
+});
+test("topic links filter without JS and keep other topics reachable", () => {
+  for (const v of [1, 3]) {
+    const html = renderHome(aggregate, v, "diy");
+    assert.match(html, /Build this/);
+    assert.match(html, /href="\?topic=home-assistant"/);
+    assert.doesNotMatch(html, /How to fix/);
+  }
+});
+test("raw feeds keep low priority stories in the shelf", () => {
+  const html = renderHome({ feeds: [
+    { name: "Low", priority: "low", items: [story] },
+    { name: "Main", items: [{ title: "Build this", url: "https://example.org/diy" }] },
+  ] }, 1);
+  assert.match(html, /Build this.*<details class="shelf">.*How to fix/s);
+});
+
+test("fallback tiles use initials from words and camel case", () => {
+  for (const [name, initials] of [
+    ["YouTube: Smart Home", "SH"], ["r/HomeAssistant", "HA"], ["VirtualizationHowto", "VH"], ["SystemForHome", "SH"], ["Home Assistant Community", "HA"],
+  ]) {
+    const html = renderHome({ feeds: [{ name, items: [{ ...story, image: "" }] }] }, 1);
+    assert.ok(html.includes(`<span class="photo" aria-hidden="true"><span>${initials}</span>`));
+  }
+});
+
+test("V3 excludes highlights from the initial latest count and keeps them searchable", () => {
+  const items = Array.from({ length: 5 }, (_, n) => ({ ...story, url: story.url + n, topic: "diy" }));
+  const data = { feeds: [{ name: "Example", items }] };
+  const html = renderHome(data, 3);
+  assert.match(html, /Latest stories · 2/);
+  assert.equal((html.match(/data-highlight hidden/g) || []).length, 3);
+  const filtered = renderHome(data, 3, "diy");
+  assert.match(filtered, /Latest stories · 5/);
+  assert.doesNotMatch(filtered, /data-highlight hidden|class="strip"/);
+});
+
+test("every layout has a theme control and footer navigation", () => {
+  for (const version of [1, 2, 3]) {
+    const html = renderHome(aggregate, version);
+    assert.match(html, /<button type="button" hidden id="theme" aria-label="Dark mode">/);
+    const footer = html.split("<footer")[1];
+    for (const path of ["/about", "/advertise", "/explainers", "/feeds"]) {
+      assert.ok(footer.includes(`href="${path}"`));
+    }
+  }
+});
+
+function requestHome(data, method = "get", path = "/") {
+  return onRequest({
+    request: { url: "https://hanews.org" + path, method },
+    env: { SUBSCRIBERS: { get: () => data } },
+  });
+}
+
+test("empty and failed renders use short browser and edge caches", async () => {
+  for (const data of [
+    { feeds: [{ ok: true, items: [] }] },
+    { feeds: [{ ok: true }], page: { groups: [null, { items: {} }] } },
+    { get page() { throw new Error("broken snapshot"); } },
+  ]) {
+    const res = await requestHome(data);
+    assert.equal(res.headers.get("Cache-Control"), SHORT_CACHE);
+    assert.equal(res.headers.get("CDN-Cache-Control"), SHORT_CACHE);
+    assert.match(await res.text(), /Stories are updating/);
+  }
+  assert.equal((await requestHome(aggregate, "head")).body, null);
+});
+
+test("invalid groups do not discard healthy stories and All stories uses the current path", async () => {
+  const page = { groups: [null, { items: {} }, ...aggregate.page.groups] };
+  for (const path of ["/", "/v1"]) {
+    const html = await (await requestHome({ page }, "get", path + "?topic=diy")).text();
+    assert.match(html, /Build this/);
+    assert.ok(html.includes(`href="${path}" data-filter=""`));
+  }
+});
+
+test("server timestamps are stable and image handling is external", () => {
+  const data = { feeds: [{ name: "News", items: [{ ...story, date: "2026-12-30T15:00:00Z", topic: "diy" }] }] };
+  for (const version of [1, 2, 3]) {
+    const html = renderHome(data, version);
+    assert.match(html, /<time datetime="2026-12-30T15:00:00.000Z">Dec 30, 11:00 AM AST<\/time>/);
+    assert.match(html, /loading="eager" fetchpriority="high"/);
+    assert.doesNotMatch(html, /onerror=|onload=|href="\?"|\.html"/);
+    assert.match(html, /<header>.*href="\/explainers">Guides.*<\/header>/s);
+    if (version === 3) {
+      assert.match(html, /href="\/v3" data-filter=""/);
+      assert.match(html, /Latest stories · 1/);
+      assert.doesNotMatch(html, /class="strip"/);
+    }
+  }
+  assert.match(renderHome(aggregate, 3), /Latest stories · 3/);
+});
+
+test("major Home Assistant releases stay visible even if placed on the shelf", () => {
+  const html = renderHome({ page: { groups: [], shelf: [
+    { ...story, title: "Home Assistant 2026.11 Release Notes" },
+  ] } }, 1);
+  assert.match(html, /data-topic="home-assistant".*2026.11 Release Notes/s);
+  assert.doesNotMatch(html, /Stories are updating/);
+});
+
+test("sort before limiting, and prefer fresh guides to stale generic art", () => {
+  const items = Array.from({ length: 40 }, (_, i) => ({
+    ...story, title: "News " + i, url: story.url + i, topic: "diy",
+    date: new Date(2026, 0, i + 1).toISOString(), image: "https://avatars.githubusercontent.com/test.png",
+  }));
+  items.push({ title: "How to repair a sensor", url: story.url, topic: "diy", date: "2026-04-01", image: "" });
+  const html = renderHome({ feeds: [{ name: "News", items }] }, 1);
+  assert.equal(html.match(/<h3>(.*?)<\/h3>/)[1], "How to repair a sensor");
+  assert.match(html, /News 39/);
+  assert.doesNotMatch(html, /News 0</);
+});
