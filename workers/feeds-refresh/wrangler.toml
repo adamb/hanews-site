@@ -3,6 +3,7 @@ main = "worker.bundle.js"
 compatibility_date = "2026-12-30"
 workers_dev = true
 
+# Optional NEWSLETTER_KEY secret must match Pages for the hourly draft check.
 # REFRESH_KEY is a Worker secret. Set it at deploy time. Do not put it here.
 # POST /refresh with header x-refresh-key must match that secret.
 

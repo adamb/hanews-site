@@ -6888,10 +6888,27 @@ function keyMatches(provided, expected) {
 }
 var index_default = {
   async scheduled(_controller, env, _ctx) {
-    const summary = await runRefresh(env);
-    console.log(
-      "feeds refresh ok=" + summary.ok + " fail=" + summary.failed + " ms=" + summary.ms
-    );
+    try {
+      const summary = await runRefresh(env);
+      console.log(
+        "feeds refresh ok=" + summary.ok + " fail=" + summary.failed + " ms=" + summary.ms
+      );
+    } finally {
+      if (env.NEWSLETTER_KEY) {
+        try {
+          const response = await fetch("https://hanews.org/api/newsletter-draft", {
+            method: "POST",
+            redirect: "error",
+            headers: { "x-newsletter-key": env.NEWSLETTER_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({ mode: "scheduled" })
+          });
+          const result = await response.json();
+          console.log("newsletter status=" + response.status + " sent=" + (result.sent === true));
+        } catch {
+          console.log("newsletter check failed");
+        }
+      }
+    }
   },
   async fetch(request, env) {
     const url = new URL(request.url);
