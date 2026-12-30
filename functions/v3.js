@@ -1,3 +1,1 @@
-import { home } from "./_home.js";
-
-export const onRequest = home(3);
+export { onRequest } from "./v1.js";

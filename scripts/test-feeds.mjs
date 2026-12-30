@@ -655,6 +655,7 @@ test("a visitor read uses KV and does not fetch", async () => {
     assert.equal(loaded.cache, "kv");
     assert.equal(loaded.cacheControl, HOUR_CACHE);
     const html = renderFeedsPage(catalog, prepareAggregate(loaded.aggregate));
+    assert.doesNotMatch(html, /class="switch"|href="\/v[123]|>V[123]</);
     assert.match(html, /My smart home started swearing/);
     assert.match(html, /Updated hourly\. Last refresh:/);
     const empty = await loadFeeds({ SUBSCRIBERS: { async get() { return null; } } }, catalog);

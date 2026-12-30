@@ -1,8 +1,10 @@
 // node --test scripts/test-home.mjs
 import test from "node:test";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import { onRequest } from "../functions/index.js";
-import { home, renderHome } from "../functions/_home.js";
+import { renderHome } from "../functions/_home.js";
 import { SHORT_CACHE } from "../functions/_feeds.js";
 
 const story = {
@@ -24,45 +26,54 @@ const aggregate = {
     shelf: [{ ...story, url: "https://example.org/shelf", title: "Patch" }],
   },
 };
-for (const v of [1, 2, 3]) {
-  test("v" + v + " reads only prepared KV and escapes stories", async () => {
-    const reads = [];
-    const env = { SUBSCRIBERS: { get(key) { reads.push(key); return aggregate; } } };
-    const response = await home(v)({ env, request: new Request("https://hanews.org/v" + v) });
-    assert.deepEqual(reads, ["feeds:aggregate"]);
-    assert.equal(response.headers.get("Cache-Control"), "public, max-age=180, s-maxage=1800, stale-while-revalidate=3600");
-    const html = await response.text();
-    assert.match(html, /&lt;script&gt; &amp; &quot;lights&quot;/);
-    assert.match(html, /&lt;source&gt;/);
-    assert.match(html, /a=1&amp;b=2/);
-    assert.doesNotMatch(html, /javascript:|insecure|<img src=x>|From the community/);
-    assert.match(html, /<img src="https:\/\/example.org\/photo[^"]*" alt="" loading="eager"/);
-    assert.match(html, /<details class="shelf">.*Patch/s);
-    assert.match(html, /action="\/subscribe" method="post"/);
-    assert.match(html, /<script src="\/ga.js" defer><\/script>/);
+for (const version of [1, 2, 3]) {
+  test(`/v${version} permanently redirects without reading KV`, async () => {
+    const { onRequest } = await import(`../functions/v${version}.js`);
+    for (const query of ["", "?topic=diy"]) {
+      const request = new Request(`https://hanews.org/v${version}${query}`);
+      const response = await onRequest({ request });
+      assert.equal(response.status, 301);
+      assert.equal(response.headers.get("Location"), "https://hanews.org/" + query);
+    }
   });
 }
+
+test("home reads only prepared KV and escapes stories", async () => {
+  const reads = [];
+  const env = { SUBSCRIBERS: { get(key) { reads.push(key); return aggregate; } } };
+  const response = await onRequest({ env, request: new Request("https://hanews.org/") });
+  assert.deepEqual(reads, ["feeds:aggregate"]);
+  assert.equal(response.headers.get("Cache-Control"), "public, max-age=180, s-maxage=1800, stale-while-revalidate=3600");
+  const html = await response.text();
+  assert.match(html, /&lt;script&gt; &amp; &quot;lights&quot;/);
+  assert.match(html, /&lt;source&gt;/);
+  assert.match(html, /a=1&amp;b=2/);
+  assert.doesNotMatch(html, /javascript:|insecure|<img src=x>|From the community/);
+  assert.match(html, /<img src="https:\/\/example.org\/photo[^"]*" alt="" loading="eager"/);
+  assert.match(html, /<details class="shelf">.*Patch/s);
+  assert.match(html, /action="\/subscribe" method="post"/);
+  assert.match(html, /<script src="\/ga.js" defer><\/script>/);
+});
+
 test("root defaults to the magazine and supports unavailable KV, HEAD and method errors", async () => {
   const call = method => onRequest({ request: new Request("https://hanews.org/", { method }) });
   const response = await call("GET");
   assert.equal(response.headers.get("Cache-Control"), SHORT_CACHE);
-  assert.match(await response.text(), /class="v1".*Stories are updating/s);
+  assert.match(await response.text(), /class="magazine".*Stories are updating/s);
   assert.equal((await call("HEAD")).body, null);
   assert.equal((await call("POST")).status, 405);
 });
 test("topic links filter without JS and keep other topics reachable", () => {
-  for (const v of [1, 3]) {
-    const html = renderHome(aggregate, v, "diy");
-    assert.match(html, /Build this/);
-    assert.match(html, /href="\?topic=home-assistant"/);
-    assert.doesNotMatch(html, /How to fix/);
-  }
+  const html = renderHome(aggregate, "diy");
+  assert.match(html, /Build this/);
+  assert.match(html, /href="\?topic=home-assistant"/);
+  assert.doesNotMatch(html, /How to fix/);
 });
 test("raw feeds keep low priority stories in the shelf", () => {
   const html = renderHome({ feeds: [
     { name: "Low", priority: "low", items: [story] },
     { name: "Main", items: [{ title: "Build this", url: "https://example.org/diy" }] },
-  ] }, 1);
+  ] });
   assert.match(html, /Build this.*<details class="shelf">.*How to fix/s);
 });
 
@@ -70,30 +81,22 @@ test("fallback tiles use initials from words and camel case", () => {
   for (const [name, initials] of [
     ["YouTube: Smart Home", "SH"], ["r/HomeAssistant", "HA"], ["VirtualizationHowto", "VH"], ["SystemForHome", "SH"], ["Home Assistant Community", "HA"],
   ]) {
-    const html = renderHome({ feeds: [{ name, items: [{ ...story, image: "" }] }] }, 1);
+    const html = renderHome({ feeds: [{ name, items: [{ ...story, image: "" }] }] });
     assert.ok(html.includes(`<span class="photo" aria-hidden="true"><span>${initials}</span>`));
   }
 });
 
-test("V3 excludes highlights from the initial latest count and keeps them searchable", () => {
-  const items = Array.from({ length: 5 }, (_, n) => ({ ...story, url: story.url + n, topic: "diy" }));
-  const data = { feeds: [{ name: "Example", items }] };
-  const html = renderHome(data, 3);
-  assert.match(html, /Latest stories · 2/);
-  assert.equal((html.match(/data-highlight hidden/g) || []).length, 3);
-  const filtered = renderHome(data, 3, "diy");
-  assert.match(filtered, /Latest stories · 5/);
-  assert.doesNotMatch(filtered, /data-highlight hidden|class="strip"/);
-});
-
-test("every layout has a theme control and footer navigation", () => {
-  for (const version of [1, 2, 3]) {
-    const html = renderHome(aggregate, version);
-    assert.match(html, /<button type="button" hidden id="theme" aria-label="Dark mode">/);
-    const footer = html.split("<footer")[1];
-    for (const path of ["/about", "/advertise", "/explainers", "/feeds"]) {
-      assert.ok(footer.includes(`href="${path}"`));
-    }
+test("home has a theme control and section links in the header and footer", () => {
+  const html = renderHome(aggregate);
+  assert.doesNotMatch(html, /class="switch"|href="\/v[123]|>V[123]</);
+  const header = html.split("</header>")[0];
+  assert.match(header, /aria-expanded="false" aria-controls="sections"/);
+  assert.match(header, /<nav id="sections"/);
+  assert.match(html, /<button type="button" hidden id="theme" aria-label="Dark mode">/);
+  const footer = html.split("<footer")[1];
+  for (const path of ["/about", "/advertise", "/explainers", "/feeds"]) {
+    assert.ok(header.includes(`href="${path}"`));
+    assert.ok(footer.includes(`href="${path}"`));
   }
 });
 
@@ -118,36 +121,26 @@ test("empty and failed renders use short browser and edge caches", async () => {
   assert.equal((await requestHome(aggregate, "head")).body, null);
 });
 
-test("invalid groups do not discard healthy stories and All stories uses the current path", async () => {
+test("invalid groups do not discard healthy stories and All stories returns to root", async () => {
   const page = { groups: [null, { items: {} }, ...aggregate.page.groups] };
-  for (const path of ["/", "/v1"]) {
-    const html = await (await requestHome({ page }, "get", path + "?topic=diy")).text();
-    assert.match(html, /Build this/);
-    assert.ok(html.includes(`href="${path}" data-filter=""`));
-  }
+  const html = await (await requestHome({ page }, "get", "/?topic=diy")).text();
+  assert.match(html, /Build this/);
+  assert.ok(html.includes(`href="/" data-filter=""`));
 });
 
 test("server timestamps are stable and image handling is external", () => {
   const data = { feeds: [{ name: "News", items: [{ ...story, date: "2026-12-30T15:00:00Z", topic: "diy" }] }] };
-  for (const version of [1, 2, 3]) {
-    const html = renderHome(data, version);
-    assert.match(html, /<time datetime="2026-12-30T15:00:00.000Z">Dec 30, 11:00 AM AST<\/time>/);
-    assert.match(html, /loading="eager" fetchpriority="high"/);
-    assert.doesNotMatch(html, /onerror=|onload=|href="\?"|\.html"/);
-    assert.match(html, /<header>.*href="\/explainers">Guides.*<\/header>/s);
-    if (version === 3) {
-      assert.match(html, /href="\/v3" data-filter=""/);
-      assert.match(html, /Latest stories · 1/);
-      assert.doesNotMatch(html, /class="strip"/);
-    }
-  }
-  assert.match(renderHome(aggregate, 3), /Latest stories · 3/);
+  const html = renderHome(data);
+  assert.match(html, /<time datetime="2026-12-30T15:00:00.000Z">Dec 30, 11:00 AM AST<\/time>/);
+  assert.match(html, /loading="eager" fetchpriority="high"/);
+  assert.doesNotMatch(html, /onerror=|onload=|href="\?"|\.html"/);
+  assert.match(html, /<header>.*href="\/explainers">Guides.*<\/header>/s);
 });
 
 test("major Home Assistant releases stay visible even if placed on the shelf", () => {
   const html = renderHome({ page: { groups: [], shelf: [
     { ...story, title: "Home Assistant 2026.11 Release Notes" },
-  ] } }, 1);
+  ] } });
   assert.match(html, /data-topic="home-assistant".*2026.11 Release Notes/s);
   assert.doesNotMatch(html, /Stories are updating/);
 });
@@ -158,8 +151,60 @@ test("sort before limiting, and prefer fresh guides to stale generic art", () =>
     date: new Date(2026, 0, i + 1).toISOString(), image: "https://avatars.githubusercontent.com/test.png",
   }));
   items.push({ title: "How to repair a sensor", url: story.url, topic: "diy", date: "2026-04-01", image: "" });
-  const html = renderHome({ feeds: [{ name: "News", items }] }, 1);
+  const html = renderHome({ feeds: [{ name: "News", items }] });
   assert.equal(html.match(/<h3>(.*?)<\/h3>/)[1], "How to repair a sensor");
   assert.match(html, /News 39/);
   assert.doesNotMatch(html, /News 0</);
+});
+
+const homeScript = readFileSync(new URL("../home.js", import.meta.url), "utf8");
+
+function runHomeScript(elements, hash = "") {
+  const listeners = {};
+  const document = {
+    querySelector: selector => elements[selector],
+    querySelectorAll: selector => elements[selector] || [],
+    addEventListener(type, listener) { listeners[type] = listener; },
+  };
+  const location = { hash, protocol: "https:", replace(url) { this.url = url; } };
+  runInNewContext(homeScript, { document, location });
+  return { listeners, location };
+}
+
+test("menu survives WebKit blur and padding taps, closes on outside focus and Escape", () => {
+  const menu = {
+    addEventListener(type, listener) { this[type] = listener; },
+    getAttribute(name) { return this[name]; },
+    setAttribute(name, value) { this[name] = String(value); },
+    contains: target => target === menu,
+    focus() { this.focused = true; },
+  };
+  const link = { closest: () => link };
+  const nav = { contains: target => target === nav || target === link, closest: () => null };
+  const { listeners } = runHomeScript({ "#menu": menu, "#sections": nav });
+  const expanded = () => menu["aria-expanded"];
+  menu.click();
+  listeners.focusout?.({ target: menu, relatedTarget: null });
+  listeners.pointerdown({ target: nav });
+  listeners.click({ target: nav });
+  listeners.focusin({ target: link });
+  assert.equal(expanded(), "true");
+  listeners.click({ target: link });
+  assert.equal(expanded(), "false");
+  menu.click();
+  listeners.focusin({ target: { id: "theme" } });
+  assert.equal(expanded(), "false");
+  menu.click();
+  listeners.pointerdown({ target: {} });
+  assert.equal(expanded(), "false");
+  menu.click();
+  listeners.keydown({ key: "Escape" });
+  assert.equal(expanded(), "false");
+  assert.equal(menu.focused, true);
+});
+
+test("legacy topic fragments select the matching filter and leave normal anchors alone", () => {
+  const filters = { "[data-filter]": [{ dataset: { filter: "diy" }, href: "/?topic=diy" }] };
+  assert.equal(runHomeScript(filters, "#diy").location.url, "/?topic=diy");
+  assert.equal(runHomeScript(filters, "#our-guides").location.url, undefined);
 });

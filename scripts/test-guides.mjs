@@ -1,4 +1,3 @@
-import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { guideMetadata, briefHeadline } from "./guide-metadata.mjs";
@@ -43,35 +42,33 @@ test("featured selection spans six topics and uses distinct local artwork", () =
   }
 });
 
-for (const version of [1, 2, 3]) {
-  test(`V${version} links to the guides with and without news`, () => {
-    const feed = { name: "Example", items: [{ title: "How to test", topic: "diy", url: "https://example.org" }] };
-    for (const feeds of [[], [feed]]) {
-      const html = renderHome({ feeds }, version);
-      if (feeds.length && version !== 2) assert.match(html, /href="#our-guides">.*Our Guides/);
-      assert.doesNotMatch(html.split("</header>")[0], /Our Guides/);
-      assert.equal(html.split('id="our-guides"').length, 2);
-      const section = html.split('id="our-guides"')[1].split("</section>")[0];
-      assert.match(section, /href="\/explainers">Browse all guides/);
-      assert.match(section, /href="\/explainers#briefs">Brief archive/);
-      assert.doesNotMatch(section, /zigbee|z-wave|\son\w+=/i);
-      assert.equal((section.match(/class="guide"/g) || []).length, 12);
-      assert.doesNotMatch(section, /guide-track|carousel/);
-      for (const brief of recentBriefs) {
-        assert.ok(section.includes(esc(brief.title)));
-        assert.ok(section.includes(`href="/${brief.slug}"`));
-      }
-      for (const guide of featured) {
-        assert.ok(section.includes(`href="/${guide.slug}"`));
-        for (const field of ["topic", "label", "summary"]) assert.ok(section.includes(esc(guide[field])));
-        if (guide.image) assert.ok(section.includes(`src="${guide.image}"`));
-      }
+test("Home links to the guides with and without news", () => {
+  const feed = { name: "Example", items: [{ title: "How to test", topic: "diy", url: "https://example.org" }] };
+  for (const feeds of [[], [feed]]) {
+    const html = renderHome({ feeds });
+    if (feeds.length) assert.match(html, /href="#our-guides">.*Our Guides/);
+    assert.doesNotMatch(html.split("</header>")[0], /Our Guides/);
+    assert.equal(html.split('id="our-guides"').length, 2);
+    const section = html.split('id="our-guides"')[1].split("</section>")[0];
+    assert.match(section, /href="\/explainers">Browse all guides/);
+    assert.match(section, /href="\/explainers#briefs">Brief archive/);
+    assert.doesNotMatch(section, /zigbee|z-wave|\son\w+=/i);
+    assert.equal((section.match(/class="guide"/g) || []).length, 12);
+    assert.doesNotMatch(section, /guide-track|carousel/);
+    for (const brief of recentBriefs) {
+      assert.ok(section.includes(esc(brief.title)));
+      assert.ok(section.includes(`href="/${brief.slug}"`));
     }
-  });
-}
+    for (const guide of featured) {
+      assert.ok(section.includes(`href="/${guide.slug}"`));
+      for (const field of ["topic", "label", "summary"]) assert.ok(section.includes(esc(guide[field])));
+      if (guide.image) assert.ok(section.includes(`src="${guide.image}"`));
+    }
+  }
+});
 
 test("archive shares the inline subscription form and preserves links, thumbnails and headlines", () => {
-  const home = renderHome({ feeds: [] }, 1);
+  const home = renderHome({ feeds: [] });
   assert.ok(archive.includes(home.match(/<section id="subscribe">.*?<\/section>/s)[0]));
   assert.match(archive, /src="\/subscribe.js"/);
   assert.match(archive, /challenges.cloudflare.com\/turnstile/);
@@ -83,18 +80,6 @@ test("archive shares the inline subscription form and preserves links, thumbnail
     assert.ok(archive.includes(esc(brief.title)));
     assert.ok(archive.includes(brief.date));
   }
-});
-
-test("V3 keeps guides between highlights and the search workspace", () => {
-  const items = Array.from({ length: 12 }, (_, i) => ({
-    topic: "diy", title: "Story " + i, url: "https://example.org/" + i,
-  }));
-  const html = renderHome({ feeds: [{ name: "Test", items }] }, 3);
-  const [before, after] = html.split('id="our-guides"');
-  assert.match(before, /class="highlights"/);
-  assert.match(after, /class="workspace"/);
-  assert.doesNotMatch(before, /class="results"/);
-  assert.match(after, /class="story row"/);
 });
 
 test("guide metadata supports reordered attributes, quoted content and HTML entities", () => {
@@ -119,33 +104,22 @@ test("archive thumbnails skip animated and large originals", () => {
 test("mobile guide selection starts with artwork and covers each topic before expansion", () => {
   assert.ok(featured[0].image);
   assert.equal(new Set(featured.slice(0, 6).map(g => g.topic)).size, 6);
-  const html = renderHome({ feeds: [] }, 1);
+  const html = renderHome({ feeds: [] });
   assert.match(html, /hidden>Show all 12 guides/);
   assert.doesNotMatch(html, /class="guide-grid limited"/);
 });
 
-test("search on cached V3 pages without guides never inserts a missing node", () => {
-  let update;
-  const input = { value: "", addEventListener: (_, listener) => { update = listener; } };
-  const row = {
-    textContent: "Thermostat", dataset: { topic: "energy" }, hasAttribute: () => false,
-    after: () => assert.fail("Unexpected insertion after a search result"),
-  };
-  const elements = {
-    ".search": { querySelector: () => input },
-    ".results h2": {},
-    "#empty": { after: () => assert.fail("Unexpected insertion after the empty state") },
-  };
-  const document = {
-    querySelector: selector => elements[selector] ?? null,
-    querySelectorAll: selector => selector === ".row" ? [row] : [],
-  };
-  runInNewContext(readFileSync(new URL("home.js", root), "utf8"), {
-    document, window: { addEventListener() {} },
-  });
-  assert.equal(row.hidden, false);
-  input.value = "camera";
-  update();
-  assert.equal(row.hidden, true);
-  assert.equal(elements["#empty"].hidden, false);
+test("static pages have no layout links and the archive shares the home header", () => {
+  for (const name of readdirSync(root).filter(name => name.endsWith(".html"))) {
+    const html = readFileSync(new URL(name, root), "utf8");
+    assert.doesNotMatch(html, /href=["'](?:https?:\/\/hanews\.org)?\/v[123](?:["'/?#])|class="switch"/i, name);
+  }
+  assert.match(archive, /<nav id="sections".*href="\/feeds">Feeds.*<\/nav>/s);
+});
+
+test("home and archive load the same versioned styles and script", () => {
+  const assets = html => Array.from(html.matchAll(/(?:href|src)="\/(home\.css|guides\.css|home\.js)\?v=([^"]+)"/g), m => m[0]);
+  const home = assets(renderHome({ feeds: [] }));
+  assert.equal(home.length, 3);
+  assert.deepEqual(assets(archive), home);
 });

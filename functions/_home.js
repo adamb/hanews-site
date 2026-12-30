@@ -1,3 +1,4 @@
+import { masthead, mastheadAssets } from "./_masthead.js";
 import { industry, practical } from "./_editorial.js";
 import { signup } from "./_signup.js";
 import { featured, recentBriefs } from "../data/guides.mjs";
@@ -84,16 +85,8 @@ function highlights(stories, count) {
 
 const paths = {
   home: "M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5",
-  mail: "M2 5h20v14H2z M2 6l10 8L22 6",
-  arrow: "M5 19 19 5M6 5h13v13",
-  theme: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2",
-  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
-  pulse: "M1 12h5l4-9 4 18 4-9h5",
-  book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
-  grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   "matter-thread": "M12 3v9l-8 5m8-5 8 5M5 8l7-5 7 5M4 12v5l5 4m6 0 5-4v-5",
   networking: "M2 8q10-9 20 0M5 12q7-7 14 0M8 16q4-4 8 0M12 20h.1",
-  cameras: "M2 6h14v12H2zM16 10l6-3v10l-6-3",
   energy: "M14 2 4 14h7l-1 8 10-12h-7z",
   diy: "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
   buying: "M3 3h9l10 10-9 9L3 12zM8 8h.1",
@@ -122,26 +115,25 @@ function stamp(ms) {
   return `<time datetime="${esc(iso)}">${esc(formatAst(iso, false))}</time>`;
 }
 
-function card(item, style, eager = false, highlighted = false) {
+function card(item, style, eager = false) {
   const { title, source, topic, excerpt, url } = item;
   const label = topics.get(topic);
-  return `<article class="story ${style}" data-topic="${esc(topic)}"${highlighted ? " data-highlight hidden" : ""}>
+  return `<article class="story ${style}" data-topic="${esc(topic)}">
     <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">
       ${style === "note" ? "" : picture(item, eager)}
       <div class="copy">
         ${label ? `<span class="tag">${esc(label)}</span>` : ""}
         <h3>${esc(title)}</h3>
-        ${excerpt && ["cover", "row", "spot"].includes(style) ? `<p>${esc(excerpt)}</p>` : ""}
+        ${excerpt && style === "cover" ? `<p>${esc(excerpt)}</p>` : ""}
         <div class="meta"><span>${esc(source)}</span>${stamp(item.date)}</div>
-      </div>${style === "glass" ? icon("arrow") : ""}
+      </div>
     </a></article>`;
 }
 
 function filters(data, selected) {
-  return `<nav class="filters" aria-label="Filter stories"><a href="#our-guides">${icon("book")}Our Guides</a>${[
-    { id: "", name: "All stories", items: data.stories }, ...data.groups,
-  ].map(({ id, name, items }) => `<a href="${esc(id ? "?topic=" + id : data.path)}" data-filter="${esc(id)}" ${selected === id ? 'aria-current="true"' : ""}>
-    ${icon(id || "grid")}${esc(name)} <small>${items.length}</small></a>`).join("")}</nav>`;
+  return `<nav class="filters" aria-label="Filter stories"><a href="#our-guides">Our Guides</a>
+    <a href="/" data-filter="" ${selected ? "" : 'aria-current="true"'}>All stories</a>
+    ${data.groups.map(({ id, name }) => `<a href="?topic=${esc(id)}" data-filter="${esc(id)}" ${selected === id ? 'aria-current="true"' : ""}>${esc(name)}</a>`).join("")}</nav>`;
 }
 
 const guideIcons = {
@@ -187,101 +179,47 @@ function magazine(data, selected, stories) {
     ${grid(rest.slice(0, 6))}${signup()}${grid(rest.slice(6))}`;
 }
 
-function dashboard({ groups, stories }, updated) {
-  const picks = highlights(stories, 3);
-  const modules = groups.map(group => ({ ...group, items: group.items.filter(i => !picks.includes(i)) }))
-    .filter(group => group.items.length);
-  return `<div class="dash-title"><h2>Home overview</h2>${updated}</div>
-    <div class="bento">
-      ${picks.map((i, n) => card(i, "glass", !n)).join("")}
-      <div class="stats">${icon("pulse")}<strong>${stories.length}</strong> stories from ${new Set(stories.map(i => i.source)).size} sources</div>
-      ${modules.length ? `<nav class="jump" aria-label="Jump to topic"><a href="#our-guides">${icon("book")}Our Guides</a>${modules.map(g =>
-        `<a href="#${esc(g.id)}">${icon(g.id)}${esc(g.name)}</a>`).join("")}</nav>` : ""}
-    </div>
-    ${ourGuides}
-    ${modules.map(({ id, name, items }, n) => {
-      const [spot] = highlights(items, 1);
-      const rows = items.filter(i => i !== spot);
-      return `<section class="module" id="${esc(id)}"><h2>${icon(id)}${esc(name)}</h2>
-        <div class="pair">${card(spot, "spot")}<div>${rows.slice(0, 4).map(i => card(i, "mini")).join("")}</div></div>
-        ${rows.length > 4 ? `<details><summary>Show ${rows.length - 4} more</summary>${rows.slice(4).map(i => card(i, "mini")).join("")}</details>` : ""}</section>
-        ${n === 0 ? signup() : ""}`;
-    }).join("")}${modules.length ? "" : signup()}`;
-}
-
-function stream(data, selected, stories) {
-  const picks = !selected && stories.length > 4 ? highlights(stories, 3) : [];
-  const count = stories.length - picks.length;
-  const eagerRow = picks.length ? null : stories.find(item => item.image);
-  const rows = stories.map(i => card(i, "row", i === eagerRow, picks.includes(i)));
-  const strip = picks.length ? `<section class="highlights"><h2 class="label">${icon("pulse")} Highlights</h2>
-    <div class="strip">${picks.map((i, n) => card(i, "flash", !n)).join("")}</div></section>` : "";
-  return `${strip}${ourGuides}
-    <div class="workspace">
-      <aside><label hidden class="search">${icon("search")}<input type="search" aria-label="Search stories" placeholder="Search stories"></label>
-        ${filters(data, selected)}</aside>
-      <section class="results"><h2 class="label" aria-live="polite">Latest stories · ${count}</h2>
-        ${rows.join("")}
-        <p hidden id="empty">No matches. Try another topic or search term.</p>
-      </section>
-    </div>${signup()}`;
-}
-
-export function renderHome(aggregate, version, filter = "", path = `/v${version}`, data = collect(aggregate)) {
-  data.path = path;
-  const group = version !== 2 && data.groups.find(g => g.id === filter);
+export function renderHome(aggregate, filter = "", data = collect(aggregate)) {
+  const group = data.groups.find(g => g.id === filter);
   const selected = group?.id || "";
   const stories = group?.items || data.stories;
   const updated = Date.parse(aggregate.refreshedAt) ?
     `<span class="updated">Updated ${esc(formatAst(aggregate.refreshedAt, false))}</span>` : "";
   const content = !stories.length ? `<h2>Stories are updating</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>${ourGuides}${signup()}`
-    : version === 1 ? magazine(data, selected, stories)
-    : version === 2 ? dashboard(data, updated) : stream(data, selected, stories);
+    : magazine(data, selected, stories);
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HA News — Smart home news and practical guides</title>
 <meta name="description" content="Follow Home Assistant, Matter, home networking and DIY projects with practical guides, fixes and buying advice.">
 <link rel="canonical" href="https://hanews.org/">
-<link rel="stylesheet" href="/home.css">
-<link rel="stylesheet" href="/guides.css">
-<script src="/ga.js" defer></script>
-<script src="/home.js" defer></script>
+${mastheadAssets}
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-</head><body class="v${version}">
+</head><body class="magazine">
 <a class="skip" href="#main">Skip to stories</a>
-<header><div class="wrap mast">
-<h1><a href="/">${icon("home")}HA News</a></h1>
-<nav class="switch" aria-label="Layouts and sections">${[1,2,3].map(v => `<a href="/v${v}" ${version === v ? 'aria-current="page"' : ""}>V${v}</a>`).join("")}<a href="/feeds">Feeds</a></nav>
-<a class="extra" href="/explainers">Guides</a><a class="extra" href="/about">About</a><a class="extra" href="/advertise">Advertise</a>
-<button type="button" hidden id="theme" aria-label="Dark mode">${icon("theme")}</button>
-<a class="primary" href="#subscribe">${icon("mail")} Subscribe</a>
-</div></header>
+${masthead()}
 <main id="main" class="wrap">${content}
 ${data.shelf.length ? `<details class="shelf"><summary>Release notes &amp; industry <small>${data.shelf.length}</small></summary>${data.shelf.map(i => card(i, "note")).join("")}</details>` : ""}
-</main><footer class="wrap"><a href="/">hanews.org</a>${version !== 2 ? updated : ""}<a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
+</main><footer class="wrap"><a href="/">hanews.org</a>${updated}<a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
 </body></html>`;
 }
 
 const HOME_CACHE = "public, max-age=180, s-maxage=1800, stale-while-revalidate=3600";
 
-export function home(version) {
-  return async ({ env, request }) => {
-    const method = request.method.toUpperCase();
-    if (!["GET", "HEAD"].includes(method)) return methodNotAllowed();
-    const respond = (html, populated) => finish({ method }, html, "text/html; charset=utf-8",
-      populated ? HOME_CACHE : SHORT_CACHE, populated ? "kv" : "empty");
-    try {
-      const url = new URL(request.url);
-      const aggregate = await readFeedsKv(env) || { feeds: [] };
-      const data = collect(aggregate);
-      const path = url.pathname === "/" ? "/" : `/v${version}`;
-      const html = method === "HEAD" ? "" : renderHome(aggregate, version, url.searchParams.get("topic"), path, data);
-      return respond(html, data.stories.length > 0);
-    } catch {
-      console.warn("Home feed unavailable");
-      return respond(renderHome({ feeds: [] }, version), false);
-    }
-  };
+export async function home({ env, request }) {
+  const method = request.method.toUpperCase();
+  if (!["GET", "HEAD"].includes(method)) return methodNotAllowed();
+  const respond = (html, populated) => finish({ method }, html, "text/html; charset=utf-8",
+    populated ? HOME_CACHE : SHORT_CACHE, populated ? "kv" : "empty");
+  try {
+    const url = new URL(request.url);
+    const aggregate = await readFeedsKv(env) || { feeds: [] };
+    const data = collect(aggregate);
+    const html = method === "HEAD" ? "" : renderHome(aggregate, url.searchParams.get("topic"), data);
+    return respond(html, data.stories.length > 0);
+  } catch {
+    console.warn("Home feed unavailable");
+    return respond(renderHome({ feeds: [] }), false);
+  }
 }
