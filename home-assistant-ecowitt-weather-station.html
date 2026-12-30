@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Ecowitt weather station in Home Assistant and how I built a live wind page — HA News</title>
+  <title>Ecowitt weather station in Home Assistant: local setup and my live wind page — HA News</title>
   <meta name="description" content="Connect an Ecowitt weather station to Home Assistant, check wind and rain readings, and publish a live wind page without opening your home network to visitors.">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="My Ecowitt weather station in Home Assistant and how I built a live wind page">
+  <meta property="og:title" content="Ecowitt weather station in Home Assistant: local setup and my live wind page">
   <meta property="og:description" content="Connect an Ecowitt weather station to Home Assistant, check wind and rain readings, and publish a live wind page without opening your home network to visitors.">
   <meta property="og:url" content="https://hanews.org/home-assistant-ecowitt-weather-station">
   <meta property="og:image" content="https://hanews.org/images/ecowitt-ws90.webp">
@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="/ga.js" defer></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "My Ecowitt weather station in Home Assistant and how I built a live wind page", "image": "https://hanews.org/images/ecowitt-ws90.webp", "datePublished": "2026-12-30", "dateModified": "2026-12-30", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/home-assistant-ecowitt-weather-station"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does Ecowitt need a cloud connection to send readings to Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "No. The gateway sends readings directly to Home Assistant on your local network. You can configure the gateway through its web interface without an Ecowitt account."}}, {"@type": "Question", "name": "Why is my Ecowitt gateway connected but no readings appear?", "acceptedAnswer": {"@type": "Answer", "text": "Check that the gateway can reach Home Assistant on the displayed port. The app adds a leading slash to the path, so remove the first slash when entering it there. Also check whether the gateway supports the protocol Home Assistant expects."}}, {"@type": "Question", "name": "Do I need to make Home Assistant public to share the wind?", "acceptedAnswer": {"@type": "Answer", "text": "No. My automation sends selected outdoor readings to a Cloudflare Worker once a minute. Visitors read the copy stored at Cloudflare."}}]}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Ecowitt weather station in Home Assistant: local setup and my live wind page", "image": "https://hanews.org/images/ecowitt-ws90.webp", "datePublished": "2026-12-30", "dateModified": "2026-12-30", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/home-assistant-ecowitt-weather-station"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does Ecowitt need a cloud connection to send readings to Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "No. The gateway sends readings directly to Home Assistant on your local network. You can configure the gateway through its web interface without an Ecowitt account."}}, {"@type": "Question", "name": "Why is my Ecowitt gateway connected but no readings appear?", "acceptedAnswer": {"@type": "Answer", "text": "Check that the gateway can reach Home Assistant on the displayed port. The app adds a leading slash to the path, so remove the first slash when entering it there. Also check whether the gateway supports the protocol Home Assistant expects."}}, {"@type": "Question", "name": "Do I need to make Home Assistant public to share the wind?", "acceptedAnswer": {"@type": "Answer", "text": "No. My automation sends selected outdoor readings to a Cloudflare Worker once a minute. Visitors read the copy stored at Cloudflare."}}]}]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -50,7 +50,7 @@
     <div class="sheet page-with-rail">
       <div class="page-inner">
         <p class="kicker">Guide · Home Assistant</p>
-        <h1>My Ecowitt weather station in Home Assistant and how I built a live wind page</h1>
+        <h1>Ecowitt weather station in Home Assistant: local setup and my live wind page</h1>
         <p class="byline">HA News · 30 Dec 2026</p>
 
         <p>When my kitesurfer friends ask if it's blowing at Las Picúas, they want to know whether it's worth loading the car. A gust on its own can be misleading. Is the wind holding up? Which way is it blowing relative to the beach?</p>
@@ -77,6 +77,7 @@
         <p>Open the menu, choose <strong>Devices</strong> and tap your station under <strong>My Devices</strong>. Tap the three dots, then <strong>Device Setting → Others → DIY Upload Servers → Customized</strong>. Set <strong>Protocol Type Same As</strong> to <strong>Ecowitt</strong>. Enter the server, path and port from Home Assistant and save. <strong>Remove the first slash from the path in the app.</strong> The app adds it back.</p>
 
         <h3>In the gateway's web interface</h3>
+        <p>To set up Wi-Fi without the app, join the gateway's own Wi-Fi hotspot and open the setup page listed in its manual. Or plug the GW2000 into your router by Ethernet and find its assigned address in the router's device list.</p>
         <p>Open the gateway's local address in a browser. Go to <strong>Weather Services → Customized</strong>, select <strong>Enable</strong> and choose <strong>Ecowitt</strong> under <strong>Protocol Type Same As</strong>. Enter the server, path and port as shown in Home Assistant. If there's an HTTP/HTTPS selector, match it to your Home Assistant connection. Save the settings.</p>
 
         <h3>Check the first readings</h3>
@@ -84,9 +85,14 @@
         <p>For a first <a href="/home-assistant-dashboard">Home Assistant dashboard</a>, put wind speed and gust side by side. For rain, put the current rate next to today's total. You can see at a glance whether it's still raining or the ground got wet earlier.</p>
 
         <figure class="figure">
-          <img style="max-height:520px;width:auto;margin:0 auto" src="images/ecowitt-ws90.webp" alt="Ecowitt WS90 array with an open wind sensor above a stack of white radiation shields" width="1000" height="1000">
+          <img style="max-height:520px;width:auto;margin:0 auto" src="images/ecowitt-ws90.webp" loading="lazy" decoding="async" alt="Ecowitt WS90 array with an open wind sensor above a stack of white radiation shields" width="1000" height="1000">
           <figcaption>Ecowitt's WS90 measures wind with ultrasound and detects rain with a piezoelectric sensor. Photo: <a href="https://shop.ecowitt.com/products/ws90">Ecowitt</a></figcaption>
         </figure>
+
+<aside class="rail-sub article-cta" aria-label="Newsletter">
+  <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Thread, ESPHome and local-first devices, sourced from the projects themselves.</p>
+  <button type="button" class="signup-trigger">Get the briefing</button>
+</aside>
 
         <h2>Why I send the public readings from Home Assistant</h2>
         <p>I use the wind reading to raise my SmartWings shades when it gets too windy, as I described in <a href="https://blog.beguelin.com/2026/07/building-thread-network-home-assistant/">my Thread setup post</a> and the <a href="/article-thread-network">Thread network guide</a>. Rain also delays irrigation. My gateway has one Customized upload slot, and Home Assistant already uses it for those automations.</p>
@@ -95,6 +101,34 @@
         <h2>Decide what can leave the house</h2>
         <p>Start with an empty message and add only the readings you want to publish. My automation sends 18 outdoor weather fields. The receiving Cloudflare Worker enforces the same list. Indoor temperature and humidity could give away when the AC runs. Those readings, soil moisture in the yard and battery voltages stay in Home Assistant. There aren't even columns for them in the public site's database.</p>
         <p>The page identifies the area as Las Picúas, Río Grande. It includes no house name, address or precise coordinates. For this page, Home Assistant only makes outbound requests. A visitor refreshing the chart makes a request to Cloudflare, with no route back into Home Assistant.</p>
+
+        <h3>Send a reading every minute</h3>
+        <p>This simplified sketch shows how my setup works. It uses example names and only three outdoor readings. Replace the URL and entity IDs, and match the field names and units to what your receiver expects.</p>
+        <p>In <code>secrets.yaml</code>, store the entire authorization header value, including the word <code>Bearer</code> and a space before your token.</p>
+        <pre style="overflow-x:auto"><code>wind_authorization: "Bearer YOUR_TOKEN_HERE"</code></pre>
+        <p>Add the command to <code>configuration.yaml</code>. It passes the automation's JSON straight through.</p>
+        <pre style="overflow-x:auto"><code>rest_command:
+  send_outdoor_wind:
+    url: "https://example.com/api/ingest"
+    method: post
+    headers:
+      Authorization: !secret wind_authorization
+    content_type: "application/json"
+    payload: "{{ payload }}"</code></pre>
+        <p>Restart Home Assistant to load the command. Then create an automation, switch to its YAML editor and use this example. It runs at the start of each minute. The <code>float(none)</code> filter makes a missing reading show up as <code>null</code> instead of reporting calm wind.</p>
+        <pre style="overflow-x:auto"><code>alias: Send outdoor wind readings
+triggers:
+  - trigger: time_pattern
+    seconds: "0"
+actions:
+  - action: rest_command.send_outdoor_wind
+    data:
+      payload: >-
+        {{ {
+          "speed": states("sensor.example_outdoor_wind_speed") | float(none),
+          "gust": states("sensor.example_outdoor_wind_gust") | float(none),
+          "direction": states("sensor.example_outdoor_wind_direction") | float(none)
+        } | to_json }}</code></pre>
 
         <h3>Where each request goes</h3>
         <p>The <a href="https://github.com/adamb/wind-pr">public source code for the wind page</a> includes the Worker and its D1 database setup. Here's how the pieces fit together.</p>
