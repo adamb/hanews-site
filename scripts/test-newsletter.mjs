@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { randomUUID, webcrypto } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { buildDraft, sendDraft } from "../functions/_newsletter.js";
+import { featured } from "../data/guides.mjs";
+import { buildDraft, newsletterState, sendDraft } from "../functions/_newsletter.js";
 import { onRequest as api } from "../functions/api/newsletter-draft.js";
 import { onRequest as admin } from "../functions/admin/_middleware.js";
 import { onRequestGet as dashboard } from "../functions/admin/index.js";
@@ -194,6 +195,14 @@ test("admin cookie, Origin, settings validation, dashboard, preview and send", a
   assert.equal(calls.length, 0);
   assert.equal((await route("/newsletter/send", {})).status, 303);
   assert.equal(calls[0].body.to, env.NEWSLETTER_DRAFT_TO);
+  data.set("feeds:aggregate", JSON.stringify({ feeds: [null, { ok: true }] }));
+  assert.match(await (await route("")).text(), /1 OK · 0 failed/);
+  data.set("feeds:aggregate", JSON.stringify({ feeds: {} }));
+  assert.match(await (await route("")).text(), /0 OK · 0 failed/);
+  delete env.SUBSCRIBERS;
+  const missing = await route("/newsletter/preview");
+  assert.equal(missing.status, 503);
+  assert.match(await missing.text(), /storage is not connected/);
 });
 
 test("bundled cron checks drafts even if refresh fails and skips when unconfigured", async t => {
@@ -291,4 +300,68 @@ test("lead diversity, future timestamps, rotating guides and email markup", () =
     const story = item("art", { image: "https://" + image });
     assert.doesNotMatch(buildDraft({ page: { groups: [{ id: "energy", items: [story] }] } }, now).html, /<img/);
   }
+});
+
+function sampleDraft(items) {
+  return buildDraft({ feeds: [null], page: { groups: [null, { id: "networking", items }] } }, now);
+}
+
+test("skip shorts, Zigbee aliases, security stories and industry announcements", () => {
+  const excluded = [
+    "Repeater #Shorts", "Z2M: Dimmer", "ZHA setup", "Hacked routers", "Router hacks",
+    "New vulnerabilities", "Security advisory", "Router exploit", "Stop Using ZeroTier",
+    "New distributor", "Partnership with a vendor", "Vendor launches router", "Firmware release",
+  ].map(title => item(title));
+  const draft = sampleDraft([...excluded, item("Short video", { url: origin + "/shorts/abc" }),
+    item("How to install a security camera")]);
+  assert.deepEqual(draft.urls, [item("How to install a security camera").url]);
+});
+
+test("practical articles outrank generic news and forum posts fill remaining topic slots", () => {
+  const forum = item("Main snapshot status", { source: "OpenWrt Forum" });
+  const draft = sampleDraft([forum, item("Routers"), item("Switches"), item("Wireless"),
+    item("Ethernet"), item("Networks"), item("How to fix Wi-Fi", {
+      image: "", date: "2026-12-29T11:01:00Z",
+    })]);
+  assert.match(draft.text, /Top stories\n\nHow to fix Wi-Fi/);
+  assert.doesNotMatch(draft.text, /snapshot/);
+  const fallback = sampleDraft([forum, item("A"), item("B"), item("C"), item("D")]);
+  assert.match(fallback.text, /Networking & Wi-Fi\n\nMain snapshot status/);
+});
+
+test("omit promo excerpts and generic art while preserving useful prose", () => {
+  const draft = sampleDraft([
+    item("Review", { excerpt: "Hire Me! https://example.test Post on the Forums!", image: origin + "/ha-logo-banner.jpg" }),
+    item("Guide", { excerpt: "Read https://example.test/long-promotional-link", image: origin + "/social-card.png" }),
+    item("Tips", { excerpt: "Place the sensor above the door. https://foo.test" }),
+  ]);
+  assert.doesNotMatch(draft.html + draft.text, /Hire Me|Forums!|long-promotional-link|foo\.test|banner.jpg|social-card/);
+  assert.match(draft.html, /Place the sensor above the door\./);
+});
+
+test("malformed aggregates and send records are ignored, KV failures propagate", async t => {
+  const { env, data } = fixture(t);
+  assert.equal(buildDraft({ page: { groups: {} } }, now), null);
+  assert.equal(sampleDraft({}), null);
+  assert.equal(sampleDraft([null, { title: {} }]), null);
+  assert.ok(sampleDraft([null, item("Guide")]));
+  for (const record of [{ date: "2026-12-30" }, { time: now.toISOString() }]) {
+    data.set("newsletter:lastOk", JSON.stringify({ ok: true, ...record }));
+    const state = await newsletterState(env.SUBSCRIBERS, now);
+    assert.equal(state.lastOk, null);
+    assert.equal(state.sentToday, false);
+  }
+  await assert.rejects(newsletterState({ async get() { throw new Error("KV offline"); } }, now), /KV offline/);
+});
+
+test("daily guide pairs use clean featured catalog links and rotate by Puerto Rico date", () => {
+  const catalog = new Set(featured.filter(g => !/zigbee|z-wave/i.test(g.topic)).map(g => "https://hanews.org/" + g.slug));
+  const seen = new Set();
+  for (let i = 0; i < catalog.size; i++) {
+    const date = new Date(now.getTime() + i * 86400000);
+    const links = buildDraft(aggregate, date).text.split("From our guides")[1].match(/^https:.*$/gm);
+    assert.equal(new Set(links).size, 2);
+    for (const link of links) seen.add(link);
+  }
+  assert.deepEqual(seen, catalog);
 });

@@ -59,7 +59,7 @@ export async function newsletterSection(env, notice, now = new Date()) {
     newsletterState(env.SUBSCRIBERS, now), readFeedsKv(env),
   ]);
   const { last, lastOk, enabled, sendHourLocal } = state;
-  const feeds = aggregate?.feeds || [];
+  const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds.filter(Boolean) : [];
   const failed = feeds.filter(feed => !feed.ok);
   const hours = Array.from({ length: 24 }, (_, hour) =>
     `<option value="${hour}"${hour === sendHourLocal ? " selected" : ""}>${String(hour).padStart(2, "0")}:00</option>`

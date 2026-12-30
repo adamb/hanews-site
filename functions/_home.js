@@ -1,3 +1,4 @@
+import { industry, practical } from "./_editorial.js";
 import { signup } from "./_signup.js";
 import { featured, recentBriefs } from "../data/guides.mjs";
 import {
@@ -7,9 +8,7 @@ import {
 import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
 
 const topics = new Map(TOPIC_GROUPS.map(({ id, name }) => [id, name]));
-const practical = /\b(how to|fix|build|setup|set up|guide|tips?|ways|workarounds?|review|best|worth|repair|install|avoid|upgrade|restore|troubleshoot|reflash)\b/i;
 const monthlyRelease = /\bHome Assistant(?: Core)? 20\d{2}\.\d{1,2}(?:\.0)?(?![\d.])/i;
-const industry = /\b(year in review|release (notes|party)|changelog|earnings|funding round|acquisition|press release|market report|firmware release)\b|^v?\d+\.\d+\.\d+\b/i;
 
 function storyUrl(value) {
   try {

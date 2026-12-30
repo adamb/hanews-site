@@ -1,3 +1,5 @@
+import { featured } from "../data/guides.mjs";
+import { industry, practical } from "./_editorial.js";
 import { esc, formatDateline, isLowPriority, readFeedsKv, safeImageUrl } from "./_feeds.js";
 import { TOPIC_GROUPS } from "./feed-topics.js";
 
@@ -13,19 +15,17 @@ function storyUrl(value) {
   return "";
 }
 
-const guides = [
-  ["home-assistant-docker", "Install Home Assistant with Docker"],
-  ["thread-border-router", "Do you already own a Thread border router?"],
-  ["openwrt-iot-vlan", "Separate smart devices with OpenWrt VLANs"],
-  ["home-energy-monitor", "Choosing an energy monitor for Home Assistant"],
-  ["wifi-6-vs-wifi-7", "Wi-Fi 6 vs Wi-Fi 7 for a smart home"],
-];
+const excludedRadio = /zig[\s-]*bee|\bz[\s\p{Pd}]*wave|\b(?:z2m|zha)\b/iu;
+const securityNews = /\b(?:hacks?|hacked|hacking|vulnerabilit(?:y|ies)|exploits?|exploited|security advisor(?:y|ies)|CVE-\d+|stop using)\b/i;
+const announcements = /\b(?:distributors?|distribution agreements?|partnerships?|partners with|announces?|announcements?|launch(?:es|ed)?|unveils?|introducing)\b/i;
+const guides = featured.filter(guide => guide && /^[a-z0-9-]+$/.test(guide.slug) &&
+  !excludedRadio.test(guide.topic) && !excludedRadio.test(guide.title));
 
 function dailyGuides(date) {
   const start = Math.floor(Date.parse(date) / 86400000) * 2;
-  return [0, 1].map(offset => {
-    const [slug, title] = guides[(start + offset) % guides.length];
-    return { title, url: "https://hanews.org/" + slug + ".html", source: "HA News" };
+  return guides.slice(0, 2).map((_, offset) => {
+    const { slug, title } = guides[(start + offset) % guides.length];
+    return { title, url: "https://hanews.org/" + slug, source: "HA News" };
   });
 }
 
@@ -34,12 +34,17 @@ function leadImage(value) {
   if (!image) return "";
   const { hostname, pathname } = new URL(image);
   if (/^(avatars\d*\.githubusercontent|opengraph\.githubassets)\./i.test(hostname) ||
+      /(?:^|[./_-])(?:logos?|banner|social-card|daily-og|og-image)(?:[./_-]|$)/i.test(pathname) ||
       /\/(?:user_avatar|avatars?|emoji|emojis)\/|\.(?:webp|avif)$/i.test(pathname)) return "";
   return image;
 }
 
 function excerptText(value) {
-  const chars = Array.from(String(value || "").trim());
+  const raw = String(value || "").trim();
+  const clean = raw.replace(/(?:https?:\/\/|www\.)\S+/gi, " ").replace(/\s+/g, " ").trim();
+  if (clean.length < raw.length / 2 ||
+      /\b(?:hire me|post on the forums?|subscribe to|sponsored by|affiliate links?|use (?:my |promo )?code|support (?:me|the channel)|join my|follow me)\b/i.test(clean)) return "";
+  const chars = Array.from(clean);
   if (chars.length <= 240) return chars.join("");
   const prefix = chars.slice(0, 239).join("");
   const words = /\s/u.test(chars[239]) ? prefix : prefix.replace(/\S+$/u, "");
@@ -47,21 +52,33 @@ function excerptText(value) {
 }
 
 function selectStories(aggregate, now, previous) {
-  const groups = aggregate?.page?.groups || [];
-  const low = new Set((aggregate?.feeds || []).filter(isLowPriority).map(feed => feed.name));
-  const stories = topics.flatMap(({ id }) => {
-    const group = groups.find(group => group.id === id);
-    return (group?.items || []).filter(item =>
-      item.title && !/zig[\s-]*bee|\bz[\s\p{Pd}]*wave/iu.test(item.title) &&
-      !low.has(item.source) && !isLowPriority(item) && item.topic !== "shelf"
-    ).map(item => ({
-      ...item, id, url: storyUrl(item.url), image: leadImage(item.image),
-      timestamp: Date.parse(item.date) || 0,
-    })).filter(item => item.url && item.timestamp <= now.getTime() + 3600000);
-  }).sort((a, b) => b.timestamp - a.timestamp);
+  const groups = Array.isArray(aggregate?.page?.groups) ? aggregate.page.groups : [];
+  const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds : [];
+  const low = new Set(feeds.filter(isLowPriority).map(feed => feed.name));
+  const cutoff = now.getTime() - 7 * 86400000;
+  const stories = [];
+  for (const { id } of topics) {
+    const group = groups.find(group => group?.id === id);
+    if (!Array.isArray(group?.items)) continue;
+    for (const item of group.items) {
+      const title = typeof item?.title === "string" ? item.title.trim() : "";
+      if (!title || excludedRadio.test(title) || /#shorts\b/i.test(title) ||
+          securityNews.test(title) || announcements.test(title) || industry.test(title) ||
+          low.has(item.source) || isLowPriority(item) || item.topic === "shelf") continue;
+      const url = storyUrl(item.url);
+      const timestamp = Date.parse(item.date) || 0;
+      if (!url || /\/shorts\//i.test(new URL(url).pathname) || timestamp > now.getTime() + 3600000) continue;
 
-  const repeated = item => previous.has(item.url.split("#")[0]);
-  stories.sort((a, b) => Number(repeated(a)) - Number(repeated(b)));
+      const image = leadImage(item.image);
+      // A useful title can outweigh two days of age. Art is a smaller bonus.
+      const bonus = timestamp >= cutoff ? (practical.test(title) ? 48 : 0) + (image ? 12 : 0) : 0;
+      stories.push({
+        ...item, id, title, url, image, score: timestamp + bonus * 3600000,
+        forum: /forum/i.test(item.source), repeated: previous.has(url.split("#")[0]),
+      });
+    }
+  }
+  stories.sort((a, b) => a.repeated - b.repeated || a.forum - b.forum || b.score - a.score);
   const seen = new Set();
   const counts = new Map();
   function pick(pool, limit, perSource, perTopic = Infinity, picks = []) {
@@ -82,16 +99,15 @@ function selectStories(aggregate, now, previous) {
     return picks;
   }
 
-  const cutoff = now.getTime() - 7 * 86400000;
-  const illustrated = item => item.image && item.timestamp >= cutoff;
   const top = [];
   for (const repeat of [false, true]) {
-    const pool = stories.filter(item => repeated(item) === repeat);
-    const ranked = [...pool.filter(illustrated), ...pool];
-    // Relax diversity only when there are too few distinct topics or sources.
-    for (const [sourceLimit, topicLimit] of [[1, 2], [1, Infinity], [2, Infinity]]) {
-      if (top.length === 4) break;
-      pick(ranked, 4, sourceLimit, topicLimit, top);
+    for (const forum of [false, true]) {
+      const pool = stories.filter(item => item.repeated === repeat && item.forum === forum);
+      // Relax diversity only when there are too few distinct topics or sources.
+      for (const [sourceLimit, topicLimit] of [[1, 2], [1, Infinity], [2, Infinity]]) {
+        if (top.length === 4) break;
+        pick(pool, 4, sourceLimit, topicLimit, top);
+      }
     }
   }
   return [
@@ -104,7 +120,7 @@ export function buildDraft(aggregate, now = new Date(), previous = new Set()) {
   const sections = selectStories(aggregate, now, previous);
   if (!sections.length) return null;
   const urls = sections.flatMap(section => section.items.map(item => item.url.split("#")[0]));
-  sections.push({ name: "From our guides", items: dailyGuides(localClock(now).date) });
+  if (guides.length) sections.push({ name: "From our guides", items: dailyGuides(localClock(now).date) });
   const day = now.toLocaleDateString("en-US", {
     timeZone, weekday: "short", month: "short", day: "numeric",
   }).replace(/,/g, "");
@@ -164,8 +180,9 @@ async function prepareDraft(env, now) {
 }
 
 export async function previewDraft(env) {
-  const { draft } = await prepareDraft(env, new Date());
-  return new Response(draft?.html || "No stories available.", {
+  const { draft } = env.SUBSCRIBERS ? await prepareDraft(env, new Date()) : {};
+  const message = env.SUBSCRIBERS ? "No stories available." : "Draft unavailable. Feed storage is not connected.";
+  return new Response(draft?.html || message, {
     status: draft ? 200 : 503,
     headers: {
       "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
@@ -181,13 +198,20 @@ export function localClock(now) {
   return { date, hour };
 }
 
+function validAttempt(record) {
+  return typeof record?.ok === "boolean" && typeof record.time === "string" &&
+    Number.isFinite(Date.parse(record.time)) && record.date === localClock(new Date(record.time)).date;
+}
+
 export async function newsletterState(kv, now) {
   const { date, hour } = localClock(now);
   const sentKey = "newsletter:sent:" + date;
-  const [settings, last, savedOk, marker] = await Promise.all([
+  const [settings, attempt, success, marker] = await Promise.all([
     readRecord(kv, "newsletter:settings"), readRecord(kv, "newsletter:last"),
     readRecord(kv, "newsletter:lastOk"), kv.get(sentKey),
   ]);
+  const last = validAttempt(attempt) ? attempt : null;
+  const savedOk = validAttempt(success) && success.ok ? success : null;
   const lastOk = last?.ok && (!savedOk || last.time >= savedOk.time) ? last : savedOk;
   const configured = settings?.sendHourLocal;
   return {
