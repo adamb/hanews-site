@@ -98,13 +98,19 @@ footer { padding: 12px 0 48px; color: var(--sub); flex-wrap: wrap; gap: 20px; fo
 footer a:first-child { margin-right: auto; font-weight: 750 }
 .updated { font-size: 13px; color: var(--sub) }
 
+/* Cached V1 pages can still request the unversioned stylesheet. */
+.v1 .switch, .v1 .filters svg, .v1 .filters small { display: none }
+@media (max-width: 900px) {
+  .v1 .mast .extra { display: none }
+}
+
 /* Magazine */
-.magazine h1,.magazine h2,.magazine h3 { font-family: var(--serif); letter-spacing: -.032em }
-.magazine h1 { font-size: 45px; letter-spacing: -.065em }
-.magazine h1 svg { width: .94em }
-.magazine main { padding-top: 0 }
-.magazine .filters { overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth }
-.magazine .filters { position: sticky; top: 0; z-index: 3; background: var(--paper); padding: 15px 0; border-bottom: 1px solid var(--line); margin-bottom: 28px }
+:is(.magazine, .v1) :is(h1,h2,h3) { font-family: var(--serif); letter-spacing: -.032em }
+:is(.magazine, .v1) h1 { font-size: 45px; letter-spacing: -.065em }
+:is(.magazine, .v1) h1 svg { width: .94em }
+:is(.magazine, .v1) main { padding-top: 0 }
+:is(.magazine, .v1) .filters { overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth }
+:is(.magazine, .v1) .filters { position: sticky; top: 0; z-index: 3; background: var(--paper); padding: 15px 0; border-bottom: 1px solid var(--line); margin-bottom: 28px }
 .spread { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(360px,1fr); gap: 38px; margin-bottom: 44px }
 .spread > :only-child { grid-column: 1/-1; max-width: 820px }
 .cover .copy,.tile .copy { padding-top: 18px }
@@ -120,9 +126,9 @@ footer a:first-child { margin-right: auto; font-weight: 750 }
 .side .copy { gap: 7px }
 .grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 36px 26px; margin-top: 24px }
 .tile h3 { font-size: 26px }
-.magazine .meta span { background: var(--soft); padding: 3px 9px; border-radius: 20px }
-.magazine #subscribe { border-top: 3px solid var(--accent); border-radius: 0 }
-.magazine #subscribe h2 { font-size: 30px }
+:is(.magazine, .v1) .meta span { background: var(--soft); padding: 3px 9px; border-radius: 20px }
+:is(.magazine, .v1) #subscribe { border-top: 3px solid var(--accent); border-radius: 0 }
+:is(.magazine, .v1) #subscribe h2 { font-size: 30px }
 
 @media (hover:hover) {
   .story a:hover h3,#sections a:hover,footer a:hover,.filters a:not([aria-current]):hover { color: var(--accent) }
@@ -138,7 +144,7 @@ footer a:first-child { margin-right: auto; font-weight: 750 }
   .sub-form { width: 100% }
 }
 @media (max-width: 900px) {
-  .mast { position: relative; flex-wrap: wrap }
+  .mast { position: relative; flex-wrap: wrap; padding-block: 12px }
   #menu { display: grid }
   #sections { order: 1; width: 100%; justify-content: space-around; gap: 4px }
   #menu:not([hidden])[aria-expanded="false"] + #sections { display: none }
@@ -146,6 +152,7 @@ footer a:first-child { margin-right: auto; font-weight: 750 }
   #menu[aria-expanded="true"] + #sections {
     position: absolute; top: 100%; right: 0; z-index: 5; display: grid; justify-content: stretch;
     width: min(240px,100%); padding: 8px; background: var(--paper); border: 1px solid var(--line);
+    border-color: color-mix(in srgb, var(--ink) 24%, var(--paper));
     border-radius: 12px; box-shadow: 0 10px 24px #0002;
   }
   #sections a { min-height: 44px; padding-inline: 10px }
@@ -158,13 +165,13 @@ footer a:first-child { margin-right: auto; font-weight: 750 }
 @media (max-width: 660px) {
   .wrap { width: calc(100% - 32px) }
   .mast { min-height: 68px; gap: 5px; font-size: 13px }
-  .magazine h1 { font-size: clamp(24px,7.4vw,33px) }
+  :is(.magazine, .v1) h1 { font-size: clamp(24px,7.4vw,33px) }
   .mast h1 a { gap: 5px }
   .mast .primary { padding: 10px; gap: 6px }
   .primary svg { display: none }
   #theme, #menu { width: 38px; height: 38px }
   .more-right { mask-image: linear-gradient(to left, transparent, black 36px) }
-  .magazine .filters { margin-bottom: 18px; padding: 10px 0 }
+  :is(.magazine, .v1) .filters { margin-bottom: 18px; padding: 10px 0 }
   .filters a { min-height: 38px }
   .grid { grid-template-columns: minmax(0,1fr); gap: 26px }
   .cover h3 { font-size: 33px }

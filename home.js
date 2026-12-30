@@ -53,19 +53,23 @@
 
   const menu = document.querySelector("#menu");
   if (menu) {
-    const mast = menu.closest(".mast");
+    const nav = document.querySelector("#sections");
+    const inside = target => menu.contains(target) || nav.contains(target);
     const close = () => menu.setAttribute("aria-expanded", "false");
     menu.hidden = false;
     menu.addEventListener("click", () => {
       menu.setAttribute("aria-expanded", menu.getAttribute("aria-expanded") !== "true");
     });
     document.addEventListener("click", event => {
-      if (!menu.contains(event.target)) close();
+      if (!inside(event.target) || nav.contains(event.target.closest("a"))) close();
     });
-    mast.addEventListener("focusout", event => {
-      if (!mast.contains(event.relatedTarget)) close();
-    });
-    mast.addEventListener("keydown", event => {
+    // WebKit may blur the trigger without focusing the tapped link.
+    const closeOutside = event => {
+      if (!inside(event.target)) close();
+    };
+    document.addEventListener("focusin", closeOutside);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", event => {
       if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
         close();
         menu.focus();

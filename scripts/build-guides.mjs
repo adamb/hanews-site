@@ -1,5 +1,5 @@
 // Run node scripts/build-guides.mjs after adding a guide or daily brief.
-import { masthead } from "../functions/_masthead.js";
+import { masthead, mastheadAssets } from "../functions/_masthead.js";
 import { guideMetadata, briefHeadline } from "./guide-metadata.mjs";
 import { statSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { signup } from "../functions/_signup.js";
@@ -85,8 +85,7 @@ const archive = `<!doctype html>
 <title>Our Guides and Past Briefs — HA News</title>
 <meta name="description" content="Practical guides to Home Assistant, OpenWrt, Matter, ESPHome and energy monitoring, plus the HA News brief archive.">
 <link rel="canonical" href="https://hanews.org/explainers">
-<link rel="stylesheet" href="/home.css"><link rel="stylesheet" href="/guides.css">
-<script src="/ga.js" defer></script><script src="/home.js" defer></script>
+${mastheadAssets}
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head><body class="magazine archive">
@@ -109,7 +108,7 @@ ${signup()}
 
 function output(file, content) {
   const url = new URL(file, root);
-  if (process.env.NODE_TEST_CONTEXT || process.argv.includes("--check")) {
+  if (process.argv.includes("--check") || (process.env.NODE_TEST_CONTEXT && process.argv.length === 2)) {
     if (readFileSync(url, "utf8") !== content) throw new Error("Regenerate " + file);
   } else writeFileSync(url, content);
 }

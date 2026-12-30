@@ -1,5 +1,7 @@
 // node --test scripts/test-home.mjs
 import test from "node:test";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import { onRequest } from "../functions/index.js";
 import { renderHome } from "../functions/_home.js";
@@ -153,4 +155,56 @@ test("sort before limiting, and prefer fresh guides to stale generic art", () =>
   assert.equal(html.match(/<h3>(.*?)<\/h3>/)[1], "How to repair a sensor");
   assert.match(html, /News 39/);
   assert.doesNotMatch(html, /News 0</);
+});
+
+const homeScript = readFileSync(new URL("../home.js", import.meta.url), "utf8");
+
+function runHomeScript(elements, hash = "") {
+  const listeners = {};
+  const document = {
+    querySelector: selector => elements[selector],
+    querySelectorAll: selector => elements[selector] || [],
+    addEventListener(type, listener) { listeners[type] = listener; },
+  };
+  const location = { hash, protocol: "https:", replace(url) { this.url = url; } };
+  runInNewContext(homeScript, { document, location });
+  return { listeners, location };
+}
+
+test("menu survives WebKit blur and padding taps, closes on outside focus and Escape", () => {
+  const menu = {
+    addEventListener(type, listener) { this[type] = listener; },
+    getAttribute(name) { return this[name]; },
+    setAttribute(name, value) { this[name] = String(value); },
+    contains: target => target === menu,
+    focus() { this.focused = true; },
+  };
+  const link = { closest: () => link };
+  const nav = { contains: target => target === nav || target === link, closest: () => null };
+  const { listeners } = runHomeScript({ "#menu": menu, "#sections": nav });
+  const expanded = () => menu["aria-expanded"];
+  menu.click();
+  listeners.focusout?.({ target: menu, relatedTarget: null });
+  listeners.pointerdown({ target: nav });
+  listeners.click({ target: nav });
+  listeners.focusin({ target: link });
+  assert.equal(expanded(), "true");
+  listeners.click({ target: link });
+  assert.equal(expanded(), "false");
+  menu.click();
+  listeners.focusin({ target: { id: "theme" } });
+  assert.equal(expanded(), "false");
+  menu.click();
+  listeners.pointerdown({ target: {} });
+  assert.equal(expanded(), "false");
+  menu.click();
+  listeners.keydown({ key: "Escape" });
+  assert.equal(expanded(), "false");
+  assert.equal(menu.focused, true);
+});
+
+test("legacy topic fragments select the matching filter and leave normal anchors alone", () => {
+  const filters = { "[data-filter]": [{ dataset: { filter: "diy" }, href: "/?topic=diy" }] };
+  assert.equal(runHomeScript(filters, "#diy").location.url, "/?topic=diy");
+  assert.equal(runHomeScript(filters, "#our-guides").location.url, undefined);
 });

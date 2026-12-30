@@ -1,4 +1,4 @@
-import { masthead } from "./_masthead.js";
+import { masthead, mastheadAssets } from "./_masthead.js";
 import { industry, practical } from "./_editorial.js";
 import { signup } from "./_signup.js";
 import { featured, recentBriefs } from "../data/guides.mjs";
@@ -193,10 +193,7 @@ export function renderHome(aggregate, filter = "", data = collect(aggregate)) {
 <title>HA News — Smart home news and practical guides</title>
 <meta name="description" content="Follow Home Assistant, Matter, home networking and DIY projects with practical guides, fixes and buying advice.">
 <link rel="canonical" href="https://hanews.org/">
-<link rel="stylesheet" href="/home.css">
-<link rel="stylesheet" href="/guides.css">
-<script src="/ga.js" defer></script>
-<script src="/home.js" defer></script>
+${mastheadAssets}
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head><body class="magazine">

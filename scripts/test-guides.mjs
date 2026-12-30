@@ -116,3 +116,10 @@ test("static pages have no layout links and the archive shares the home header",
   }
   assert.match(archive, /<nav id="sections".*href="\/feeds">Feeds.*<\/nav>/s);
 });
+
+test("home and archive load the same versioned styles and script", () => {
+  const assets = html => Array.from(html.matchAll(/(?:href|src)="\/(home\.css|guides\.css|home\.js)\?v=([^"]+)"/g), m => m[0]);
+  const home = assets(renderHome({ feeds: [] }));
+  assert.equal(home.length, 3);
+  assert.deepEqual(assets(archive), home);
+});
