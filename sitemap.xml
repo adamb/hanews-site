@@ -49,6 +49,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://hanews.org/best-home-energy-monitor</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://hanews.org/best-mesh-wifi-system</loc>
     <lastmod>2026-11-16</lastmod>
     <changefreq>weekly</changefreq>
@@ -337,6 +343,12 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://hanews.org/home-assistant-ecowitt-weather-station</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://hanews.org/home-assistant-green-vs-raspberry-pi</loc>
     <lastmod>2026-11-16</lastmod>
     <changefreq>weekly</changefreq>
@@ -368,7 +380,7 @@
   </url>
   <url>
     <loc>https://hanews.org/home-energy-monitor</loc>
-    <lastmod>2026-11-16</lastmod>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.4</priority>
   </url>
