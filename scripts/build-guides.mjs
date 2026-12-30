@@ -13,8 +13,8 @@ const topics = {
   "Networking & OpenWrt": /^(openwrt|travel-router|wifi-)/,
   "Matter & Thread": /^(matter-|article-thread|explainer-matter|thread-|zbt-)/,
   "ESPHome & DIY": /^(esp32-|article-esphome|explainer-esphome|lorawan-|meshtastic-|water-tank)/,
-  "Buying guides": /^best-/,
-  Energy: /^(home-energy-|shelly-)/,
+  "Buying guides": /^best-(?!home-energy-monitor$)/,
+  Energy: /^(home-energy-|best-home-energy-|shelly-)/,
   "Zigbee & Z-Wave": /^(zigbee-|z-wave-)/,
 };
 
@@ -25,7 +25,7 @@ const picks = {
   "thread-border-router": ["Do you need a Thread border router?", "See if you already own one."],
   "best-water-leak-sensor": ["Choosing a water leak sensor", "Thread and Matter picks, plus long range."],
   "water-tank-level-sensor": ["A tank gauge with ESPHome", "Track water levels with sound."],
-  "home-energy-monitor": ["Whole-home energy monitors", "Compare local and cloud meters."],
+  "best-home-energy-monitor": ["Circuit-level energy monitoring", "See which circuit uses what."],
   "travel-router-openwrt": ["OpenWrt travel routers", "Take your VPN onto hotel Wi-Fi."],
   "home-assistant-dashboard": ["Build your first dashboard", "Organize rooms and controls."],
   "matter-controller": ["What is a Matter controller?", "Pick a compatible hub."],

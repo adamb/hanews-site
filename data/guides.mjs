@@ -46,13 +46,13 @@ export const featured = [
     "summary": "Track water levels with sound."
   },
   {
-    "slug": "home-energy-monitor",
+    "slug": "best-home-energy-monitor",
     "topic": "Energy",
-    "title": "The best home energy monitor for Home Assistant",
-    "description": "Which whole home energy monitor to use with Home Assistant: Sense vs Emporia Vue vs Shelly EM vs a DIY ESPHome CT clamp build — cloud and local options, solar netting and setup.",
-    "image": "/images/shelly-em-wiring.png",
-    "label": "Whole-home energy monitors",
-    "summary": "Compare local and cloud meters."
+    "title": "Best home energy monitor for Home Assistant (2027): why we switched from Sense to circuit-level clamps",
+    "description": "Best home energy monitor for Home Assistant: why per-circuit clamps beat appliance detection, our Refoss EM16P setup, its quirks, and how Emporia Vue 3, IoTaWatt, Shelly and Sense compare.",
+    "image": "/images/refoss-em16p.webp",
+    "label": "Circuit-level energy monitoring",
+    "summary": "See which circuit uses what."
   },
   {
     "slug": "travel-router-openwrt",
