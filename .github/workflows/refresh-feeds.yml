@@ -1,11 +1,12 @@
 name: Refresh feeds
 
+# The live writer is the hanews-feeds-refresh Worker (cron 0 * * * *).
+# This workflow is manual only, so the two do not write feeds:aggregate together.
+# The repo Cloudflare token has not been able to write KV; prefer POST /refresh
+# on the Worker.
+
 on:
-  schedule:
-    # Top of every hour, UTC. GitHub may start the run a few minutes late.
-    - cron: "0 * * * *"
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
