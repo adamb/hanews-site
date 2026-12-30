@@ -1,0 +1,65 @@
+#our-guides { margin: 32px 0 42px; padding-top: 16px; border-top: 2px solid }
+.guide-heading,.guide-controls,.library-title,.sections { display: flex; align-items: center; gap: 18px }
+.guide-heading h2 { font-size: 30px; margin-right: auto }
+.guide-heading a,.library-title a,.sections a { color: var(--accent); font: 650 14px system-ui }
+.guide-heading a + a { color: var(--sub) }
+.guide-controls { gap: 6px }
+.guide-controls button {
+  border-radius: 50%; background: var(--soft); width: 38px; height: 38px; font-size: 20px;
+}
+.guide-controls button:disabled { opacity: .4; cursor: default }
+#guide-track {
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 60px)/4);
+  overflow-x: auto; gap: 20px; padding: 18px 0 10px;
+  scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #guide-track { scroll-behavior: smooth }
+}
+.guide { scroll-snap-align: start; display: flex; flex-direction: column; gap: 9px }
+.guide:focus-visible { outline-offset: -3px }
+.guide-art {
+  aspect-ratio: 2; display: grid; position: relative; place-items: center; margin-bottom: 5px;
+  overflow: hidden; border-radius: 9px; background: linear-gradient(135deg,#194958,#0f273e); color: #98e6e1;
+}
+.guide-art svg { width: 38%; height: 55%; stroke-width: 1.2 }
+.guide-art img { position: absolute; inset: 0; width: 100%; height: 100%; background: #f3f5f7; object-fit: contain }
+.guide h3 { font-size: 21px }
+.guide p,.directory p { font-size: 14px; color: var(--sub) }
+.guide:hover h3,.directory a:hover h3,.brief-list a:hover { color: var(--accent) }
+.guide-heading a:hover,.library-title a:hover,.sections a:hover { text-decoration: underline }
+.v2 #our-guides { background: var(--panel); border: 0; border-radius: 24px; margin: 24px 0; padding: 24px }
+.v2 .guide-art { border-radius: 16px }
+.v2 .guide h3 { font-size: 18px; letter-spacing: -.025em }
+.v3 .guide-heading h2 { font: bold 16px var(--mono); color: var(--accent); text-transform: uppercase }
+.v3 .guide h3 { font-size: 17px }
+.library-title { justify-content: space-between; padding: 36px 0 14px }
+.library-title h2 { font-size: clamp(38px,5vw,64px) }
+.archive .rule { border: none; padding: 0; margin: 24px 0 16px }
+.archive small { color: var(--sub); font: 500 15px var(--mono) }
+.directory,.brief-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 36px }
+.directory a,.brief-list a { border-top: 1px solid var(--line); padding: 18px 0 }
+.directory h3 { font-size: 23px; margin-bottom: 6px }
+.brief-list { grid-template-columns: repeat(auto-fit,minmax(136px,1fr)); gap: 0 18px }
+.brief-list a { font-size: 15px; font-weight: 600 }
+.sections { flex-wrap: wrap; border-top: 2px solid; padding-top: 24px; margin-top: 28px }
+@media (max-width: 1100px) {
+  #guide-track { grid-auto-columns: calc((100% - 40px)/3) }
+  .mast { gap: 10px }
+}
+@media (max-width: 850px) {
+  #guide-track { grid-auto-columns: calc((100% - 20px)/2) }
+  .directory { grid-template-columns: 1fr }
+}
+@media (max-width: 660px) {
+  .mast .switch a { padding-inline: 10px }
+  .guide-heading { display: grid; grid-template-columns: 1fr auto; gap: 10px }
+  .guide-heading h2 { font-size: 26px }
+  .guide-controls { grid-column: 2; grid-row: 1 }
+  .guide-heading a + a { justify-self: end }
+  #guide-track { grid-auto-columns: 86%; gap: 14px }
+  .v2 #our-guides { padding: 16px; margin: 16px 0 }
+  .guide h3 { font-size: 20px }
+  .guide-heading a { font-size: 13px }
+  .archive .mast { min-height: 68px }
+}

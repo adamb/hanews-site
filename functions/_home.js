@@ -1,3 +1,4 @@
+import { featured } from "../data/guides.mjs";
 import {
   SHORT_CACHE, esc, finish, formatAst, isLowPriority, methodNotAllowed,
   prepareFeedItems, readFeedsKv, safeImageUrl,
@@ -154,6 +155,27 @@ function filters(data, selected) {
     ${icon(id || "grid")}${esc(name)} <small>${items.length}</small></a>`).join("")}</nav>`;
 }
 
+const ourGuides = `<section id="our-guides" aria-labelledby="guides-title">
+    <div class="guide-heading">
+      <h2 id="guides-title">Our Guides</h2>
+      <a href="/explainers">Browse all guides →</a>
+      <a href="/explainers#briefs">Past briefs</a>
+      <div class="guide-controls" hidden>
+        <button type="button" aria-label="Previous guides" aria-controls="guide-track">←</button>
+        <button type="button" aria-label="Next guides" aria-controls="guide-track">→</button>
+      </div>
+    </div>
+    <div id="guide-track">${featured.map(g => `
+      <a class="guide" href="/${esc(g.slug)}">
+        <span class="guide-art" aria-hidden="true">${icon("networking")}${g.image ?
+          `<img src="${esc(g.image)}" alt="" loading="lazy" decoding="async">` : ""}</span>
+        <span class="tag">${esc(g.topic)}</span>
+        <h3>${esc(g.title)}</h3>
+        <p>${esc(g.summary)}</p>
+      </a>`).join("")}
+    </div>
+  </section>`;
+
 function magazine(data, selected, stories) {
   const [lead, ...rail] = highlights(stories, 5);
   const rest = stories.filter(item => item !== lead && !rail.includes(item));
@@ -161,6 +183,7 @@ function magazine(data, selected, stories) {
   return `${filters(data, selected)}
     <div class="spread">${card(lead, "cover", true)}
     ${rail.length ? `<section><h2 class="rule">Top stories</h2>${rail.map(i => card(i, "side")).join("")}</section>` : ""}</div>
+    ${ourGuides}
     ${rest.length ? `<h2 class="rule">More in ${esc(topics.get(selected) || "smart home")}</h2>` : ""}
     ${grid(rest.slice(0, 6))}${signup()}${grid(rest.slice(6))}`;
 }
@@ -176,6 +199,7 @@ function dashboard({ groups, stories }, updated) {
       ${modules.length ? `<nav class="jump" aria-label="Jump to topic">${modules.map(g =>
         `<a href="#${esc(g.id)}">${icon(g.id)}${esc(g.name)}</a>`).join("")}</nav>` : ""}
     </div>
+    ${ourGuides}
     ${modules.map(({ id, name, items }, n) => {
       const [spot] = highlights(items, 1);
       const rows = items.filter(i => i !== spot);
@@ -200,7 +224,7 @@ function stream(data, selected, stories) {
         ${stories.map(i => card(i, "row", i === eagerRow, picks.includes(i))).join("")}
         <p hidden id="empty">No matches. Try another topic or search term.</p>
       </section>
-    </div>${signup()}`;
+    </div>${ourGuides}${signup()}`;
 }
 
 export function renderHome(aggregate, version, filter = "", path = `/v${version}`, data = collect(aggregate)) {
@@ -210,7 +234,7 @@ export function renderHome(aggregate, version, filter = "", path = `/v${version}
   const stories = group?.items || data.stories;
   const updated = Date.parse(aggregate.refreshedAt) ?
     `<span class="updated">Updated ${esc(formatAst(aggregate.refreshedAt, false))}</span>` : "";
-  const content = !stories.length ? `<h2>Stories are updating</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>${signup()}`
+  const content = !stories.length ? `<h2>Stories are updating</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>${ourGuides}${signup()}`
     : version === 1 ? magazine(data, selected, stories)
     : version === 2 ? dashboard(data, updated) : stream(data, selected, stories);
   return `<!doctype html>
@@ -220,6 +244,7 @@ export function renderHome(aggregate, version, filter = "", path = `/v${version}
 <meta name="description" content="Follow Home Assistant, Matter, home networking and DIY projects with practical guides, fixes and buying advice.">
 <link rel="canonical" href="https://hanews.org/">
 <link rel="stylesheet" href="/home.css">
+<link rel="stylesheet" href="/guides.css">
 <script src="/ga.js" defer></script>
 <script src="/home.js" defer></script>
 <script src="/subscribe.js" defer></script>
@@ -228,7 +253,7 @@ export function renderHome(aggregate, version, filter = "", path = `/v${version}
 <a class="skip" href="#main">Skip to stories</a>
 <header><div class="wrap mast">
 <h1><a href="/">${icon("home")}HA News</a></h1>
-<nav class="switch" aria-label="Compare layouts">${[1,2,3].map(v => `<a href="/v${v}" ${version === v ? 'aria-current="page"' : ""}>V${v}</a>`).join("")}<a href="/feeds">Feeds</a></nav>
+<nav class="switch" aria-label="Layouts and sections">${[1,2,3].map(v => `<a href="/v${v}" ${version === v ? 'aria-current="page"' : ""}>V${v}</a>`).join("")}<a href="/feeds">Feeds</a><a href="#our-guides">Our Guides</a></nav>
 <a class="extra" href="/explainers">Guides</a><a class="extra" href="/about">About</a><a class="extra" href="/advertise">Advertise</a>
 <button type="button" hidden id="theme" aria-label="Dark mode">${icon("theme")}</button>
 <a class="primary" href="#subscribe">${icon("mail")} Subscribe</a>

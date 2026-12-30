@@ -1,5 +1,5 @@
 (() => {
-  for (const img of document.querySelectorAll(".photo img")) {
+  for (const img of document.querySelectorAll(".photo img, .guide-art img")) {
     const ready = () => {
       if (img.naturalWidth < 60 || img.naturalHeight < 60) {
         img.remove();
@@ -62,6 +62,23 @@
     syncFade();
     rail.addEventListener("scroll", syncFade, { passive: true });
     window.addEventListener("resize", syncFade);
+  }
+
+  const track = document.querySelector("#guide-track");
+  if (track) {
+    const controls = document.querySelector(".guide-controls");
+    const [previous, next] = controls.querySelectorAll("button");
+    const sync = () => {
+      controls.hidden = track.scrollWidth <= track.clientWidth;
+      previous.disabled = track.scrollLeft < 1;
+      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+    };
+    const move = direction => track.scrollBy({ left: direction * track.clientWidth });
+    previous.onclick = () => move(-1);
+    next.onclick = () => move(1);
+    track.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    sync();
   }
 
   const search = document.querySelector(".search");

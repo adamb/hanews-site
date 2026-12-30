@@ -1,323 +1,119 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Explainers — HA News</title>
-  <meta name="description" content="Evergreen explainers: Matter 1.5 and the ESPHome Starter Kit.">
-  <link rel="canonical" href="https://hanews.org/explainers">
-  <meta name="robots" content="index, follow">
-  <link rel="stylesheet" href="styles.css">
-  <script src="/ga.js" defer></script>
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-</head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="topbar" aria-hidden="true"></div>
-  <header class="masthead">
-    <div class="masthead__meta">
-      <span class="dateline">Friday, 15 August 2026</span>
-      <div class="masthead__aside">
-        <span class="masthead__edition">Home automation edition</span>
-        <button type="button" class="signup-trigger">Get the briefing</button>
-      </div>
-    </div>
-    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
-    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
-  </header>
-  <nav class="sectionnav" aria-label="Sections">
-    <div class="sectionnav__inner">
-      <a href="index.html" class="sectionnav__home">HOME</a>
-      <a href="ha.html">HOME ASSISTANT</a>
-      <a href="matter.html">MATTER &amp; THREAD</a>
-      <a href="esphome.html">ESPHOME</a>
-      <a href="devices.html">DEVICES</a>
-      <a href="energy.html">ENERGY</a>
-      <a href="explainers.html" aria-current="page">EXPLAINERS</a>
-      <a href="/feeds">FEEDS</a>
-      <a href="about.html">ABOUT</a>
-    </div>
-  </nav>
-
-  <main id="main" class="page">
-    <div class="sheet page-with-rail">
-      <div class="page-inner">
-        <p class="kicker">Explainers</p>
-        <h1>Explainers</h1>
-        <p class="lede">Weekly evergreen: the thing a subscriber still needs in six months. This sample edition has two, both tied to the 15 Aug 2026 brief.</p>
-        <ul class="section-list">
-          <li>
-            <a href="openwrt-25-12.html">OpenWrt 25.12: what's new, and should you upgrade?</a>
-            <p>apk replaces opkg, upgrades keep your packages, and 25.12.6 patches LuCI's web server. How to move over safely.</p>
-          </li>
-          <li>
-            <a href="openwrt-firmware-selector.html">OpenWrt Firmware Selector: is my router supported?</a>
-            <p>Check your model, pick the right release, and never mix up factory and sysupgrade images again.</p>
-          </li>
-          <li>
-            <a href="openwrt-vs-opnsense.html">OpenWrt vs OPNsense: which fits your smart home</a>
-            <p>An all-in-one router OS versus a dedicated firewall. Which to pick, and why plenty of homes run both.</p>
-          </li>
-          <li>
-            <a href="esp32-p4.html">ESP32-P4 explained: Espressif's no-Wi-Fi powerhouse</a>
-            <p>Screens, cameras and H.264 in hardware, with the radio left to a C6 helper. What ESPHome supports today.</p>
-          </li>
-          <li>
-            <a href="esp32-cam-home-assistant.html">ESP32-CAM with Home Assistant: setup, limits and picks</a>
-            <p>A tiny local camera for the printer or the shed. Three boards, the setup, and when to get a real camera.</p>
-          </li>
-          <li>
-            <a href="home-energy-monitor.html">The best home energy monitor for Home Assistant</a>
-            <p>Sense, Emporia, Shelly EM or a DIY ESPHome clamp: who keeps your data local, and who sends it to the cloud.</p>
-          </li>
-          <li>
-            <a href="esp32-c6-vs-s3.html">ESP32-C6 vs ESP32-S3: which chip for ESPHome</a>
-            <p>The C6 has the Thread radio, the S3 has the camera interface and the muscle for voice. How to pick, and what ESPHome supports on each.</p>
-          </li>
-          <li>
-            <a href="best-wifi-7-router.html">The best Wi-Fi 7 router (2026): OpenWrt vs stock</a>
-            <p>Which Wi-Fi 7 routers have official OpenWrt builds today, the stock-firmware flagships, and why your 2.4 GHz devices barely notice.</p>
-          </li>
-          <li>
-            <a href="best-mesh-wifi-system.html">The best mesh Wi-Fi system for a smart home (2026)</a>
-            <p>TP-Link Deco XE75 for the appliance route, OpenWrt nodes on batman-adv for no cloud at all, and why wired backhaul matters most.</p>
-          </li>
-          <li>
-            <a href="home-assistant-mcp.html">Home Assistant MCP: connect Claude and ChatGPT to your home</a>
-            <p>The two built-in MCP integrations, which tool set to allow, connecting Claude, ChatGPT and Codex, and the OAuth gotcha.</p>
-          </li>
-          <li>
-            <a href="travel-router-openwrt.html">Best GL.iNet travel router with OpenWrt (2026)</a>
-            <p>Which GL.iNet models have official vanilla OpenWrt builds, picks by trip type, and WireGuard or Tailscale on hotel Wi-Fi.</p>
-          </li>
-          <li>
-            <a href="wifi-6-vs-wifi-7.html">Wi-Fi 6 vs Wi-Fi 7 for a smart home</a>
-            <p>What Wi-Fi 7 actually adds, why your 2.4 GHz sensors never see it, and the short list of Wi-Fi 7 routers with official OpenWrt builds.</p>
-          </li>
-          <li>
-            <a href="water-tank-level-sensor.html">Water tank level sensor with Home Assistant</a>
-            <p>Ultrasonic ESPHome DIY, Mopeka Bluetooth, or a LoRaWAN sensor for a far-off cistern, plus low-level alerts that work.</p>
-          </li>
-          <li>
-            <a href="ring-drone-robot.html">Ring Drone Cam: Amazon's flying security camera is indoor-only</a>
-            <p>$249.99, ships January 27, 2027 in the U.S.; the business Rover Cam is $999.99 and ships December 16. Neither works outdoors.</p>
-          </li>
-          <li>
-            <a href="aqara-smart-lock-home-assistant.html">Aqara smart lock with Home Assistant: U400 and U100</a>
-            <p>Matter-over-Thread U400 vs the Zigbee U100 and its hub, what a Thread border router changes, setup and gotchas.</p>
-          </li>
-          <li>
-            <a href="aqara-doorbell-home-assistant.html">Aqara doorbell with Home Assistant: G4 vs G410</a>
-            <p>What pairs over HomeKit Device, when RTSP works, and the battery caveats.</p>
-          </li>
-          <li>
-            <a href="aqara-camera-home-assistant.html">Aqara camera with Home Assistant: what actually works</a>
-            <p>RTSP streaming instead of native entities, the Matter-certified G350, and the motion-event gotchas.</p>
-          </li>
-          <li>
-            <a href="thread-border-router.html">Thread border router: what it is and which devices you already own</a>
-            <p>The HomePods, Apple TVs and Nest devices that already run Thread, why several help, and turning Home Assistant into one.</p>
-          </li>
-          <li>
-            <a href="matter-controller.html">What is a Matter controller? Home Assistant, Apple, Google, Alexa and SmartThings</a>
-            <p>Controller vs hub vs border router, which devices you already own, and sharing one device across ecosystems.</p>
-          </li>
-          <li>
-            <a href="zbt-2-thread-border-router.html">Home Assistant Connect ZBT-2 as a Thread border router</a>
-            <p>Setting up the official radio for Thread, sharing credentials, channel planning, and the reset trap from a 30-device build.</p>
-          </li>
-          <li>
-            <a href="lorawan-gateway.html">LoRaWAN gateway: what it does and how to set one up at home</a>
-            <p>Indoor vs outdoor, The Things Network vs ChirpStack, regional bands, and wiring long-range sensors into your home.</p>
-          </li>
-          <li>
-            <a href="meshtastic-vs-meshcore.html">Meshtastic vs MeshCore: which LoRa mesh for off-grid texting</a>
-            <p>Automatic rebroadcast vs fixed roles, apps, hardware and flashing, and which to pick for a property or a community.</p>
-          </li>
-          <li>
-            <a href="esp32-projects.html">ESP32 projects worth building for Home Assistant</a>
-            <p>Seven ESPHome builds from easiest to hardest: Bluetooth proxy, CO2, room sensors, LEDs, e-paper, mmWave presence, garage door.</p>
-          </li>
-          <li>
-            <a href="home-assistant-docker.html">Home Assistant in Docker: the container install, step by step</a>
-            <p>The official run command and compose file, USB radio passthrough, updates, and the stop-timeout gotcha.</p>
-          </li>
-          <li>
-            <a href="best-mini-pc-home-assistant.html">The best mini PC for Home Assistant</a>
-            <p>HAOS on generic x86-64, ODROID-H5, GMKtec and Beelink picks, and the 4Kn SSD boot trap.</p>
-          </li>
-          <li>
-            <a href="home-assistant-green-vs-raspberry-pi.html">Home Assistant Green vs Raspberry Pi: which should run your home?</a>
-            <p>Specs from Home Assistant's own pages, setup effort, expandability, radios and power draw.</p>
-          </li>
-          <li>
-            <a href="openwrt.html">OpenWrt for the smart home: what it is and which routers to run it on (2026)</a>
-            <p>Pillar: OpenWrt 25.12 apk switch, attended sysupgrade, verified device profiles, Home Assistant UPnP stats.</p>
-          </li>
-          <li>
-            <a href="openwrt-adguard-home.html">AdGuard Home on OpenWrt: install it without breaking DNS (2026)</a>
-            <p>Package 0.107.80, free port 53 from dnsmasq, parental controls, logs via logread.</p>
-          </li>
-          <li>
-            <a href="openwrt-iot-vlan.html">OpenWrt VLANs for IoT: a separate network for smart devices</a>
-            <p>Bridge VLAN, firewall zones, Wi-Fi bind, and the mDNS discovery problem for ESPHome/Matter.</p>
-          </li>
-          <li>
-            <a href="home-assistant-magic-mirror.html">Magic Mirror with Home Assistant: how to build one</a>
-            <p>MagicMirror² on a Pi with Home Assistant sensors over websocket or MQTT, plus remote blanking.</p>
-          </li>
-          <li>
-            <a href="shelly-home-assistant.html">Shelly relay with Home Assistant: setup, models and gotchas (2026)</a>
-            <p>Shelly 1 / 1PM / 2PM Gen4 locally: CoIoT, metering, Bluetooth proxy, neutral wire.</p>
-          </li>
-          <li>
-            <a href="aqara-presence-sensor-home-assistant.html">Aqara presence sensor in Home Assistant: FP2 vs FP300 (2026)</a>
-            <p>FP2 HomeKit zones versus FP300 Thread/Matter battery mmWave presence.</p>
-          </li>
-          <li>
-            <a href="openwrt-vs-dd-wrt.html">OpenWrt vs DD-WRT: which router firmware to run in 2026</a>
-            <p>Writable packages versus single-image firmware; verify per-revision OpenWrt builds before flashing.</p>
-          </li>
-          <li>
-            <a href="openwrt-wireguard.html">OpenWrt WireGuard: a working tunnel in LuCI (2026)</a>
-            <p>luci-proto-wireguard on 25.12/24.10; reach Home Assistant without exposing 8123.</p>
-          </li>
-          <li>
-            <a href="home-assistant-dashboard.html">How to build a Home Assistant dashboard (2026 guide)</a>
-            <p>Build a Home Assistant dashboard from scratch: taking control of the Overview, choosing Sections, Masonry, Panel or Sidebar views, adding cards and badges, themes, and who sees what.</p>
-          </li>
-          <li>
-            <a href="home-assistant-green.html">Home Assistant Green: what it is and who should buy one (2026)</a>
-            <p>Home Assistant Green explained: the official pre-built hub from Nabu Casa, its Rockchip RK3566 specs, no built-in Zigbee or Thread radio, setup steps, and how it compares with a Raspberry Pi and the discontinued Yellow.</p>
-          </li>
-          <li>
-            <a href="best-water-leak-sensor.html">The best water leak sensor for Home Assistant (2026)</a>
-            <p>Best water leak sensor for Home Assistant in 2026: Aqara T1 and ThirdReality on Zigbee, Zooz ZSE42 on Z-Wave, Shelly Flood on Wi-Fi, plus how to pair each one and trigger a shut-off valve.</p>
-          </li>
-          <li>
-            <a href="openwrt-mesh-network.html">OpenWrt mesh network in a concrete house: batman-adv, VLANs and Tailscale</a>
-            <p>One home's mesh, wired backhaul runs, IoT VLAN, Tailscale remote access, and why powerline failed.</p>
-          </li>
-          <li>
-            <a href="zigbee-hub.html">The best Zigbee hub for Home Assistant (2026)</a>
-            <p>Connect ZBT-2 specs, tested third-party coordinators, Zigbee vs Thread, setup and migration.</p>
-          </li>
-          <li>
-            <a href="z-wave-hub.html">The best Z-Wave hub for Home Assistant (2026)</a>
-            <p>Connect ZWA-2 specs, Z-Wave Long Range, 800-series sticks, regions, setup and migration.</p>
-          </li>
-          <li>
-            <a href="zigbee-vs-z-wave.html">Zigbee vs Z-Wave: which should you use with Home Assistant?</a>
-            <p>Radio band, range, devices, Z-Wave Long Range, Matter/Thread, and which adapter to buy.</p>
-          </li>
-          <li>
-            <a href="home-assistant-raspberry-pi.html">How to install Home Assistant on a Raspberry Pi</a>
-            <p>Pi 5 or Pi 4, what to buy, Imager steps, first boot, troubleshooting. Updated for HAOS 18.4.</p>
-          </li>
-          <li>
-            <a href="article-thread-network.html">Building a Thread network for Home Assistant</a>
-            <p>Field report from a ~30-device Thread mesh: border routers, mains-powered backbone, battery-endpoint lesson, concrete walls.</p>
-          </li>
-          <li>
-            <a href="explainer-matter-15.html">Matter 1.5, explained</a>
-            <p>Cameras, closures, soil sensors, energy clusters — and why a controller cert is not a camera on the shelf.</p>
-          </li>
-          <li>
-            <a href="explainer-esphome-kit.html">What the ESPHome Starter Kit actually is</a>
-            <p>Snap-apart modules on an ESP32-C6. First official ESPHome product, not a retailer kit.</p>
-          </li>
-        </ul>
-
-      </div>
-      <aside class="col-right">
-        <section class="briefing" aria-labelledby="briefing-title">
-          <h2 id="briefing-title">The Briefing</h2>
-          <p class="brief-date">15 Aug 2026</p>
-          <ol>
-            <li>
-              <a href="article-esphome-starter-kit.html">ESPHome Starter Kit</a>
-              <p>First official ESPHome product, built with Apollo Automation. Local-first hardware.</p>
-            </li>
-            <li>
-              <a href="ha.html">HA 2026.8 Approachable by design</a>
-              <p>New OS installs drop :8123. Monthly core release is how onboarding actually shifts.</p>
-            </li>
-            <li>
-              <a href="ha.html">Home Assistant Core 2026.8.0</a>
-              <p>August monthly tag is on GitHub. Integrations, repairs, radio-stack work land here.</p>
-            </li>
-            <li>
-              <a href="ha.html">Home Assistant Core 2026.8.2</a>
-              <p>Patch restores via-device on composed Matter devices behind bridges.</p>
-            </li>
-            <li>
-              <a href="matter.html">Homey Matter 1.5 certified</a>
-              <p>CSA cert for Pro, mini, and self-hosted. Controller milestone, not a new device type.</p>
-            </li>
-            <li>
-              <a href="devices.html">SwitchBot Circulator Fan 2 Pro</a>
-              <p>Battery circulator with Matter over Wi-Fi. No SwitchBot hub required for basic control.</p>
-            </li>
-          </ol>
-          <a class="full-brief" href="brief-2026-08-15.html">Full brief →</a>
-        </section>
-
-        <div class="rail-sub">
-          <button type="button" class="signup-trigger">Get the briefing</button>
-        </div>
-
-        <nav class="evergreen" aria-label="Explainers">
-          <h3>Weekly evergreen</h3>
-          <ul>
-            <li><a href="article-thread-network.html">Building a Thread network for Home Assistant</a></li>
-            <li><a href="explainer-matter-15.html">Matter 1.5, explained</a></li>
-            <li><a href="explainer-esphome-kit.html">What the ESPHome Starter Kit actually is</a></li>
-          </ul>
-        </nav>
-      </aside>
-    </div>
-  </main>
-
-  <footer class="foot">
-    <div class="sheet foot-inner">
-      <span>HA News</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>No autonomous publishing until approved</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>© 2026</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="advertise.html">Advertise</a>
-      <p class="host">Hosted target: Cloudflare Pages.</p>
-    </div>
-  </footer>
-  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
-    <form class="signup-modal__close" method="dialog">
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" aria-label="Close">×</button>
-    </form>
-    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
-      <p class="signup-modal__kicker">The Briefing</p>
-      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
-      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
-      <label class="signup-modal__field">
-        <span>Name</span>
-        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
-      </label>
-      <label class="signup-modal__field">
-        <span>Email</span>
-        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-      </label>
-      <label class="signup-modal__field">
-        <span>Phone</span>
-      </label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" class="signup-modal__submit">Subscribe</button>
-      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
-      <p class="sub-status" role="status"></p>
-    </form>
-  </dialog>
-  <script src="subscribe.js"></script>
-</body>
-</html>
+<!doctype html>
+<!-- Generated by scripts/build-guides.mjs -->
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our Guides and Past Briefs — HA News</title>
+<meta name="description" content="Practical guides to Home Assistant, OpenWrt, Matter, ESPHome and energy monitoring, plus the HA News brief archive.">
+<link rel="canonical" href="https://hanews.org/explainers">
+<link rel="stylesheet" href="/home.css"><link rel="stylesheet" href="/guides.css">
+<script src="/ga.js" defer></script><script src="/home.js" defer></script>
+</head><body class="v1 archive">
+<a class="skip" href="#main">Skip to guides</a>
+<header><div class="wrap mast"><h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
+<a class="extra" href="/feeds">Feeds</a><a class="extra" href="/about">About</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
+<a class="primary" href="/#subscribe">Subscribe</a></div></header>
+<main id="main" class="wrap">
+<div class="library-title"><h2>Our Guides</h2><a href="#briefs">Past briefs ↓</a></div>
+<nav class="filters" aria-label="Guide topics"><a href="#home-assistant">Home Assistant</a><a href="#networking-openwrt">Networking &amp; OpenWrt</a><a href="#matter-thread">Matter &amp; Thread</a><a href="#esphome-diy">ESPHome &amp; DIY</a><a href="#buying-guides">Buying guides</a><a href="#energy">Energy</a><a href="#zigbee-z-wave">Zigbee &amp; Z-Wave</a></nav>
+<section id="home-assistant"><h2 class="rule">Home Assistant <small>13</small></h2>
+<div class="directory">
+<a href="/aqara-camera-home-assistant"><h3>Aqara camera with Home Assistant: what actually works (2026)</h3><p>How an Aqara camera works with Home Assistant: RTSP streaming instead of native entities, the Camera Hub G350 spec sheet, G3 and G5 Pro differences, setup steps and the gotchas around motion events.</p></a>
+<a href="/aqara-doorbell-home-assistant"><h3>Aqara doorbell with Home Assistant: G4 vs G410 (2026)</h3><p>How the Aqara Video Doorbell G4 and the Doorbell Camera Hub G410 work with Home Assistant: what pairs over HomeKit Device, when RTSP works, setup steps and the battery caveats.</p></a>
+<a href="/aqara-presence-sensor-home-assistant"><h3>Aqara presence sensor in Home Assistant: FP2 vs FP300 (2026)</h3><p>How to use an Aqara presence sensor in Home Assistant: FP2 over the HomeKit Device integration, FP300 over Thread or Zigbee, setup steps, compatibility and the gotchas that decide which one you buy.</p></a>
+<a href="/aqara-smart-lock-home-assistant"><h3>Aqara smart lock with Home Assistant: U400 and U100 (2026)</h3><p>How the Aqara smart lock lineup works with Home Assistant: the Matter-over-Thread U400, the Zigbee U100 and its Aqara hub, what a Thread border router changes, setup steps and the gotchas.</p></a>
+<a href="/home-assistant-dashboard"><h3>How to build a Home Assistant dashboard (2026 guide)</h3><p>Build a Home Assistant dashboard from scratch: taking control of the Overview, choosing Sections, Masonry, Panel or Sidebar views, adding cards and badges, themes, and who sees what.</p></a>
+<a href="/home-assistant-docker"><h3>Home Assistant Docker: the container install, step by step (2026)</h3><p>How to run Home Assistant in Docker: the official container command and compose file, USB radio passthrough, updates, and the stop-timeout and jemalloc gotchas that bite first-time installs.</p></a>
+<a href="/home-assistant-green-vs-raspberry-pi"><h3>Home Assistant Green vs Raspberry Pi: which should run your home?</h3><p>Home Assistant Green vs Raspberry Pi for running Home Assistant: specs from Home Assistant&#39;s own pages, setup effort, expandability, Zigbee/Thread radios, power draw, and when a mini PC or Yellow makes more sense.</p></a>
+<a href="/home-assistant-green"><h3>Home Assistant Green: what it is and who should buy one (2026)</h3><p>Home Assistant Green explained: the official pre-built hub from Nabu Casa, its Rockchip RK3566 specs, no built-in Zigbee or Thread radio, setup steps, and how it compares with a Raspberry Pi and the discontinued Yellow.</p></a>
+<a href="/home-assistant-magic-mirror"><h3>Magic Mirror with Home Assistant: build guide (2026)</h3><p>How to build a Magic Mirror for Home Assistant: MagicMirror 2 on a Raspberry Pi, MMM-HomeAssistantDisplay vs MMM-MQTT, rest_command control, supported hardware and the gotchas that break builds.</p></a>
+<a href="/home-assistant-mcp"><h3>Home Assistant MCP: connect Claude and ChatGPT to your home</h3><p>How to use MCP with Home Assistant: the two MCP integrations, which AI agents connect, tool sets, OAuth setup, what the AI can see and control, and real debugging wins.</p></a>
+<a href="/home-assistant-raspberry-pi"><h3>How to Install Home Assistant on a Raspberry Pi (2026 Guide)</h3><p>Install Home Assistant OS on a Raspberry Pi 5 or 4: what to buy, Raspberry Pi Imager steps, first boot at homeassistant.local, troubleshooting, and SD vs SSD. Updated for HAOS 18.4.</p></a>
+<a href="/ring-drone-robot"><h3>Ring Drone Cam: Amazon&#39;s flying indoor security camera — price, ship date, and outdoor use</h3><p>Ring&#39;s new Drone Cam is a $249.99 flying indoor security camera scheduled to ship in the U.S. on January 27, 2027. The $999.99 Rover Cam for businesses ships December 16. Neither works outdoors.</p></a>
+<a href="/shelly-home-assistant"><h3>Shelly relay with Home Assistant: setup, models and gotchas (2026)</h3><p>How to add a Shelly relay to Home Assistant locally: the built-in Shelly integration, automatic discovery, Gen1 CoIoT fixes, and which Gen4 model to buy for a switch, a meter or a blind.</p></a>
+</div></section>
+<section id="networking-openwrt"><h2 class="rule">Networking &amp; OpenWrt <small>11</small></h2>
+<div class="directory">
+<a href="/openwrt-25-12"><h3>OpenWrt 25.12: what&#39;s new, and should your smart-home router upgrade?</h3><p>What changed in OpenWrt 25.12 vs 24.10: the apk package manager, attended sysupgrade by default, ucode rewriting, 180 new devices, and the security fixes in 25.12.6. How to upgrade safely.</p></a>
+<a href="/openwrt-adguard-home"><h3>AdGuard Home on OpenWrt: install it without breaking DNS (2026)</h3><p>How to install AdGuard Home on OpenWrt 25.12, free port 53 from dnsmasq, find the config files, set up parental controls, and fix the usual &#39;not blocking&#39; problems. Version 0.107.80, from the package feed.</p></a>
+<a href="/openwrt-firmware-selector"><h3>OpenWrt Firmware Selector: check if your router is supported and get the right image</h3><p>How to use the OpenWrt Firmware Selector to find out if your router is supported, pick the right build, and choose between factory and sysupgrade images.</p></a>
+<a href="/openwrt-iot-vlan"><h3>OpenWrt VLANs for IoT: a separate network for smart devices</h3><p>How to build an IoT VLAN on OpenWrt: create the VLAN on the bridge, firewall zones, Wi-Fi binding, and the mDNS problem that makes ESPHome, HomeKit and Matter devices vanish from Home Assistant.</p></a>
+<a href="/openwrt-mesh-network"><h3>OpenWrt mesh network in a concrete house: batman-adv, VLANs and Tailscale</h3><p>An OpenWrt mesh network in a concrete Puerto Rico home: batman-adv mesh with wired backhaul, an IoT VLAN, a Tailscale subnet router and Home Assistant monitoring.</p></a>
+<a href="/openwrt-vs-dd-wrt"><h3>OpenWrt vs DD-WRT: which router firmware to run in 2026</h3><p>OpenWrt vs DD-WRT compared for home routers: package management vs single firmware, per-revision device support, how to check the Firmware Selector, and where OPNsense or pfSense fit instead.</p></a>
+<a href="/openwrt-vs-opnsense"><h3>OpenWrt vs OPNsense: which fits your smart home</h3><p>OpenWrt vs OPNsense compared: router-on-a-stick vs dedicated firewall, Wi-Fi support, x86 compatibility, package ecosystems, and how to combine both in a home network.</p></a>
+<a href="/openwrt-wireguard"><h3>OpenWrt WireGuard: a working tunnel in LuCI (2026)</h3><p>How to set up OpenWrt WireGuard: the packages you need in 25.12 (apk) and 24.10 (opkg), the LuCI protocol handler, keys, peers, firewall, site-to-site links, and reaching Home Assistant from outside.</p></a>
+<a href="/openwrt"><h3>OpenWrt for the smart home: what it is and which routers to run it on (2026)</h3><p>OpenWrt explained for people running a smart home: what the Linux router firmware does, the 25.12 release and the switch from opkg to apk, which routers have official builds, and how to feed router stats into Home Assistant.</p></a>
+<a href="/travel-router-openwrt"><h3>Best GL.iNet travel router with OpenWrt (2026)</h3><p>Which GL.iNet travel router to buy: Beryl AX, Slate AX, Spitz AX and more, with official vanilla OpenWrt support from the OpenWrt device table, WireGuard and Tailscale on hotel Wi-Fi.</p></a>
+<a href="/wifi-6-vs-wifi-7"><h3>Wi-Fi 6 vs Wi-Fi 7 for a smart home: does your house need the upgrade?</h3><p>Wi-Fi 6 vs Wi-Fi 7 for a smart home: what changed (320 MHz channels, MLO, 4K-QAM, 6 GHz), why ESPHome and IoT devices stay on 2.4 GHz, and which routers to pick.</p></a>
+</div></section>
+<section id="matter-thread"><h2 class="rule">Matter &amp; Thread <small>5</small></h2>
+<div class="directory">
+<a href="/article-thread-network"><h3>Building a Thread network for Home Assistant</h3><p>A field report from a real Thread network for Home Assistant: border routers, mains-powered mesh backbone, concrete walls, and one costly battery mistake.</p></a>
+<a href="/explainer-matter-15"><h3>Matter 1.5, explained</h3><p>Matter 1.5: cameras, closures, soil sensors, energy clusters. A controller cert is not a camera.</p></a>
+<a href="/matter-controller"><h3>What is a Matter controller? Home Assistant, Apple, Google, Alexa and SmartThings explained</h3><p>A Matter controller is the app or device that controls Matter devices. How it differs from a hub and a Thread border router, which controllers work, and how multi-admin lets one device serve several ecosystems.</p></a>
+<a href="/thread-border-router"><h3>What is a Thread border router (and do you already own one)?</h3><p>A Thread border router connects a Thread mesh to your Wi-Fi or Ethernet network. Which devices you already own act as one, how Home Assistant becomes one, and how to share Thread credentials.</p></a>
+<a href="/zbt-2-thread-border-router"><h3>Home Assistant Connect ZBT-2 as a Thread border router: setup, limits and the reset trap</h3><p>How to use the Home Assistant Connect ZBT-2 as a Thread border router: what it can and can&#39;t do, the OpenThread Border Router add-on setup, channel planning, and the reset that can wipe your Thread devices.</p></a>
+</div></section>
+<section id="esphome-diy"><h2 class="rule">ESPHome &amp; DIY <small>9</small></h2>
+<div class="directory">
+<a href="/article-esphome-starter-kit"><h3>ESPHome Starter Kit</h3><p>ESPHome ships its first official product: a starter kit designed with Apollo Automation.</p></a>
+<a href="/esp32-c6-vs-s3"><h3>ESP32-C6 vs ESP32-S3: which chip for ESPHome and Matter (2026)</h3><p>ESP32-C6 vs ESP32-S3 compared for ESPHome: the C6 adds Thread and Zigbee (802.15.4) for Matter end devices, the S3 has more CPU, camera and voice support. Specs from Espressif datasheets, with setup and picks.</p></a>
+<a href="/esp32-cam-home-assistant"><h3>ESP32-CAM with Home Assistant: setup, limits, and picks (2026)</h3><p>ESP32-CAM and Home Assistant: how the ESPHome esp32_camera component works, what resolution and frame rate to expect, which boards to buy, and when Frigate is the better tool.</p></a>
+<a href="/esp32-p4"><h3>ESP32-P4 explained for home builders: displays, cameras, voice and the C6 Wi-Fi problem</h3><p>What the ESP32-P4 is and what it means for ESPHome builds in 2026: dual-core RISC-V at 400 MHz, MIPI-DSI displays and MIPI-CSI cameras, no on-die Wi-Fi, and ESPHome support via variant: esp32p4 and esp32_hosted.</p></a>
+<a href="/esp32-projects"><h3>ESP32 projects worth building for Home Assistant (2026)</h3><p>Seven useful ESP32 projects for Home Assistant with ESPHome: CO2 monitor, mmWave presence, garage door, LED strip, e-paper dashboard, Bluetooth proxy and weather sensor — with difficulty for each.</p></a>
+<a href="/explainer-esphome-kit"><h3>What the ESPHome Starter Kit actually is</h3><p>Snap-apart ESP32-C6 modules: motion, climate, button, notify. First official ESPHome product.</p></a>
+<a href="/lorawan-gateway"><h3>LoRaWAN gateway: what it does and how to set one up at home (2026)</h3><p>A LoRaWAN gateway explained: what the gateway does, indoor vs outdoor units for a house or farm, and whether to use The Things Network or self-host ChirpStack.</p></a>
+<a href="/meshtastic-vs-meshcore"><h3>Meshtastic vs MeshCore: which LoRa mesh for off-grid texting (2026)</h3><p>Meshtastic vs MeshCore compared: routing and node roles, phone apps, supported hardware, firmware flashing, and which project fits an off-grid home mesh in 2026.</p></a>
+<a href="/water-tank-level-sensor"><h3>Water tank level sensor for Home Assistant: DIY and LoRaWAN options</h3><p>How to measure water tank level for Home Assistant: a failed mechanical gauge replaced by an ultrasonic probe, HC-SR04 with ESPHome, Mopeka Bluetooth sensors and Dragino LoRaWAN for remote cisterns.</p></a>
+</div></section>
+<section id="buying-guides"><h2 class="rule">Buying guides <small>4</small></h2>
+<div class="directory">
+<a href="/best-mesh-wifi-system"><h3>The best mesh Wi-Fi system for a smart home (2026)</h3><p>The best mesh Wi-Fi system for a house full of IoT devices: Deco XE75 specs from the vendor, wired backhaul, flashing OpenWrt on mesh hardware, and a DIY batman-adv alternative.</p></a>
+<a href="/best-mini-pc-home-assistant"><h3>The best mini PC for Home Assistant (2026)</h3><p>Which mini PC to run Home Assistant on: HAOS on generic x86-64, Home Assistant Green, ODROID-H5, GMKtec and Beelink picks, the 4Kn SSD boot trap, and OpenWrt on the same box.</p></a>
+<a href="/best-water-leak-sensor"><h3>The best water leak sensor for Home Assistant (2026)</h3><p>Best water leak sensor for Home Assistant in 2026: Aqara T1 and ThirdReality on Zigbee, Zooz ZSE42 on Z-Wave, Shelly Flood on Wi-Fi, plus how to pair each one and trigger a shut-off valve.</p></a>
+<a href="/best-wifi-7-router"><h3>The best Wi-Fi 7 router (2026): the one you can flash</h3><p>Buy the ASUS ZenWiFi BT8 if you want a Wi-Fi 7 mesh you can flash with OpenWrt. The GL.iNet Beryl 7 is the compact alternative. Flagships like the RT-BE96U still have no official OpenWrt build.</p></a>
+</div></section>
+<section id="energy"><h2 class="rule">Energy <small>1</small></h2>
+<div class="directory">
+<a href="/home-energy-monitor"><h3>The best home energy monitor for Home Assistant</h3><p>Which whole home energy monitor to use with Home Assistant: Sense vs Emporia Vue vs Shelly EM vs a DIY ESPHome CT clamp build — cloud and local options, solar netting and setup.</p></a>
+</div></section>
+<section id="zigbee-z-wave"><h2 class="rule">Zigbee &amp; Z-Wave <small>3</small></h2>
+<div class="directory">
+<a href="/z-wave-hub"><h3>The best Z-Wave hub for Home Assistant (2026)</h3><p>Which Z-Wave hub to use with Home Assistant: the Connect ZWA-2 specs, Z-Wave Long Range, 800-series USB sticks, regional frequencies, setup and migration.</p></a>
+<a href="/zigbee-hub"><h3>The best Zigbee hub for Home Assistant (2026)</h3><p>Which Zigbee hub or coordinator to use with Home Assistant: Connect ZBT-2 specs, tested third-party sticks, Zigbee vs Thread, setup and migration for ZHA and Zigbee2MQTT.</p></a>
+<a href="/zigbee-vs-z-wave"><h3>Zigbee vs Z-Wave for Home Assistant (2026)</h3><p>Zigbee vs Z-Wave compared for Home Assistant: radio band, range, device choice, interoperability, Z-Wave Long Range, Matter/Thread, and which adapter to buy.</p></a>
+</div></section>
+<section id="briefs"><h2 class="rule">Past briefs <small>30</small></h2>
+<div class="brief-list"><a href="/brief-2026-11-04">Nov 4, 2026</a>
+<a href="/brief-2026-11-03">Nov 3, 2026</a>
+<a href="/brief-2026-11-02">Nov 2, 2026</a>
+<a href="/brief-2026-10-30">Oct 30, 2026</a>
+<a href="/brief-2026-10-29">Oct 29, 2026</a>
+<a href="/brief-2026-10-28">Oct 28, 2026</a>
+<a href="/brief-2026-10-23">Oct 23, 2026</a>
+<a href="/brief-2026-10-22">Oct 22, 2026</a>
+<a href="/brief-2026-10-21">Oct 21, 2026</a>
+<a href="/brief-2026-10-20">Oct 20, 2026</a>
+<a href="/brief-2026-10-19">Oct 19, 2026</a>
+<a href="/brief-2026-10-16">Oct 16, 2026</a>
+<a href="/brief-2026-10-15">Oct 15, 2026</a>
+<a href="/brief-2026-10-14">Oct 14, 2026</a>
+<a href="/brief-2026-09-29">Sep 29, 2026</a>
+<a href="/brief-2026-09-28">Sep 28, 2026</a>
+<a href="/brief-2026-09-25">Sep 25, 2026</a>
+<a href="/brief-2026-09-24">Sep 24, 2026</a>
+<a href="/brief-2026-09-23">Sep 23, 2026</a>
+<a href="/brief-2026-09-22">Sep 22, 2026</a>
+<a href="/brief-2026-09-21">Sep 21, 2026</a>
+<a href="/brief-2026-09-18">Sep 18, 2026</a>
+<a href="/brief-2026-09-17">Sep 17, 2026</a>
+<a href="/brief-2026-09-16">Sep 16, 2026</a>
+<a href="/brief-2026-09-15">Sep 15, 2026</a>
+<a href="/brief-2026-09-14">Sep 14, 2026</a>
+<a href="/brief-2026-09-11">Sep 11, 2026</a>
+<a href="/brief-2026-09-10">Sep 10, 2026</a>
+<a href="/brief-2026-09-08">Sep 8, 2026</a>
+<a href="/brief-2026-08-15">Aug 15, 2026</a></div></section>
+<nav class="sections" aria-label="Original topic pages">Topic pages <a href="/ha">Home Assistant</a><a href="/matter">Matter</a><a href="/esphome">ESPHome</a><a href="/devices">Devices</a><a href="/energy">Energy</a></nav>
+</main><footer class="wrap"><a href="/">hanews.org</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a><a href="#main">Back to top ↑</a></footer>
+</body></html>
