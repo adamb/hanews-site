@@ -70,11 +70,11 @@ const ATOM = `<?xml version="1.0" encoding="utf-8"?>
   </entry>
 </feed>`;
 
-test("catalog keeps the 70 v2 feeds and drops the stale ones", () => {
+test("catalog keeps the 211 v3 feeds and drops the stale ones", () => {
   const feeds = activeFeeds(catalog);
-  assert.equal(feeds.length, 70);
+  assert.equal(feeds.length, 211);
   assert.equal(feeds.filter((feed) => feed.status === "dropped").length, 0);
-  assert.equal(feeds.filter((feed) => isLowPriority(feed)).length, 20);
+  assert.equal(feeds.filter((feed) => isLowPriority(feed)).length, 99);
   assert.equal(feeds.filter((feed) => feed.intake === "arctic-shift").length, 9);
   assert.deepEqual(categoriesOf(catalog, feeds), [
     "Home Assistant",
@@ -84,7 +84,7 @@ test("catalog keeps the 70 v2 feeds and drops the stale ones", () => {
     "LoRaWAN & mesh radio",
     "Smart home news",
   ]);
-  assert.equal(feeds.some((feed) => feed.feed_url.includes("latest.rss")), false);
+  assert.equal(feeds.some((feed) => feed.feed_url === "https://forum.openwrt.org/latest.rss"), false);
   assert.equal(feeds.some((feed) => /stacey/i.test(feed.name)), false);
   assert.equal(
     feeds.some((feed) => String(feed.feed_url).includes("hackaday.com/tag/home-automation")),
@@ -96,7 +96,7 @@ test("catalog keeps the 70 v2 feeds and drops the stale ones", () => {
   );
   assert.equal(feeds.some((feed) => /https?:\/\/([^/]*\.)?reddit\.com/i.test(feed.feed_url)), false);
   const opml = renderOpml(catalog);
-  assert.equal((opml.match(/xmlUrl="/g) || []).length, 70);
+  assert.equal((opml.match(/xmlUrl="/g) || []).length, 211);
   assert.equal(opml.includes("staceyoniot.com"), false);
   assert.equal(opml.includes("hackaday.com/tag/home-automation"), false);
   assert.equal(opml.includes("forum.openwrt.org/c/announcements/14.rss"), true);
@@ -271,7 +271,7 @@ test("page renders six sections, nav, footer, and escaped titles", () => {
     stale: false,
     feeds,
   });
-  for (const name of ["Home Assistant", "Matter &amp; Thread", "Networking &amp; Wi-Fi", "DIY &amp; Sensors", "Buying advice"]) {
+  for (const name of ["Home Assistant", "Matter &amp; Thread", "Networking &amp; Wi-Fi", "DIY &amp; Sensors", "Smart home"]) {
     assert.ok(html.includes(">" + name + "<"), name);
   }
   assert.match(html, /class="story-card lead/);
@@ -682,6 +682,14 @@ test("topic rules classify an item and send every Reddit post to the community",
   assert.equal(
     classifyItem({ title: "Weekend project", excerpt: "" }, { category: "ESPHome & DIY" }),
     "diy"
+  );
+  assert.equal(
+    classifyItem({ title: "A quiet evening at home", excerpt: "Nothing specific." }, { category: "Smart home news" }),
+    "smart-home"
+  );
+  assert.equal(
+    classifyItem({ title: "Preview of the next release", excerpt: "" }, { category: "Smart home news" }),
+    "smart-home"
   );
   assert.equal(
     classifyItem(

@@ -1,7 +1,9 @@
 // Topic groups for /feeds. Edit the keyword lists here.
 // Each item is classified from its title and summary. The first matching
-// group wins. Reddit items always go to "From the community". If nothing
-// matches, the source category's default group is used.
+// group wins. Reddit items always go to "From the community".
+// Buying advice is used only when a buying keyword matches.
+// If nothing matches, a source with a specific category keeps that topic.
+// Smart home news, and anything else unmatched, goes to Smart home.
 
 export const TOPIC_GROUPS = [
   { id: "home-assistant", name: "Home Assistant" },
@@ -10,18 +12,20 @@ export const TOPIC_GROUPS = [
   { id: "cameras", name: "Cameras & Security" },
   { id: "energy", name: "Energy & Power" },
   { id: "diy", name: "DIY & Sensors" },
+  { id: "smart-home", name: "Smart home" },
   { id: "buying", name: "Buying advice" },
   { id: "community", name: "From the community" },
 ];
 
 // Source category -> group, used only when no keyword matches.
+// Smart home news has no specific topic, so those items fall through to Smart home.
 export const SOURCE_DEFAULTS = {
   "Home Assistant": "home-assistant",
   "Matter & Thread": "matter-thread",
   "OpenWrt & networking": "networking",
   "ESPHome & DIY": "diy",
   "LoRaWAN & mesh radio": "diy",
-  "Smart home news": "buying",
+  "Smart home news": "smart-home",
 };
 
 // Checked in this order. Buying phrases come first so a review or deal
@@ -32,31 +36,31 @@ export const TOPIC_RULES = [
     keywords: [
       "buying guide",
       "buyer's guide",
-      "best ",
-      " review",
+      "best",
+      "review",
       "reviewed",
-      " deals",
-      " deal ",
-      " vs ",
-      " vs. ",
-      "compared",
-      "worth buying",
+      "deal",
+      "deals",
+      "vs",
+      "worth it",
       "should you buy",
+      "price",
     ],
   },
   {
     id: "cameras",
     keywords: [
       "frigate",
-      " nvr",
+      "nvr",
       "camera",
+      "cameras",
       "doorbell",
       "video doorbell",
       "smart lock",
-      " door lock",
+      "door lock",
       "leak sensor",
       "water leak",
-      " alarm",
+      "alarm",
       "security camera",
     ],
   },
@@ -67,7 +71,7 @@ export const TOPIC_RULES = [
       "energy monitor",
       "energy monitoring",
       "power meter",
-      " ups",
+      "ups",
       "backup power",
       "solar",
       "battery",
@@ -86,7 +90,8 @@ export const TOPIC_RULES = [
       "wi-fi",
       "wifi",
       "wi fi",
-      "mesh wi",
+      "mesh wi-fi",
+      "mesh wifi",
       "vlan",
       "iot network",
       "failover",
@@ -102,10 +107,11 @@ export const TOPIC_RULES = [
       "esp8266",
       "tasmota",
       "lorawan",
-      "lora ",
+      "lora",
       "meshtastic",
       "meshcore",
       "sensor",
+      "sensors",
     ],
   },
   {
@@ -113,10 +119,13 @@ export const TOPIC_RULES = [
     keywords: [
       "home assistant",
       "home-assistant",
-      " hass",
+      "hass",
       "automation",
+      "automations",
       "dashboard",
+      "dashboards",
       "integration",
+      "integrations",
       "nabu casa",
       "blueprint",
     ],
@@ -130,16 +139,22 @@ export function isCommunityItem(item, feed) {
   return /reddit\.com\/r\//i.test(url) || /arctic-shift\.photon-reddit\.com/i.test(url);
 }
 
+function keywordHit(text, keyword) {
+  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+  return new RegExp("(^|[^a-z0-9])" + escaped + "([^a-z0-9]|$)", "i").test(text);
+}
+
 export function classifyItem(item, feed) {
   if (isCommunityItem(item, feed)) return "community";
-  const text = (" " + String((item && item.title) || "") + " " + String((item && item.excerpt) || "") + " ")
+  const text = (String((item && item.title) || "") + " " + String((item && item.excerpt) || ""))
     .toLowerCase()
-    .replace(/\s+/g, " ");
+    .replace(/\s+/g, " ")
+    .trim();
   for (const rule of TOPIC_RULES) {
-    if (rule.keywords.some((word) => text.includes(word))) return rule.id;
+    if (rule.keywords.some((word) => keywordHit(text, word))) return rule.id;
   }
   const category = (feed && feed.category) || (item && item.category) || "";
-  return SOURCE_DEFAULTS[category] || "buying";
+  return SOURCE_DEFAULTS[category] || "smart-home";
 }
 
 export function topicName(id) {

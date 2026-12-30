@@ -15,8 +15,10 @@ export const SHORT_CACHE = "public, max-age=120";
 const FRESH_MS = 60 * 60 * 1000;
 export const FEEDS_KV_KEY = "feeds:aggregate";
 const MAX_BYTES = 800000;
-const PARSE_ITEMS = 16;
-const KEEP_ITEMS = 12;
+const PARSE_ITEMS = 12;
+const KEEP_ITEMS = 8;
+const KEEP_ITEMS_LOW = 4;
+const AGGREGATE_MAX_BYTES = 1800000;
 const SECTION_LIMIT = 10;
 const AST = "America/Puerto_Rico";
 const ARCTIC_ENDPOINT = "https://arctic-shift.photon-reddit.com/api/posts/search";
@@ -43,6 +45,33 @@ export function isArcticShift(feed) {
 export function isLowPriority(feed) {
   if (!feed) return false;
   return feed.priority === "low" || feed.status === "deprioritize";
+}
+
+export function keepCount(feed) {
+  return isLowPriority(feed) ? KEEP_ITEMS_LOW : KEEP_ITEMS;
+}
+
+export function capAggregate(aggregate, maxBytes = AGGREGATE_MAX_BYTES) {
+  const feeds = (aggregate && aggregate.feeds) || [];
+  const size = () => JSON.stringify(aggregate).length;
+  if (size() <= maxBytes) return aggregate;
+  const dropOne = (lowOnly) => {
+    let target = null;
+    for (const feed of feeds) {
+      if (!feed.items || !feed.items.length) continue;
+      if (lowOnly && !isLowPriority(feed)) continue;
+      const oldest = feed.items[feed.items.length - 1];
+      if (!target || String(oldest.date || "") < String(target.items[target.items.length - 1].date || "")) {
+        target = feed;
+      }
+    }
+    if (!target) return false;
+    target.items = target.items.slice(0, -1);
+    return true;
+  };
+  while (size() > maxBytes && dropOne(true)) {}
+  while (size() > maxBytes && dropOne(false)) {}
+  return aggregate;
 }
 
 export function arcticSubreddit(feed) {
@@ -185,7 +214,7 @@ export function mergeResults(previous, current) {
 }
 
 export async function refreshFeeds(feeds, opts = {}) {
-  const concurrency = opts.concurrency || 12;
+  const concurrency = opts.concurrency || 8;
   const indexed = (feeds || []).map((feed, index) => ({ feed, index }));
   const arctic = indexed.filter((row) => isArcticShift(row.feed));
   const rest = indexed.filter((row) => !isArcticShift(row.feed));
@@ -310,7 +339,7 @@ async function fetchRss(feed, base, opts) {
         ok: true,
         error: null,
         lastOkAt: base.fetchedAt,
-        items: parsed.items,
+        items: parsed.items.slice(0, keepCount(feed)),
       };
     } catch (err) {
       return { ...base, error: fetchError(err) };
@@ -369,7 +398,7 @@ async function fetchArctic(feed, base, opts) {
         ok: true,
         error: null,
         lastOkAt: base.fetchedAt,
-        items: parsed.items,
+        items: parsed.items.slice(0, keepCount(feed)),
       };
     } catch (err) {
       return { ...base, error: fetchError(err) };

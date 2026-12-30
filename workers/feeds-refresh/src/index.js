@@ -7,6 +7,7 @@ import { classifyItem } from "../../../functions/feed-topics.js";
 import {
   activeFeeds,
   aggregateFreshForMs,
+  capAggregate,
   mergeResults,
   refreshFeeds,
 } from "../../../functions/_feeds.js";
@@ -16,7 +17,7 @@ const FEEDS_KEY = "feeds:aggregate";
 
 export async function runRefresh(env) {
   const started = Date.now();
-  const fresh = await refreshFeeds(activeFeeds(catalog), { timeoutMs: 8000 });
+  const fresh = await refreshFeeds(activeFeeds(catalog), { timeoutMs: 8000, concurrency: 8 });
   const merged = mergeResults(null, fresh);
   for (const feed of merged) {
     for (const item of feed.items || []) {
@@ -28,12 +29,12 @@ export async function runRefresh(env) {
   } catch (err) {
     console.log("feeds image lookup failed");
   }
-  const aggregate = {
+  const aggregate = capAggregate({
     refreshedAt: new Date().toISOString(),
     stale: false,
     freshForMs: aggregateFreshForMs(merged),
     feeds: merged,
-  };
+  });
   if (!env || !env.SUBSCRIBERS || typeof env.SUBSCRIBERS.put !== "function") {
     throw new Error("SUBSCRIBERS KV is not bound");
   }
