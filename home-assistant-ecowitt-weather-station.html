@@ -105,9 +105,9 @@
         <h3>Send a reading every minute</h3>
         <p>This simplified sketch shows how my setup works. It uses example names and only three outdoor readings. Replace the URL and entity IDs, and match the field names and units to what your receiver expects.</p>
         <p>In <code>secrets.yaml</code>, store the entire authorization header value, including the word <code>Bearer</code> and a space before your token.</p>
-        <pre style="overflow-x:auto"><code>wind_authorization: "Bearer YOUR_TOKEN_HERE"</code></pre>
+        <pre style="contain:inline-size;overflow-x:auto"><code>wind_authorization: "Bearer YOUR_TOKEN_HERE"</code></pre>
         <p>Add the command to <code>configuration.yaml</code>. It passes the automation's JSON straight through.</p>
-        <pre style="overflow-x:auto"><code>rest_command:
+        <pre style="contain:inline-size;overflow-x:auto"><code>rest_command:
   send_outdoor_wind:
     url: "https://example.com/api/ingest"
     method: post
@@ -116,7 +116,7 @@
     content_type: "application/json"
     payload: "{{ payload }}"</code></pre>
         <p>Restart Home Assistant to load the command. Then create an automation, switch to its YAML editor and use this example. It runs at the start of each minute. The <code>float(none)</code> filter makes a missing reading show up as <code>null</code> instead of reporting calm wind.</p>
-        <pre style="overflow-x:auto"><code>alias: Send outdoor wind readings
+        <pre style="contain:inline-size;overflow-x:auto"><code>alias: Send outdoor wind readings
 triggers:
   - trigger: time_pattern
     seconds: "0"
