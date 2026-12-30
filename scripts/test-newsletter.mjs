@@ -145,7 +145,7 @@ test("API requires a configured key, preview never sends, manual ignores request
   assert.equal(calls[0].options.headers.Authorization, "Basic " + btoa("api:" + env.IMPROVMX_API_KEY));
   assert.ok(!JSON.stringify([...data]).includes(env.NEWSLETTER_DRAFT_TO));
   delete env.NEWSLETTER_DRAFT_TO;
-  assert.equal((await call(headers, "manual")).status, 502);
+  assert.equal((await call(headers, "manual")).status, 503);
   delete env.SUBSCRIBERS;
   const unavailable = await call(headers, "manual");
   assert.equal(unavailable.status, 503);
@@ -227,6 +227,7 @@ test("bundled cron checks drafts even if refresh fails and skips when unconfigur
   assert.match(logs.join(" "), /status=200 sent=false reason=disabled/);
   assert.match(logs.join(" "), /status=503/);
   assert.ok(!logs.join(" ").includes(env.NEWSLETTER_KEY.trim()));
+  assert.equal(calls[0].redirect, "manual");
   assert.ok(calls[0].signal instanceof AbortSignal);
   assert.equal(calls[0].headers["x-newsletter-key"], env.NEWSLETTER_KEY.trim());
   assert.deepEqual(JSON.parse(calls[0].body), { mode: "scheduled" });
@@ -249,6 +250,7 @@ test("manual delivery counts today, survives a later failed attempt and trims se
   assert.equal(JSON.parse(success).status, 202);
   assert.equal(calls[0].body.to, recipient);
   assert.equal(calls[0].options.headers.Authorization, "Basic " + btoa("api:" + apiKey));
+  assert.equal(calls[0].options.redirect, "manual");
   assert.ok(calls[0].options.signal instanceof AbortSignal);
   assert.ok(!("urls" in calls[0].body));
   fetch.mock.mockImplementationOnce(async () => { throw new Error("timeout"); });
@@ -364,4 +366,30 @@ test("daily guide pairs use clean featured catalog links and rotate by Puerto Ri
     for (const link of links) seen.add(link);
   }
   assert.deepEqual(seen, catalog);
+});
+
+test("provider failures return JSON and only allowlisted error categories reach KV", async t => {
+  const { env, data } = fixture(t);
+  const call = () => api({ env, request: new Request(origin + "/api/newsletter-draft", {
+    method: "POST", headers: { "x-newsletter-key": env.NEWSLETTER_KEY },
+    body: JSON.stringify({ mode: "manual" }),
+  }) });
+  for (const [name, category] of [["TypeError", "TypeError"], ["TimeoutError", "TimeoutError"],
+    [env.NEWSLETTER_DRAFT_TO, "Error"], [null, "HttpError"]]) {
+    fetch.mock.mockImplementationOnce(async () => {
+      if (!name) return new Response(env.NEWSLETTER_DRAFT_TO, { status: 302 });
+      throw Object.assign(new Error(env.NEWSLETTER_DRAFT_TO), { name });
+    });
+    const response = await call();
+    assert.equal(response.status, 424);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.deepEqual(await response.json(), { sent: false, reason: "provider-failed", status: name ? null : 302 });
+    assert.equal(JSON.parse(data.get("newsletter:last")).error, category);
+    assert.ok(!JSON.stringify([...data]).includes(env.NEWSLETTER_DRAFT_TO));
+    assert.ok(!data.has("newsletter:lastOk"));
+  }
+  env.SUBSCRIBERS.put = async () => { throw new Error(env.NEWSLETTER_DRAFT_TO); };
+  const unknown = await call();
+  assert.equal(unknown.status, 500);
+  assert.deepEqual(await unknown.json(), { sent: null, reason: "unexpected-error" });
 });

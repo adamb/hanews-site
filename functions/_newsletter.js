@@ -236,6 +236,7 @@ export async function sendDraft(env, mode, now = new Date()) {
   const to = env.NEWSLETTER_DRAFT_TO?.trim();
   const apiKey = env.IMPROVMX_API_KEY?.trim();
   let reason;
+  let error;
   let status = null;
   let ok = false;
   if (!draft) reason = "no-stories";
@@ -245,19 +246,24 @@ export async function sendDraft(env, mode, now = new Date()) {
     const domain = encodeURIComponent(env.MAIL_DOMAIN || "hanews.org");
     try {
       const response = await fetch(`https://api.improvmx.com/v4/domains/${domain}/emails/outbound`, {
-        method: "POST", redirect: "error", signal: AbortSignal.timeout(20000),
+        // Pages predates fetch_redirect_error. Never forward mail credentials on a redirect.
+        method: "POST", redirect: "manual", signal: AbortSignal.timeout(20000),
         headers: { Authorization: "Basic " + btoa("api:" + apiKey), "Content-Type": "application/json" },
         body: JSON.stringify({ from: env.MAIL_FROM_LOCAL || "hello", to, subject: draft.subject, text: draft.text, html: draft.html }),
       });
       status = response.status;
       ok = response.ok;
-      await response.body?.cancel();
-    } catch {
-      // Never persist provider messages or exceptions containing recipient details.
+      if (!ok) error = "HttpError";
+      // Once accepted, a cleanup failure must not cause a second delivery.
+      await response.body?.cancel().catch(() => {});
+    } catch (err) {
+      // Exception messages and custom names can contain recipient details.
+      const categories = ["TypeError", "AbortError", "TimeoutError", "NetworkError", "InvalidCharacterError"];
+      error = categories.includes(err?.name) ? err.name : "Error";
     }
     if (!ok) reason = "provider-failed";
   }
-  const last = { time: now.toISOString(), date: state.date, mode, subject: draft?.subject || "", status, ok, reason };
+  const last = { time: now.toISOString(), date: state.date, mode, subject: draft?.subject || "", status, ok, reason, error };
   const writes = [kv.put("newsletter:last", JSON.stringify(last))];
   if (ok) {
     history[state.date] = [...new Set([...(history[state.date] || []), ...draft.urls])];
