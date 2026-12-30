@@ -56,7 +56,7 @@
 .archive .rule small { color: var(--sub); font: 500 15px var(--mono) }
 .directory a,.brief-list a { border-top: 1px solid var(--line); padding: 18px 0 }
 .directory a { display: flex; align-items: flex-start; gap: 16px }
-.directory img { flex: none; width: 96px; height: 84px; border-radius: 8px }
+.directory img,.directory .guide-art { flex: none; width: 96px; height: 84px; border-radius: 8px }
 .directory h3 { font-size: 22px; margin-bottom: 6px }
 .sections { flex-wrap: wrap; border-top: 2px solid; padding-top: 24px; margin-top: 28px }
 @media (max-width: 1120px) {
@@ -67,7 +67,13 @@
   .guide-grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
   .directory { grid-template-columns: 1fr }
 }
+.guide-more { display: none }
 @media (max-width: 660px) {
+  .guide-grid.limited .guide:nth-child(n+7) { display: none }
+  .guide-more { display: block; width: 100%; margin-top: 14px; padding: 12px; background: var(--soft); color: var(--accent); border-radius: 9px; font-size: 14px; font-weight: 650 }
+  .guide-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding: 4px 0 }
+  .guide-filters button { flex: none; min-height: 38px }
+  .guide-filters button:focus-visible { outline-offset: -3px }
   .guide-heading { gap: 6px }
   .guide-heading h2 { font-size: 25px }
   .guide-heading a { font-size: 13px }
@@ -81,7 +87,7 @@
   .guide .tag { font-size: 10px }
   .v2 .guide { padding: 10px; border-radius: 14px }
   .archive .mast { min-height: 68px }
-  .directory img { width: 72px; height: 72px }
+  .directory img,.directory .guide-art { width: 72px; height: 72px }
   .directory h3 { font-size: 19px }
   .directory a { gap: 12px }
 }

@@ -90,6 +90,7 @@ const paths = {
   theme: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
   pulse: "M1 12h5l4-9 4 18 4-9h5",
+  book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   "matter-thread": "M12 3v9l-8 5m8-5 8 5M5 8l7-5 7 5M4 12v5l5 4m6 0 5-4v-5",
   networking: "M2 8q10-9 20 0M5 12q7-7 14 0M8 16q4-4 8 0M12 20h.1",
@@ -138,7 +139,7 @@ function card(item, style, eager = false, highlighted = false) {
 }
 
 function filters(data, selected) {
-  return `<nav class="filters" aria-label="Filter stories"><a href="#our-guides">Our Guides</a>${[
+  return `<nav class="filters" aria-label="Filter stories"><a href="#our-guides">${icon("book")}Our Guides</a>${[
     { id: "", name: "All stories", items: data.stories }, ...data.groups,
   ].map(({ id, name, items }) => `<a href="${esc(id ? "?topic=" + id : data.path)}" data-filter="${esc(id)}" ${selected === id ? 'aria-current="true"' : ""}>
     ${icon(id || "grid")}${esc(name)} <small>${items.length}</small></a>`).join("")}</nav>`;
@@ -159,7 +160,7 @@ const ourGuides = `<section id="our-guides" aria-labelledby="guides-title">
     ${["", ...Object.keys(guideIcons)].map(topic =>
       `<button type="button" data-guide-filter="${esc(topic)}" aria-pressed="${!topic}">${esc(topic || "All guides")}</button>`).join("")}
   </div>
-  <div class="guide-grid">${featured.map(g => `
+  <div class="guide-grid" id="guide-grid">${featured.map(g => `
     <a class="guide" data-guide="${esc(g.topic)}" href="/${esc(g.slug)}">
       <span class="guide-art" aria-hidden="true">${icon(guideIcons[g.topic])}${g.image ?
         `<img src="${esc(g.image)}" alt="" loading="lazy" decoding="async">` : ""}</span>
@@ -168,6 +169,7 @@ const ourGuides = `<section id="our-guides" aria-labelledby="guides-title">
       <p>${esc(g.summary)}</p>
     </a>`).join("")}
   </div>
+  <button type="button" class="guide-more" aria-controls="guide-grid" aria-expanded="false" hidden>Show all ${featured.length} guides</button>
   <div class="past">
     <div class="guide-heading"><h3>Past briefs</h3><a href="/explainers#briefs">Brief archive →</a></div>
     <div>${recentBriefs.map(b => `<a href="/${esc(b.slug)}"><small>${esc(b.date)}</small>${esc(b.title)}</a>`).join("")}</div>
@@ -194,7 +196,7 @@ function dashboard({ groups, stories }, updated) {
     <div class="bento">
       ${picks.map((i, n) => card(i, "glass", !n)).join("")}
       <div class="stats">${icon("pulse")}<strong>${stories.length}</strong> stories from ${new Set(stories.map(i => i.source)).size} sources</div>
-      ${modules.length ? `<nav class="jump" aria-label="Jump to topic"><a href="#our-guides">Our Guides</a>${modules.map(g =>
+      ${modules.length ? `<nav class="jump" aria-label="Jump to topic"><a href="#our-guides">${icon("book")}Our Guides</a>${modules.map(g =>
         `<a href="#${esc(g.id)}">${icon(g.id)}${esc(g.name)}</a>`).join("")}</nav>` : ""}
     </div>
     ${ourGuides}
@@ -212,18 +214,15 @@ function stream(data, selected, stories) {
   const picks = !selected && stories.length > 4 ? highlights(stories, 3) : [];
   const count = stories.length - picks.length;
   const eagerRow = picks.length ? null : stories.find(item => item.image);
-  // Leave the first few headlines visible before the compact guide grid.
-  const latest = stories.filter(item => !picks.includes(item));
-  const split = stories.indexOf(latest[Math.min(2, latest.length - 1)]) + 1;
   const rows = stories.map(i => card(i, "row", i === eagerRow, picks.includes(i)));
   const strip = picks.length ? `<section class="highlights"><h2 class="label">${icon("pulse")} Highlights</h2>
     <div class="strip">${picks.map((i, n) => card(i, "flash", !n)).join("")}</div></section>` : "";
-  return `${strip}
+  return `${strip}${ourGuides}
     <div class="workspace">
       <aside><label hidden class="search">${icon("search")}<input type="search" aria-label="Search stories" placeholder="Search stories"></label>
         ${filters(data, selected)}</aside>
       <section class="results"><h2 class="label" aria-live="polite">Latest stories · ${count}</h2>
-        ${rows.slice(0, split).join("")}${ourGuides}${rows.slice(split).join("")}
+        ${rows.join("")}
         <p hidden id="empty">No matches. Try another topic or search term.</p>
       </section>
     </div>${signup()}`;

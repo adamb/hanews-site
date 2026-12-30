@@ -1,6 +1,8 @@
+import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { guideMetadata, briefHeadline } from "./guide-metadata.mjs";
+import { statSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { featured, recentBriefs } from "../data/guides.mjs";
 import { renderHome } from "../functions/_home.js";
@@ -46,7 +48,7 @@ for (const version of [1, 2, 3]) {
     const feed = { name: "Example", items: [{ title: "How to test", topic: "diy", url: "https://example.org" }] };
     for (const feeds of [[], [feed]]) {
       const html = renderHome({ feeds }, version);
-      if (feeds.length && version !== 2) assert.match(html, /href="#our-guides">Our Guides/);
+      if (feeds.length && version !== 2) assert.match(html, /href="#our-guides">.*Our Guides/);
       assert.doesNotMatch(html.split("</header>")[0], /Our Guides/);
       assert.equal(html.split('id="our-guides"').length, 2);
       const section = html.split('id="our-guides"')[1].split("</section>")[0];
@@ -83,12 +85,67 @@ test("archive shares the inline subscription form and preserves links, thumbnail
   }
 });
 
-test("V3 introduces guides after three visible stories", () => {
+test("V3 keeps guides between highlights and the search workspace", () => {
   const items = Array.from({ length: 12 }, (_, i) => ({
     topic: "diy", title: "Story " + i, url: "https://example.org/" + i,
   }));
   const html = renderHome({ feeds: [{ name: "Test", items }] }, 3);
   const [before, after] = html.split('id="our-guides"');
-  assert.equal((before.match(/class="story row" data-topic="diy">/g) || []).length, 3);
+  assert.match(before, /class="highlights"/);
+  assert.match(after, /class="workspace"/);
+  assert.doesNotMatch(before, /class="results"/);
   assert.match(after, /class="story row"/);
+});
+
+test("guide metadata supports reordered attributes, quoted content and HTML entities", () => {
+  const meta = guideMetadata(`<title>DIY &#x26; smart homes &mdash; HA News</title>
+    <meta content='Meter &ldquo;A&rdquo; &#8211; 5 &gt; 2' NAME = "Description">
+    <meta content="images/a.png" property='og:image'>
+    <img alt='example' src='images/b.jpg'>`, "sample.html");
+  assert.deepEqual(meta, { title: "DIY & smart homes", description: "Meter “A” – 5 > 2",
+    images: ["images/a.png", "images/b.jpg"] });
+  assert.throws(() => guideMetadata("", "bad.html"), /bad.html:.*title/);
+  assert.throws(() => guideMetadata("<title>Test</title>", "bad.html"), /bad.html:.*description/);
+  assert.throws(() => briefHeadline("", "brief.html"), /brief.html:.*headline/);
+});
+
+test("archive thumbnails skip animated and large originals", () => {
+  for (const [, src] of archive.matchAll(/<img src="([^"]+)"/g)) {
+    assert.doesNotMatch(src, /\.gif$/i);
+    assert.ok(statSync(new URL("." + src, root)).size <= 350 * 1024, src);
+  }
+});
+
+test("mobile guide selection starts with artwork and covers each topic before expansion", () => {
+  assert.ok(featured[0].image);
+  assert.equal(new Set(featured.slice(0, 6).map(g => g.topic)).size, 6);
+  const html = renderHome({ feeds: [] }, 1);
+  assert.match(html, /hidden>Show all 12 guides/);
+  assert.doesNotMatch(html, /class="guide-grid limited"/);
+});
+
+test("search on cached V3 pages without guides never inserts a missing node", () => {
+  let update;
+  const input = { value: "", addEventListener: (_, listener) => { update = listener; } };
+  const row = {
+    textContent: "Thermostat", dataset: { topic: "energy" }, hasAttribute: () => false,
+    after: () => assert.fail("Unexpected insertion after a search result"),
+  };
+  const elements = {
+    ".search": { querySelector: () => input },
+    ".results h2": {},
+    "#empty": { after: () => assert.fail("Unexpected insertion after the empty state") },
+  };
+  const document = {
+    querySelector: selector => elements[selector] ?? null,
+    querySelectorAll: selector => selector === ".row" ? [row] : [],
+  };
+  runInNewContext(readFileSync(new URL("home.js", root), "utf8"), {
+    document, window: { addEventListener() {} },
+  });
+  assert.equal(row.hidden, false);
+  input.value = "camera";
+  update();
+  assert.equal(row.hidden, true);
+  assert.equal(elements["#empty"].hidden, false);
 });

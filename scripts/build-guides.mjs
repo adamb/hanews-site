@@ -1,5 +1,6 @@
 // Run node scripts/build-guides.mjs after adding a guide or daily brief.
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { guideMetadata, briefHeadline } from "./guide-metadata.mjs";
+import { statSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { signup } from "../functions/_signup.js";
 import { esc } from "../functions/_feeds.js";
 
@@ -18,40 +19,31 @@ const topics = {
 
 // Short homepage headlines and summaries. The archive keeps the full metadata.
 const picks = {
-  "openwrt-iot-vlan": ["An IoT VLAN on OpenWrt", "Separate smart devices and keep discovery working."],
-  "home-assistant-green-vs-raspberry-pi": ["Home Assistant Green vs Raspberry Pi", "Compare setup, power use and upgrades."],
-  "thread-border-router": ["Do you need a Thread border router?", "Check whether you already own one."],
-  "best-water-leak-sensor": ["Choosing a water leak sensor", "Pair a sensor and automate the shutoff valve."],
-  "water-tank-level-sensor": ["A tank gauge with ESPHome", "Measure water levels with an ultrasonic probe."],
-  "home-energy-monitor": ["Whole-home energy monitors", "Compare local meters and cloud options."],
+  "home-assistant-green-vs-raspberry-pi": ["Home Assistant Green vs Raspberry Pi", "Compare setup and power use."],
+  "openwrt-iot-vlan": ["An IoT VLAN on OpenWrt", "Isolate IoT devices safely."],
+  "thread-border-router": ["Do you need a Thread border router?", "See if you already own one."],
+  "best-water-leak-sensor": ["Choosing a water leak sensor", "Automate a shutoff valve."],
+  "water-tank-level-sensor": ["A tank gauge with ESPHome", "Track water levels with sound."],
+  "home-energy-monitor": ["Whole-home energy monitors", "Compare local and cloud meters."],
   "travel-router-openwrt": ["OpenWrt travel routers", "Take your VPN onto hotel Wi-Fi."],
-  "home-assistant-dashboard": ["Build your first dashboard", "Organize rooms, views and controls."],
-  "matter-controller": ["What is a Matter controller?", "Find the right hub for your ecosystem."],
+  "home-assistant-dashboard": ["Build your first dashboard", "Organize rooms and controls."],
+  "matter-controller": ["What is a Matter controller?", "Pick a compatible hub."],
   "best-mesh-wifi-system": ["Mesh Wi-Fi for a smart home", "Choose wired or wireless backhaul."],
-  "meshtastic-vs-meshcore": ["Meshtastic vs MeshCore", "Choose a LoRa mesh for off-grid texting."],
-  "shelly-home-assistant": ["Shelly relays and power meters", "Pick a metering relay and connect it locally."],
+  "meshtastic-vs-meshcore": ["Meshtastic vs MeshCore", "Text off-grid with LoRa."],
+  "shelly-home-assistant": ["Shelly relays and power meters", "Connect a metering relay."],
 };
 
-function plain(value) {
-  const entities = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " " };
-  return value.replace(/&(amp|quot|apos|lt|gt|nbsp|#\d+);/g, (_, key) =>
-    entities[key] ?? String.fromCodePoint(Number(key.slice(1)))).replace(/\s+/g, " ").trim();
-}
-
 function readGuide(slug) {
-  const html = readFileSync(new URL(slug + ".html", root), "utf8");
-  const title = plain(html.match(/<title>(.*?)<\/title>/is)[1]).replace(/ — HA News$/, "");
-  const description = plain(html.match(/<meta name="description" content="([^"]+)"/i)[1]);
+  const file = slug + ".html";
+  const html = readFileSync(new URL(file, root), "utf8");
+  const { title, description, images: candidates } = guideMetadata(html, file);
   const topic = Object.keys(topics).find(name => topics[name].test(slug));
-  if (!topic) throw new Error("Assign a topic for " + slug);
-  const candidates = [
-    html.match(/<meta property="og:image" content="([^"]+)"/i)?.[1],
-    ...Array.from(html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/gi), m => m[1]),
-  ];
+  if (!topic) throw new Error(file + ": assign a topic in scripts/build-guides.mjs");
   if (slug === "shelly-home-assistant") candidates.unshift("images/shelly-1pm-gen4.jpg");
   const image = candidates.filter(Boolean).map(src => src.replace(/^(?:https:\/\/hanews\.org)?\/?/, ""))
-    .find(src => /^images\/[\w/-]+\.(?:jpe?g|png|webp|gif)$/i.test(src) && existsSync(new URL(src, root)));
-  return { slug, topic, title, description, image: image ? "/" + image : "" };
+    .find(src => /^images\/[\w/-]+\.(?:jpe?g|png|webp)$/i.test(src)
+      && statSync(new URL(src, root), { throwIfNoEntry: false })?.size <= 350 * 1024);
+  return { slug, topic, title, description, skippedImage: !!candidates.length && !image, image: image ? "/" + image : "" };
 }
 
 const slugs = readdirSync(root).filter(file => /^[a-z0-9-]+\.html$/.test(file)).sort().map(file => file.slice(0, -5));
@@ -59,7 +51,7 @@ const briefs = slugs.filter(slug => /^brief-\d{4}-\d{2}-\d{2}$/.test(slug)).reve
 // Brief page titles repeat the date. Use the lead headline instead.
 const editions = briefs.map(slug => {
   const html = readFileSync(new URL(slug + ".html", root), "utf8");
-  const title = plain(html.match(/<h2\b[^>]*>(.*?)<\/h2>/is)[1].replace(/<[^>]+>/g, ""));
+  const title = briefHeadline(html, slug + ".html");
   const date = new Date(slug.slice(6)).toLocaleDateString("en-US", { timeZone: "UTC", dateStyle: "medium" });
   return { slug, date, title };
 });
@@ -67,16 +59,21 @@ const recent = editions.filter(b => !/zigbee|z-wave|zwave/i.test(b.title)).slice
 const guides = slugs.filter(slug => !skip.has(slug) && !briefs.includes(slug)).map(readGuide);
 const featured = Object.entries(picks).map(([slug, [label, summary]]) => {
   const guide = guides.find(item => item.slug === slug);
-  if (!guide) throw new Error("Missing featured guide " + slug);
-  return { ...guide, label, summary };
+  if (!guide) throw new Error(slug + ".html: missing featured guide");
+  return { slug, topic: guide.topic, title: guide.title, description: guide.description, image: guide.image, label, summary };
 });
 
 const anchor = name => name.toLowerCase().replace(/[^a-z]+/g, "-");
+function thumbnail(guide) {
+  if (guide.image) return `<img src="${esc(guide.image)}" alt="" loading="lazy" decoding="async">`;
+  if (!guide.skippedImage) return "";
+  return '<span class="guide-art" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H3Z M9 21v-8h6v8"/></svg></span>';
+}
 const index = Object.keys(topics).map(name => {
   const entries = guides.filter(g => g.topic === name);
   return `<section id="${esc(anchor(name))}"><h2 class="rule">${esc(name)} <small>${entries.length}</small></h2>
 <div class="directory">${entries.map(g => `
-<a href="/${esc(g.slug)}">${g.image ? `<img src="${esc(g.image)}" alt="" loading="lazy" decoding="async">` : ""}<div><h3>${esc(g.title)}</h3><p>${esc(g.description)}</p></div></a>`).join("")}
+<a href="/${esc(g.slug)}">${thumbnail(g)}<div><h3>${esc(g.title)}</h3><p>${esc(g.description)}</p></div></a>`).join("")}
 </div></section>`;
 }).join("\n");
 

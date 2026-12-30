@@ -68,10 +68,26 @@
   if (guideFilters) {
     const cards = document.querySelectorAll("[data-guide]");
     const buttons = guideFilters.querySelectorAll("button");
+    const more = document.querySelector(".guide-more");
+    if (more) {
+      more.hidden = false;
+      const grid = document.querySelector("#guide-grid");
+      grid.classList.add("limited");
+      more.onclick = () => {
+        const limited = grid.classList.toggle("limited");
+        more.setAttribute("aria-expanded", !limited);
+        more.textContent = limited ? `Show all ${cards.length} guides` : "Show fewer guides";
+      };
+    }
     guideFilters.hidden = false;
     for (const button of buttons) {
       button.onclick = () => {
         const topic = button.dataset.guideFilter;
+        if (more) {
+          more.hidden = !!topic;
+          document.querySelector("#guide-grid").classList.toggle("limited",
+            !topic && more.getAttribute("aria-expanded") === "false");
+        }
         for (const card of cards) card.hidden = !!topic && card.dataset.guide !== topic;
         for (const choice of buttons) choice.setAttribute("aria-pressed", choice === button);
       };
@@ -98,11 +114,6 @@
         || (topic && row.dataset.topic !== topic) || !text.includes(query);
       if (!row.hidden) count++;
     }
-    // Keep the guide block below the first search results, even after a filter change.
-    const guides = document.querySelector("#our-guides");
-    const visible = rows.filter(({ row }) => !row.hidden);
-    const after = visible[Math.min(2, visible.length - 1)]?.row || document.querySelector("#empty");
-    if (after.nextElementSibling !== guides) after.after(guides);
     document.querySelector(".results h2").textContent = (query ? "Matches" : "Latest stories") + " · " + count;
     document.querySelector("#empty").hidden = count > 0 || !query;
   }
