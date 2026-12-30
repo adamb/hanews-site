@@ -1,3 +1,5 @@
+import { newsletterSection } from "./_newsletter.js";
+
 const COOKIE = "hanews_admin";
 const PREFIX = "hanews-admin";
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -227,7 +229,7 @@ export async function subscriberSummary(env) {
       for (let i = 0; i < keys.length; i++) {
         const name = keys[i] && keys[i].name;
         if (typeof name !== "string") continue;
-        if (name.startsWith("draft:") || name.startsWith("token:") || name.startsWith("feeds:")) continue;
+        if (name.startsWith("draft:") || name.startsWith("token:") || name.startsWith("feeds:") || name.startsWith("newsletter:")) continue;
         let rec = null;
         if (typeof kv.get === "function") {
           try {
@@ -339,7 +341,7 @@ function draftRowsHtml(drafts) {
   return html;
 }
 
-function dashboardBody(subNote, drafts) {
+function dashboardBody(subNote, drafts, newsletter) {
   const rows = draftRowsHtml(drafts || []);
   const empty =
     drafts && drafts.length
@@ -359,6 +361,7 @@ function dashboardBody(subNote, drafts) {
     "  <h1>HA News admin</h1>\n" +
     '  <p class="lede">Articles before they go live, and an honest log of how the paper runs today. Nothing here is public until it is marked ready and then deployed.</p>\n' +
     "\n" +
+    newsletter +
     '  <section class="admin-section" aria-labelledby="drafts-h">\n' +
     '    <h2 id="drafts-h">Drafts</h2>\n' +
     '    <p class="admin-note">Adam approved autonomous weekday publish 2026-09-08. Public site is the live daily brief; ping him after each live drop. No subscriber email without ask.</p>\n' +
@@ -408,10 +411,13 @@ function dashboardBody(subNote, drafts) {
   );
 }
 
-export async function dashboardResponse(env) {
+export async function dashboardResponse(env, notice) {
+  const newsletter = await newsletterSection(env, notice).catch(() =>
+    '<section class="admin-section"><h2>Newsletter draft</h2><p>Schedule unavailable.</p></section>'
+  );
   const subNote = await subscriberSummary(env);
   const drafts = await listDrafts(env);
-  return new Response(layout("HA News admin", dashboardBody(subNote, drafts)), {
+  return new Response(layout("HA News admin", dashboardBody(subNote, drafts, newsletter)), {
     status: 200,
     headers: htmlHeaders(),
   });

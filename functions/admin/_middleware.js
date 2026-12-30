@@ -1,3 +1,4 @@
+import { handleNewsletter } from "./_newsletter.js";
 import {
   handleLogin,
   handleLogout,
@@ -40,6 +41,7 @@ export async function onRequest(context) {
   }
 
   if (await isAuthed(context)) {
+    if (path.startsWith("/admin/newsletter/")) return handleNewsletter(context, path);
     return context.next();
   }
 
