@@ -3,29 +3,50 @@
 // serves the public page. POST /refresh is the manual trigger.
 
 import catalog from "../../../data/feeds.json";
+import { classifyItem } from "../../../functions/feed-topics.js";
 import {
+  FEEDS_HTML_KEY,
   activeFeeds,
   aggregateFreshForMs,
+  capAggregate,
   mergeResults,
+  prepareAggregate,
+  readFeedsKv,
   refreshFeeds,
+  renderFeedsPage,
 } from "../../../functions/_feeds.js";
+import { attachImages } from "./images.js";
 
 const FEEDS_KEY = "feeds:aggregate";
 
 export async function runRefresh(env) {
   const started = Date.now();
-  const fresh = await refreshFeeds(activeFeeds(catalog), { timeoutMs: 8000 });
-  const merged = mergeResults(null, fresh);
-  const aggregate = {
-    refreshedAt: new Date().toISOString(),
-    stale: false,
-    freshForMs: aggregateFreshForMs(merged),
-    feeds: merged,
-  };
+  const previous = await readFeedsKv(env);
+  const fresh = await refreshFeeds(activeFeeds(catalog), { timeoutMs: 8000, concurrency: 8 });
+  const merged = mergeResults(previous, fresh);
+  for (const feed of merged) {
+    for (const item of feed.items || []) {
+      item.topic = classifyItem(item, feed);
+    }
+  }
+  try {
+    await attachImages(env, merged);
+  } catch (err) {
+    console.log("feeds image lookup failed");
+  }
+  const aggregate = prepareAggregate(
+    capAggregate({
+      refreshedAt: new Date().toISOString(),
+      stale: false,
+      freshForMs: aggregateFreshForMs(merged),
+      feeds: merged,
+    })
+  );
   if (!env || !env.SUBSCRIBERS || typeof env.SUBSCRIBERS.put !== "function") {
     throw new Error("SUBSCRIBERS KV is not bound");
   }
   await env.SUBSCRIBERS.put(FEEDS_KEY, JSON.stringify(aggregate));
+  await env.SUBSCRIBERS.put(FEEDS_HTML_KEY, renderFeedsPage(catalog, aggregate));
   const failed = merged.filter((feed) => !feed.ok);
   return {
     ok: merged.length - failed.length,

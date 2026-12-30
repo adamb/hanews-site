@@ -20,9 +20,11 @@ import {
   nearDuplicate,
   parseArctic,
   parseFeed,
+  prepareAggregate,
   prepareFeedItems,
   refreshFeeds,
   renderFeedsPage,
+  safeImageUrl,
   renderOpml,
   sectionItems,
 } from "../functions/_feeds.js";
@@ -70,11 +72,11 @@ const ATOM = `<?xml version="1.0" encoding="utf-8"?>
   </entry>
 </feed>`;
 
-test("catalog keeps the 70 v2 feeds and drops the stale ones", () => {
+test("catalog keeps the 211 v3 feeds and drops the stale ones", () => {
   const feeds = activeFeeds(catalog);
-  assert.equal(feeds.length, 70);
+  assert.equal(feeds.length, 211);
   assert.equal(feeds.filter((feed) => feed.status === "dropped").length, 0);
-  assert.equal(feeds.filter((feed) => isLowPriority(feed)).length, 20);
+  assert.equal(feeds.filter((feed) => isLowPriority(feed)).length, 99);
   assert.equal(feeds.filter((feed) => feed.intake === "arctic-shift").length, 9);
   assert.deepEqual(categoriesOf(catalog, feeds), [
     "Home Assistant",
@@ -84,7 +86,7 @@ test("catalog keeps the 70 v2 feeds and drops the stale ones", () => {
     "LoRaWAN & mesh radio",
     "Smart home news",
   ]);
-  assert.equal(feeds.some((feed) => feed.feed_url.includes("latest.rss")), false);
+  assert.equal(feeds.some((feed) => feed.feed_url === "https://forum.openwrt.org/latest.rss"), false);
   assert.equal(feeds.some((feed) => /stacey/i.test(feed.name)), false);
   assert.equal(
     feeds.some((feed) => String(feed.feed_url).includes("hackaday.com/tag/home-automation")),
@@ -96,7 +98,7 @@ test("catalog keeps the 70 v2 feeds and drops the stale ones", () => {
   );
   assert.equal(feeds.some((feed) => /https?:\/\/([^/]*\.)?reddit\.com/i.test(feed.feed_url)), false);
   const opml = renderOpml(catalog);
-  assert.equal((opml.match(/xmlUrl="/g) || []).length, 70);
+  assert.equal((opml.match(/xmlUrl="/g) || []).length, 211);
   assert.equal(opml.includes("staceyoniot.com"), false);
   assert.equal(opml.includes("hackaday.com/tag/home-automation"), false);
   assert.equal(opml.includes("forum.openwrt.org/c/announcements/14.rss"), true);
@@ -266,14 +268,15 @@ test("page renders six sections, nav, footer, and escaped titles", () => {
       },
     ],
   }));
-  const html = renderFeedsPage(catalog, {
+  const html = renderFeedsPage(catalog, prepareAggregate({
     refreshedAt: "2026-11-16T06:40:00.000Z",
     stale: false,
     feeds,
-  });
-  for (const category of categoriesOf(catalog, [])) {
-    assert.ok(html.includes(">" + category.replace(/&/g, "&amp;") + "<"), category);
+  }));
+  for (const name of ["Home Assistant", "Matter &amp; Thread", "Networking &amp; Wi-Fi", "DIY &amp; Sensors", "Smart home"]) {
+    assert.ok(html.includes(">" + name + "<"), name);
   }
+  assert.match(html, /class="story-card lead/);
   assert.match(html, /Updated hourly\. Last refresh: Nov 16, 2026, 2:40 AM AST/);
   assert.match(html, /aria-current="page">FEEDS</);
   assert.match(html, /class="foot"/);
@@ -325,7 +328,7 @@ test("low-priority feeds stay out of the main river and in the shelf", () => {
   assert.equal(sectionItems(feeds, "Smart home news").length, 1);
   const html = renderFeedsPage(
     { categories: ["Home Assistant", "Smart home news"] },
-    { refreshedAt: "2026-11-16T06:40:00.000Z", stale: false, feeds }
+    prepareAggregate({ refreshedAt: "2026-11-16T06:40:00.000Z", stale: false, feeds })
   );
   assert.match(html, /<details class="feed-shelf"><summary>Release notes &amp; industry<\/summary>/);
   const shelfStart = html.indexOf("<details class=\"feed-shelf\">");
@@ -641,6 +644,7 @@ test("a visitor read uses KV and does not fetch", async () => {
     const env = {
       SUBSCRIBERS: {
         async get(key, type) {
+          if (key === "feeds:html") return null;
           assert.equal(key, FEEDS_KV_KEY);
           assert.equal(type, "json");
           return stored;
@@ -650,7 +654,7 @@ test("a visitor read uses KV and does not fetch", async () => {
     const loaded = await loadFeeds(env, catalog);
     assert.equal(loaded.cache, "kv");
     assert.equal(loaded.cacheControl, HOUR_CACHE);
-    const html = renderFeedsPage(catalog, loaded.aggregate);
+    const html = renderFeedsPage(catalog, prepareAggregate(loaded.aggregate));
     assert.match(html, /My smart home started swearing/);
     assert.match(html, /Updated hourly\. Last refresh:/);
     const empty = await loadFeeds({ SUBSCRIBERS: { async get() { return null; } } }, catalog);
@@ -666,6 +670,108 @@ test("a visitor read uses KV and does not fetch", async () => {
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("topic rules classify an item and send every Reddit post to the community", async () => {
+  const { classifyItem } = await import("../functions/feed-topics.js");
+  assert.equal(
+    classifyItem({ title: "Best Matter lock for a rental", excerpt: "A buying guide." }, { category: "Smart home news" }),
+    "buying"
+  );
+  assert.equal(
+    classifyItem({ title: "Frigate doorbell on the porch", excerpt: "" }, { category: "Smart home news" }),
+    "cameras"
+  );
+  assert.equal(
+    classifyItem({ title: "Weekend project", excerpt: "" }, { category: "ESPHome & DIY" }),
+    "diy"
+  );
+  assert.equal(
+    classifyItem({ title: "A quiet evening at home", excerpt: "Nothing specific." }, { category: "Smart home news" }),
+    "smart-home"
+  );
+  assert.equal(
+    classifyItem({ title: "Preview of the next release", excerpt: "" }, { category: "Smart home news" }),
+    "smart-home"
+  );
+  assert.equal(
+    classifyItem({ title: "We now make the best repeaters", excerpt: "" }, { category: "Home Assistant" }),
+    "home-assistant"
+  );
+  assert.equal(
+    classifyItem({ title: "A Zigbee bulb pairing guide", excerpt: "" }, { category: "Smart home news" }),
+    "shelf"
+  );
+  assert.equal(
+    classifyItem(
+      { title: "Need help with a dashboard", excerpt: "", url: "https://www.reddit.com/r/homeassistant/comments/abc/" },
+      { intake: "arctic-shift", category: "Home Assistant" }
+    ),
+    "community"
+  );
+  assert.equal(safeImageUrl("https://cdn.example.com/a.jpg?x=1&amp;y=2"), "https://cdn.example.com/a.jpg?x=1&y=2");
+});
+
+test("an old aggregate renders without regrouping, and a failed source keeps recent items", () => {
+  const feeds = [
+    {
+      name: "How-To Geek: Smart Home",
+      category: "Smart home news",
+      priority: "high",
+      feed_url: "https://www.howtogeek.com/feed/category/smart-home/",
+      ok: true,
+      items: [{ title: "Older headline", url: "https://www.howtogeek.com/old/", date: "2026-11-16T12:00:00.000Z", excerpt: "Still here." }],
+    },
+  ];
+  const html = renderFeedsPage(catalog, { refreshedAt: "2026-11-16T06:40:00.000Z", stale: false, feeds });
+  assert.match(html, /Older headline/);
+  assert.match(html, />Latest</);
+  assert.equal(html.includes("topic-tabs"), false);
+  const merged = mergeResults(
+    {
+      feeds: [
+        {
+          feed_url: "https://example.com/rss",
+          ok: true,
+          lastOkAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
+          items: [{ title: "Kept", url: "https://example.com/kept", date: "2026-11-16T12:00:00.000Z" }],
+        },
+      ],
+    },
+    [{ feed_url: "https://example.com/rss", ok: false, error: "HTTP 500", items: [] }]
+  );
+  assert.equal(merged[0].items[0].title, "Kept");
+  assert.equal(merged[0].retained, true);
+  assert.equal(merged[0].stale, false);
+});
+
+test("feed items pick up a thumbnail, an enclosure, or a YouTube image", () => {
+  const xml = `<?xml version="1.0"?>
+  <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+    <channel>
+      <item>
+        <title>Thumb story</title>
+        <link>https://example.com/thumb</link>
+        <media:thumbnail url="https://cdn.example.com/a.jpg"/>
+      </item>
+      <item>
+        <title>Enclosure story</title>
+        <link>https://example.com/enc</link>
+        <enclosure url="https://cdn.example.com/b.png" type="image/png"/>
+      </item>
+      <item>
+        <title>Video story</title>
+        <link>https://www.youtube.com/watch?v=abcdefghijk</link>
+      </item>
+    </channel>
+  </rss>`;
+  const parsed = parseFeed(xml, "https://example.com/rss");
+  assert.equal(parsed.items.find((item) => item.title === "Thumb story").image, "https://cdn.example.com/a.jpg");
+  assert.equal(parsed.items.find((item) => item.title === "Enclosure story").image, "https://cdn.example.com/b.png");
+  assert.equal(
+    parsed.items.find((item) => item.title === "Video story").image,
+    "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg"
+  );
 });
 
 test("parseArctic applies min_score only after the age window", () => {

@@ -5,6 +5,8 @@
 // The same KV namespace holds subscribers under other keys. Do not write
 // subscriber records from this file.
 
+import { TOPIC_GROUPS, classifyItem } from "./feed-topics.js";
+
 export const USER_AGENT = "HANewsBot/1.0 (+https://hanews.org/feeds)";
 export const HOUR_CACHE =
   "public, max-age=3600, s-maxage=3600, stale-while-revalidate=21600";
@@ -13,8 +15,10 @@ export const SHORT_CACHE = "public, max-age=120";
 const FRESH_MS = 60 * 60 * 1000;
 export const FEEDS_KV_KEY = "feeds:aggregate";
 const MAX_BYTES = 800000;
-const PARSE_ITEMS = 16;
-const KEEP_ITEMS = 12;
+const PARSE_ITEMS = 12;
+const KEEP_ITEMS = 8;
+const KEEP_ITEMS_LOW = 4;
+const AGGREGATE_MAX_BYTES = 1800000;
 const SECTION_LIMIT = 10;
 const AST = "America/Puerto_Rico";
 const ARCTIC_ENDPOINT = "https://arctic-shift.photon-reddit.com/api/posts/search";
@@ -31,7 +35,12 @@ const HOST_LIMIT = {
   "reddit.com": 1,
   "forum.openwrt.org": 1,
   "arctic-shift.photon-reddit.com": 1,
+  "github.com": 2,
+  "www.youtube.com": 2,
+  "youtube.com": 2,
 };
+const STALE_MS = 48 * 60 * 60 * 1000;
+export const FEEDS_HTML_KEY = "feeds:html";
 
 export function isArcticShift(feed) {
   const kind = String((feed && (feed.intake || feed.type || feed.format)) || "");
@@ -41,6 +50,33 @@ export function isArcticShift(feed) {
 export function isLowPriority(feed) {
   if (!feed) return false;
   return feed.priority === "low" || feed.status === "deprioritize";
+}
+
+export function keepCount(feed) {
+  return isLowPriority(feed) ? KEEP_ITEMS_LOW : KEEP_ITEMS;
+}
+
+export function capAggregate(aggregate, maxBytes = AGGREGATE_MAX_BYTES) {
+  const feeds = (aggregate && aggregate.feeds) || [];
+  const size = () => JSON.stringify(aggregate).length;
+  if (size() <= maxBytes) return aggregate;
+  const dropOne = (lowOnly) => {
+    let target = null;
+    for (const feed of feeds) {
+      if (!feed.items || !feed.items.length) continue;
+      if (lowOnly && !isLowPriority(feed)) continue;
+      const oldest = feed.items[feed.items.length - 1];
+      if (!target || String(oldest.date || "") < String(target.items[target.items.length - 1].date || "")) {
+        target = feed;
+      }
+    }
+    if (!target) return false;
+    target.items = target.items.slice(0, -1);
+    return true;
+  };
+  while (size() > maxBytes && dropOne(true)) {}
+  while (size() > maxBytes && dropOne(false)) {}
+  return aggregate;
 }
 
 export function arcticSubreddit(feed) {
@@ -129,13 +165,26 @@ export async function readFeedsKv(env) {
   }
 }
 
+export async function readFeedsHtml(env) {
+  try {
+    const kv = env && env.SUBSCRIBERS;
+    if (!kv || typeof kv.get !== "function") return "";
+    const raw = await kv.get(FEEDS_HTML_KEY);
+    return typeof raw === "string" && raw.includes("<html") ? raw : "";
+  } catch (err) {
+    return "";
+  }
+}
+
 export async function loadFeeds(env, catalog) {
+  const html = await readFeedsHtml(env);
   const stored = await readFeedsKv(env);
   if (stored && Array.isArray(stored.feeds) && stored.feeds.length) {
-    return { aggregate: stored, cacheControl: cacheControlFor(stored), cache: "kv" };
+    return { aggregate: stored, html, cacheControl: cacheControlFor(stored), cache: html ? "html" : "kv" };
   }
   return {
     aggregate: placeholderAggregate(catalog),
+    html: "",
     cacheControl: SHORT_CACHE,
     cache: "empty",
   };
@@ -171,11 +220,14 @@ export function mergeResults(previous, current) {
     if (feed.ok) return { ...feed, retained: false, lastOkAt: feed.fetchedAt };
     const prev = prevBy.get(feed.feed_url);
     if (prev && prev.items && prev.items.length && (prev.ok || prev.lastOkAt)) {
+      const lastOkAt = prev.lastOkAt || prev.fetchedAt;
+      const age = Date.now() - Date.parse(lastOkAt || "");
       return {
         ...feed,
         items: prev.items,
-        lastOkAt: prev.lastOkAt || prev.fetchedAt,
+        lastOkAt,
         retained: true,
+        stale: Number.isFinite(age) && age > STALE_MS,
       };
     }
     return { ...feed, items: [], retained: false, lastOkAt: null };
@@ -183,7 +235,7 @@ export function mergeResults(previous, current) {
 }
 
 export async function refreshFeeds(feeds, opts = {}) {
-  const concurrency = opts.concurrency || 12;
+  const concurrency = opts.concurrency || 8;
   const indexed = (feeds || []).map((feed, index) => ({ feed, index }));
   const arctic = indexed.filter((row) => isArcticShift(row.feed));
   const rest = indexed.filter((row) => !isArcticShift(row.feed));
@@ -308,7 +360,7 @@ async function fetchRss(feed, base, opts) {
         ok: true,
         error: null,
         lastOkAt: base.fetchedAt,
-        items: parsed.items,
+        items: parsed.items.slice(0, keepCount(feed)),
       };
     } catch (err) {
       return { ...base, error: fetchError(err) };
@@ -367,7 +419,7 @@ async function fetchArctic(feed, base, opts) {
         ok: true,
         error: null,
         lastOkAt: base.fetchedAt,
-        items: parsed.items,
+        items: parsed.items.slice(0, keepCount(feed)),
       };
     } catch (err) {
       return { ...base, error: fetchError(err) };
@@ -511,12 +563,65 @@ function parseItem(block, base) {
   if (!plainTitle) return null;
   const url = pickLink(block, base);
   if (!url) return null;
-  return {
+  const item = {
     title: plainTitle.length > 240 ? clip(plainTitle, 240) : plainTitle,
     url,
     date: parseDate(block),
     excerpt: excerptFrom(block),
   };
+  const image = imageFrom(block, url);
+  if (image) item.image = image;
+  return item;
+}
+
+function imageFrom(block, itemUrl) {
+  const candidates = [];
+  for (const name of ["thumbnail", "content"]) {
+    for (const el of walkElements(block, name, 6)) {
+      const href = attr(el.attrs, "url") || attr(el.attrs, "href");
+      const type = (attr(el.attrs, "type") || attr(el.attrs, "medium") || "").toLowerCase();
+      if (href && (!type || type.includes("image") || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(href))) {
+        candidates.push(href);
+      }
+    }
+  }
+  for (const el of walkElements(block, "enclosure", 4)) {
+    const href = attr(el.attrs, "url");
+    const type = (attr(el.attrs, "type") || "").toLowerCase();
+    if (href && (!type || type.startsWith("image/"))) candidates.push(href);
+  }
+  const html = String(block || "");
+  const img = html.match(/<img\b[^>]*\bsrc\s*=\s*("([^"]+)"|'([^']+)')/i);
+  if (img) candidates.push(img[2] || img[3] || "");
+  for (const raw of candidates) {
+    const url = safeImageUrl(raw, itemUrl);
+    if (url) return url;
+  }
+  return youtubeThumb(itemUrl);
+}
+
+function youtubeThumb(url) {
+  try {
+    const parsed = new URL(url);
+    let id = "";
+    if (parsed.hostname === "youtu.be") id = parsed.pathname.slice(1);
+    else if (parsed.hostname === "youtube.com" || parsed.hostname.endsWith(".youtube.com")) {
+      id = parsed.searchParams.get("v") || "";
+      const embed = parsed.pathname.match(/\/(?:embed|shorts)\/([\w-]{11})/);
+      if (!id && embed) id = embed[1];
+    }
+    if (/^[\w-]{11}$/.test(id)) return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+  } catch (err) {
+    return "";
+  }
+  return "";
+}
+
+export function safeImageUrl(value, base) {
+  const url = safeUrl(decodeXml(String(value || "")), base);
+  if (!url || !/^https:\/\//i.test(url)) return "";
+  if (/\.(svg|mp4|webm|m3u8)(\?|$)/i.test(url)) return "";
+  return url;
 }
 
 function pickLink(block, base) {
@@ -669,6 +774,117 @@ function isVersionTitle(norm) {
   return parts.length >= 3;
 }
 
+export function topicItems(feeds, topicId) {
+  const pool = [];
+  for (const feed of feeds || []) {
+    if (isLowPriority(feed)) continue;
+    const items = prepareFeedItems(feed);
+    for (const item of items) {
+      const topic = item.topic || classifyItem(item, feed);
+      if (topic === "shelf" || topic !== topicId) continue;
+      pool.push({
+        ...item,
+        topic,
+        source: feed.name,
+        feed_url: feed.feed_url,
+        category: feed.category,
+        intake: feed.intake || "",
+      });
+    }
+  }
+  pool.sort(compareItems);
+  const unique = dedupeItems(pool);
+  const picked = [];
+  const used = new Map();
+  for (const item of unique) {
+    const n = used.get(item.source) || 0;
+    if (n >= 3) continue;
+    used.set(item.source, n + 1);
+    picked.push(item);
+    if (picked.length >= 16) return picked;
+  }
+  for (const item of unique) {
+    if (picked.includes(item)) continue;
+    picked.push(item);
+    if (picked.length >= 16) break;
+  }
+  return picked;
+}
+
+export function shelfItems(feeds) {
+  const pool = [];
+  for (const feed of feeds || []) {
+    const low = isLowPriority(feed);
+    for (const item of prepareFeedItems(feed).slice(0, 4)) {
+      const topic = item.topic || classifyItem(item, feed);
+      if (!low && topic !== "shelf") continue;
+      pool.push({
+        ...item,
+        topic: "shelf",
+        source: feed.name,
+        feed_url: feed.feed_url,
+        category: feed.category,
+      });
+    }
+  }
+  pool.sort(compareItems);
+  return dedupeItems(pool).slice(0, 18);
+}
+
+export function prepareAggregate(aggregate) {
+  const feeds = (aggregate && aggregate.feeds) || [];
+  const groups = TOPIC_GROUPS.map((group) => ({
+    id: group.id,
+    name: group.name,
+    items: topicItems(feeds, group.id),
+  }));
+  return {
+    ...aggregate,
+    page: {
+      groups,
+      shelf: shelfItems(feeds),
+    },
+  };
+}
+
+function legacyItems(feeds) {
+  const pool = [];
+  for (const feed of feeds || []) {
+    if (isLowPriority(feed)) continue;
+    for (const item of (feed.items || []).slice(0, 2)) {
+      if (/\b(zigbee|z-wave|zwave)\b/i.test(item.title || "")) continue;
+      pool.push({
+        title: item.title,
+        url: item.url,
+        date: item.date,
+        excerpt: item.excerpt || "",
+        image: item.image || "",
+        source: feed.name,
+      });
+    }
+  }
+  pool.sort(compareItems);
+  return pool.slice(0, 40);
+}
+
+function legacyShelf(feeds) {
+  const pool = [];
+  for (const feed of feeds || []) {
+    if (!isLowPriority(feed)) continue;
+    for (const item of (feed.items || []).slice(0, 2)) {
+      pool.push({
+        title: item.title,
+        url: item.url,
+        date: item.date,
+        excerpt: "",
+        source: feed.name,
+      });
+    }
+  }
+  pool.sort(compareItems);
+  return pool.slice(0, 18);
+}
+
 export function renderFeedsPage(catalog, aggregate) {
   const feeds = aggregate.feeds || [];
   const categories = categoriesOf(catalog, feeds);
@@ -679,16 +895,43 @@ export function renderFeedsPage(catalog, aggregate) {
   const refreshLine = aggregate.updating
     ? "Updating. Headlines are stored hourly and this page does not fetch sources when you open it."
     : "Updated hourly. Last refresh: " + refreshed + "." + staleNote;
-  const sections = categories
-    .map((category) =>
-      renderSection(
-        category,
-        sectionItems(feeds, category),
-        sectionItems(feeds, category, { low: true }),
-        !!aggregate.updating
-      )
+  const prepared = aggregate.page && Array.isArray(aggregate.page.groups);
+  const grouped = prepared
+    ? aggregate.page.groups.map((group) => ({ group, items: group.items || [] }))
+    : [];
+  const tabs = grouped
+    .filter((entry) => entry.items.length)
+    .map(
+      (entry) =>
+        "<a href=\"#" +
+        esc(entry.group.id) +
+        "\">" +
+        esc(entry.group.name) +
+        "</a>"
     )
     .join("");
+  let sections;
+  let shelf;
+  if (aggregate.updating) {
+    sections = "<p class=\"feed-empty\">Updating.</p>";
+    shelf = [];
+  } else if (prepared) {
+    sections = grouped.map((entry) => renderTopicSection(entry.group, entry.items, false)).join("");
+    shelf = aggregate.page.shelf || [];
+  } else {
+    const items = legacyItems(feeds);
+    sections = items.length
+      ? "<section class=\"topic-sec\"><div class=\"topic-head\"><h2>Latest</h2></div><div class=\"topic-grid legacy\">" +
+        items.map((item, index) => renderCard(item, index === 0 ? "lead" : "tile")).join("") +
+        "</div></section>"
+      : "<p class=\"feed-empty\">No items from these sources on the last check.</p>";
+    shelf = legacyShelf(feeds);
+  }
+  const shelfHtml = shelf.length
+    ? "<details class=\"feed-shelf\"><summary>Release notes &amp; industry</summary><div class=\"feed-shelf-list\">" +
+      shelf.map((item) => renderCard(item, "brief")).join("") +
+      "</div></details>"
+    : "";
   const sources = categories
     .map((category) => {
       const rows = feeds.filter((feed) => feed.category === category);
@@ -747,16 +990,18 @@ export function renderFeedsPage(catalog, aggregate) {
     "      <a href=\"/about\">ABOUT</a>\n" +
     "    </div>\n" +
     "  </nav>\n" +
-    "  <main id=\"main\" class=\"page\">\n" +
+    "  <main id=\"main\" class=\"page feeds-page\">\n" +
     "    <div class=\"sheet\">\n" +
     "      <div class=\"page-inner wide\">\n" +
     "        <p class=\"kicker\">Outside sources</p>\n" +
     "        <h1>Feeds</h1>\n" +
-    "        <p class=\"lede\">Headlines from the local-stack sources we follow. Every link goes to the original article. We show a short excerpt, at most 300 characters, not the full text. Release notes and industry posts are folded at the bottom of each section.</p>\n" +
+    "        <p class=\"lede\">Headlines from the local-stack sources we follow, grouped by topic. Every link goes to the original. Excerpts are at most 300 characters.</p>\n" +
     "        <p class=\"feed-refresh\">" +
     esc(refreshLine) +
     " <a href=\"/feeds.opml\">OPML</a></p>\n" +
+    (tabs ? "<nav class=\"topic-tabs\" aria-label=\"Topics\">" + tabs + "</nav>\n" : "") +
     sections +
+    shelfHtml +
     "        <section class=\"sources-block\" aria-labelledby=\"sources-h\">\n" +
     "          <h2 class=\"kicker\" id=\"sources-h\">Sources</h2>\n" +
     "          <p class=\"feed-note\">The same list a feed reader can import. Each line is the site, the feed, and the last successful check or the error.</p>\n" +
@@ -781,60 +1026,91 @@ export function renderFeedsPage(catalog, aggregate) {
     "  </footer>\n" +
     signupDialog() +
     "  <script src=\"/subscribe.js\"></script>\n" +
+    "  <script>(function(){var now=Date.now();document.querySelectorAll(\"time[datetime]\").forEach(function(el){var t=Date.parse(el.getAttribute(\"datetime\"));if(!t)return;var d=now-t;if(d<0||d>=864e5)return;if(d<36e5){el.textContent=Math.max(1,Math.round(d/6e4))+\" min ago\";return;}var h=Math.max(1,Math.round(d/36e5));el.textContent=h+(h===1?\" hour ago\":\" hours ago\");});})();</script>\n" +
     "</body>\n" +
     "</html>\n"
   );
 }
 
-function renderSection(category, items, shelfItems, updating) {
-  const id = slug(category);
-  const shelf = shelfItems || [];
-  let body = "";
-  if (!items.length && !shelf.length) {
-    body = updating
-      ? "<p class=\"feed-empty\">Updating.</p>"
-      : "<p class=\"feed-empty\">No items from these sources on the last check.</p>";
-  } else if (items.length) {
-    body = "<ul class=\"feed-list\">" + items.map(renderItem).join("") + "</ul>";
+function renderTopicSection(group, items, updating) {
+  if (!items.length && !updating) return "";
+  let body;
+  if (!items.length) {
+    body = "<p class=\"feed-empty\">Updating.</p>";
+  } else {
+    const lead = renderCard(items[0], "lead");
+    const rest = items.slice(1).map((item) => renderCard(item, "tile")).join("");
+    body = "<div class=\"topic-grid\">" + lead + rest + "</div>";
   }
-  const folded = shelf.length
-    ? "<details class=\"feed-shelf\"><summary>Release notes &amp; industry</summary><ul class=\"feed-list\">" +
-      shelf.map(renderItem).join("") +
-      "</ul></details>"
-    : "";
   return (
-    "<section aria-labelledby=\"" +
-    esc(id) +
-    "\">" +
-    "<h2 class=\"kicker\" id=\"" +
-    esc(id) +
-    "\">" +
-    esc(category) +
-    "</h2>" +
+    "<section class=\"topic-sec\" id=\"" +
+    esc(group.id) +
+    "\" aria-labelledby=\"" +
+    esc(group.id) +
+    "-h\">" +
+    "<div class=\"topic-head\"><h2 id=\"" +
+    esc(group.id) +
+    "-h\">" +
+    esc(group.name) +
+    "</h2><span class=\"topic-count\">" +
+    (items.length ? items.length + (items.length === 1 ? " story" : " stories") : "") +
+    "</span></div>" +
     body +
-    folded +
     "</section>"
   );
 }
 
-function renderItem(item) {
+function renderCard(item, variant) {
+  const image = safeImageUrl(item.image || "");
   const when = item.date ? formatAst(item.date, false) : "Seen";
-  const excerpt = item.excerpt
-    ? "<p class=\"feed-excerpt\">" + esc(item.excerpt) + "</p>"
+  const stamp = item.date && !Number.isNaN(Date.parse(item.date)) ? item.date : "";
+  const excerpt = item.excerpt && variant !== "brief"
+    ? "<p class=\"card-excerpt\">" + esc(item.excerpt) + "</p>"
     : "";
+  const mark = monogram(item.source || "");
+  const picture = variant === "brief"
+    ? ""
+    : "<a class=\"picture\" href=\"" +
+      esc(item.url) +
+      "\" rel=\"noopener noreferrer\" tabindex=\"-1\" aria-hidden=\"true\"><span class=\"ph\">" +
+      esc(mark) +
+      "</span>" +
+      (image
+        ? "<img src=\"" +
+          esc(image) +
+          "\" alt=\"\" width=\"640\" height=\"427\" loading=\"lazy\" decoding=\"async\" referrerpolicy=\"no-referrer\" onerror=\"this.remove()\">"
+        : "") +
+      "</a>";
   return (
-    "<li><a class=\"feed-title\" href=\"" +
+    "<article class=\"story-card " +
+    variant +
+    (image ? "" : " noimg") +
+    "\">" +
+    picture +
+    "<div class=\"card-body\"><p class=\"card-meta\"><span class=\"card-src\">" +
+    esc(item.source || "") +
+    "</span><time class=\"card-when\"" +
+    (stamp ? " datetime=\"" + esc(stamp) + "\"" : "") +
+    ">" +
+    esc(when) +
+    "</time></p><h3><a href=\"" +
     esc(item.url) +
     "\" rel=\"noopener noreferrer\">" +
     esc(item.title) +
-    "</a><p class=\"feed-meta\">" +
-    esc(item.source || "") +
-    " · " +
-    esc(when) +
-    "</p>" +
+    "</a></h3>" +
     excerpt +
-    "</li>"
+    "</div></article>"
   );
+}
+
+function monogram(name) {
+  const words = String(name || "")
+    .replace(/^YouTube:\s*/i, "")
+    .replace(/^r\//i, "")
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean);
+  const letters = (words[0] ? words[0][0] : "H") + (words[1] ? words[1][0] : words[0] && words[0][1] ? words[0][1] : "");
+  return letters.toUpperCase();
 }
 
 function renderSource(feed) {
@@ -877,7 +1153,8 @@ function sourceStatus(feed) {
   if (feed.ok) return "Last ok " + formatAst(feed.fetchedAt, true) + " · no items";
   const err = feed.error || "error";
   if (feed.retained && feed.lastOkAt) {
-    return err + " · showing items from " + formatAst(feed.lastOkAt, true);
+    const kept = "showing items from " + formatAst(feed.lastOkAt, true);
+    return feed.stale ? err + " · stale · " + kept : err + " · " + kept;
   }
   return err;
 }
