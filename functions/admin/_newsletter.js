@@ -49,7 +49,8 @@ function nextSend(state, now) {
   if (!state.enabled) return "Disabled";
   const next = new Date(now);
   const difference = state.sendHourLocal - state.hour;
-  next.setUTCHours(next.getUTCHours() + difference + (state.sentToday || difference <= 0 ? 24 : 0), 0, 0, 0);
+  const hoursLeft = state.sentToday || state.hour === 23 ? difference + 24 : Math.max(1, difference);
+  next.setUTCHours(next.getUTCHours() + hoursLeft, 0, 0, 0);
   return formatAst(next);
 }
 
@@ -57,7 +58,7 @@ export async function newsletterSection(env, notice, now = new Date()) {
   const [state, aggregate] = await Promise.all([
     newsletterState(env.SUBSCRIBERS, now), readFeedsKv(env),
   ]);
-  const { last, enabled, sendHourLocal } = state;
+  const { last, lastOk, enabled, sendHourLocal } = state;
   const feeds = aggregate?.feeds || [];
   const failed = feeds.filter(feed => !feed.ok);
   const hours = Array.from({ length: 24 }, (_, hour) =>
@@ -69,6 +70,7 @@ export async function newsletterSection(env, notice, now = new Date()) {
     ${message ? `<p role="status"><strong>${esc(message)}</strong></p>` : ""}
     <p>Only Adam receives drafts. All times are in Puerto Rico.</p>
     <p>Next scheduled send — ${esc(nextSend(state, now))}<br>
+    Last sent — ${lastOk ? esc(formatAst(lastOk.time)) : "None recorded"}<br>
     Last attempt — ${last ? `${esc(formatAst(last.time))} · ${esc(last.mode)} · ${last.ok ? "Sent" : "Failed"} ${esc(last.status || last.reason)}` : "None recorded"}</p>
     <form class="admin-form" method="post" action="/admin/newsletter/settings">
       <label><input type="checkbox" name="enabled"${enabled ? " checked" : ""}> Send daily</label>
@@ -76,6 +78,7 @@ export async function newsletterSection(env, notice, now = new Date()) {
       <button type="submit">Save schedule</button>
     </form>
     <p><a href="/admin/newsletter/preview">Preview today's draft</a></p>
+    <p>Sending now counts as today's draft. The scheduled send is skipped for the rest of today. You can still send another copy manually.</p>
     <form class="admin-form" method="post" action="/admin/newsletter/send">
       <button type="submit">Send draft to me now</button>
     </form>

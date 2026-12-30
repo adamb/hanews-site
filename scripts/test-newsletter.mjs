@@ -117,17 +117,22 @@ test("provider failure is recorded without marking sent or leaking details, then
   assert.equal(last.ok, false);
   assert.equal(last.mode, "scheduled");
   assert.ok(!JSON.stringify([...data]).includes(env.NEWSLETTER_DRAFT_TO));
-  assert.ok((await sendDraft(env, "scheduled", now)).sent);
+  assert.ok(!data.has("newsletter:history"));
+  assert.ok((await sendDraft(env, "scheduled", new Date("2026-12-30T12:01Z"))).sent);
+  assert.equal((await sendDraft(env, "scheduled", new Date("2026-12-30T13:01Z"))).reason, "already-sent");
 });
 
 test("API requires a configured key, preview never sends, manual ignores request recipient and schedule", async t => {
   const { env, calls, data } = fixture(t);
   const headers = { "x-newsletter-key": env.NEWSLETTER_KEY };
+  env.NEWSLETTER_KEY = " " + env.NEWSLETTER_KEY + " ";
   const call = (headers, mode) => api({ env, request: new Request(origin + "/api/newsletter-draft?preview=1",
     { headers, ...(mode && { method: "POST", body: JSON.stringify({ mode, to: randomUUID() }) }) }) });
   assert.equal((await call({}, "manual")).status, 403);
   assert.equal((await call({ "x-newsletter-key": randomUUID() }, "manual")).status, 403);
-  const preview = await call({ Authorization: "Bearer " + env.NEWSLETTER_KEY });
+  const preview = await call({ Authorization: "Bearer " + env.NEWSLETTER_KEY.trim() });
+  assert.equal(preview.headers.get("X-Robots-Tag"), "noindex, nofollow");
+  assert.equal(preview.headers.get("X-Content-Type-Options"), "nosniff");
   assert.match(await preview.text(), /Top stories/);
   assert.equal((await call(headers, "other")).status, 400);
   data.set("newsletter:settings", JSON.stringify({ enabled: false, sendHourLocal: 1 }));
@@ -140,6 +145,11 @@ test("API requires a configured key, preview never sends, manual ignores request
   assert.ok(!JSON.stringify([...data]).includes(env.NEWSLETTER_DRAFT_TO));
   delete env.NEWSLETTER_DRAFT_TO;
   assert.equal((await call(headers, "manual")).status, 502);
+  delete env.SUBSCRIBERS;
+  const unavailable = await call(headers, "manual");
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.headers.get("Cache-Control"), "no-store");
+  assert.equal((await unavailable.json()).reason, "kv-unavailable");
   delete env.NEWSLETTER_KEY;
   assert.equal((await call(headers, "manual")).status, 403);
   assert.equal(calls.length, 1);
@@ -170,7 +180,12 @@ test("admin cookie, Origin, settings validation, dashboard, preview and send", a
     assert.equal(result.status, 303);
     assert.deepEqual(JSON.parse(data.get("newsletter:settings")), { enabled, sendHourLocal: 23 });
   }
+  data.set("newsletter:settings", "{");
+  data.set("newsletter:last", "{");
   const html = await (await route("?newsletter=saved")).text();
+  assert.match(html, /value="7" selected/);
+  assert.match(html, /Last sent/);
+  assert.match(html, /Sending now counts/);
   assert.match(html, /Schedule saved/);
   assert.match(html, /1 OK · 1 failed/);
   assert.match(html, /&lt;low&gt; — &lt;error&gt;/);
@@ -190,12 +205,90 @@ test("bundled cron checks drafts even if refresh fails and skips when unconfigur
   t.mock.method(globalThis, "fetch", async (url, options) => {
     if (url !== "https://hanews.org/api/newsletter-draft") throw new Error("offline");
     calls.push(options);
-    return Response.json({ sent: false });
+    return calls.length === 1 ? Response.json({ sent: false, reason: "disabled" })
+      : new Response("<html>unavailable</html>", { status: 503 });
   });
-  const env = { NEWSLETTER_KEY: randomUUID() };
+  const logs = [];
+  t.mock.method(console, "log", message => logs.push(message));
+  const env = { NEWSLETTER_KEY: " " + randomUUID() + " " };
+  await assert.rejects(worker.scheduled({}, env), /KV is not bound/);
   await assert.rejects(worker.scheduled({}, env), /KV is not bound/);
   await assert.rejects(worker.scheduled({}, {}), /KV is not bound/);
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].headers["x-newsletter-key"], env.NEWSLETTER_KEY);
+  assert.equal(calls.length, 2);
+  assert.match(logs.join(" "), /status=200 sent=false reason=disabled/);
+  assert.match(logs.join(" "), /status=503/);
+  assert.ok(!logs.join(" ").includes(env.NEWSLETTER_KEY.trim()));
+  assert.ok(calls[0].signal instanceof AbortSignal);
+  assert.equal(calls[0].headers["x-newsletter-key"], env.NEWSLETTER_KEY.trim());
   assert.deepEqual(JSON.parse(calls[0].body), { mode: "scheduled" });
+});
+
+test("manual delivery counts today, survives a later failed attempt and trims secrets", async t => {
+  const { env, data, calls } = fixture(t);
+  const recipient = env.NEWSLETTER_DRAFT_TO;
+  const apiKey = env.IMPROVMX_API_KEY;
+  env.NEWSLETTER_DRAFT_TO = " " + recipient + " ";
+  env.IMPROVMX_API_KEY = " " + apiKey + " ";
+  let canceled = false;
+  fetch.mock.mockImplementationOnce(async () => new Response(new ReadableStream({
+    cancel() { canceled = true; },
+  })));
+  assert.ok((await sendDraft(env, "manual", now)).sent);
+  assert.ok(canceled);
+  assert.ok((await sendDraft(env, "manual", now)).sent);
+  const success = data.get("newsletter:lastOk");
+  assert.equal(JSON.parse(success).status, 202);
+  assert.equal(calls[0].body.to, recipient);
+  assert.equal(calls[0].options.headers.Authorization, "Basic " + btoa("api:" + apiKey));
+  assert.ok(calls[0].options.signal instanceof AbortSignal);
+  assert.ok(!("urls" in calls[0].body));
+  fetch.mock.mockImplementationOnce(async () => { throw new Error("timeout"); });
+  assert.equal((await sendDraft(env, "manual", now)).sent, false);
+  assert.equal(data.get("newsletter:lastOk"), success);
+  assert.equal(JSON.parse(data.get("newsletter:last")).ok, false);
+  data.delete(marker);
+  assert.equal((await sendDraft(env, "scheduled", now)).reason, "already-sent");
+});
+
+test("successful URL history favors unseen stories for three local days, then expires", async t => {
+  const { env, data, calls } = fixture(t);
+  const feed = { page: { groups: [{ id: "energy", items: Array.from({ length: 8 }, (_, i) => item("pick" + i)) }] } };
+  data.set("feeds:aggregate", JSON.stringify(feed));
+  const send = async offset => {
+    const date = new Date(now.getTime() + offset * 86400000);
+    assert.ok((await sendDraft(env, "scheduled", date)).sent);
+    return calls.at(-1).body.text;
+  };
+  assert.match(await send(0), /Top stories\n\npick0/);
+  const next = await send(3);
+  assert.match(next, /Top stories\n\npick6/);
+  assert.match(next, /Energy & Power\n\npick/);
+  assert.match(await send(7), /Top stories\n\npick0/);
+  assert.equal(Object.keys(JSON.parse(data.get("newsletter:history"))).length, 1);
+});
+
+test("lead diversity, future timestamps, rotating guides and email markup", () => {
+  const draft = buildDraft(aggregate, now);
+  const leads = draft.text.split("\nHome Assistant\n")[0];
+  assert.equal(leads.match(/^home-assistant\d$/gm).length, 2);
+  assert.equal(leads.match(/^matter-thread\d$/gm).length, 2);
+  assert.match(draft.html, /\[if mso\].*width="640"/);
+  assert.doesNotMatch(draft.html, /font:/);
+  const tomorrow = buildDraft(aggregate, new Date(now.getTime() + 86400000));
+  assert.notEqual(draft.text.split("From our guides")[1], tomorrow.text.split("From our guides")[1]);
+  const items = [
+    item("future", { date: "2027-01-01" }),
+    item("old", { date: "2026-12-20" }),
+    item("new", { date: "2026-12-21", image: "", excerpt: "😀 ".repeat(140) }),
+  ];
+  const old = buildDraft({ page: { groups: [{ id: "diy", items }] } }, now);
+  assert.match(old.text, /Top stories\n\nnew/);
+  assert.doesNotMatch(old.text, /future/);
+  assert.match(old.text, /😀…/);
+  assert.doesNotMatch(old.text, /[\ud800-\udfff]/u);
+  for (const image of ["avatars.githubusercontent.com/u/1", "opengraph.githubassets.com/a",
+    "forum.test/user_avatar/a", "forum.test/images/emoji/a", "example.test/a.avif", "example.test/a.webp?v=1"]) {
+    const story = item("art", { image: "https://" + image });
+    assert.doesNotMatch(buildDraft({ page: { groups: [{ id: "energy", items: [story] }] } }, now).html, /<img/);
+  }
 });
