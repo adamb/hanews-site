@@ -271,9 +271,10 @@ test("page renders six sections, nav, footer, and escaped titles", () => {
     stale: false,
     feeds,
   });
-  for (const category of categoriesOf(catalog, [])) {
-    assert.ok(html.includes(">" + category.replace(/&/g, "&amp;") + "<"), category);
+  for (const name of ["Home Assistant", "Matter &amp; Thread", "Networking &amp; Wi-Fi", "DIY &amp; Sensors", "Buying advice"]) {
+    assert.ok(html.includes(">" + name + "<"), name);
   }
+  assert.match(html, /class="story-card lead/);
   assert.match(html, /Updated hourly\. Last refresh: Nov 16, 2026, 2:40 AM AST/);
   assert.match(html, /aria-current="page">FEEDS</);
   assert.match(html, /class="foot"/);
@@ -666,6 +667,58 @@ test("a visitor read uses KV and does not fetch", async () => {
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("topic rules classify an item and send every Reddit post to the community", async () => {
+  const { classifyItem } = await import("../functions/feed-topics.js");
+  assert.equal(
+    classifyItem({ title: "Best Matter lock for a rental", excerpt: "A buying guide." }, { category: "Smart home news" }),
+    "buying"
+  );
+  assert.equal(
+    classifyItem({ title: "Frigate doorbell on the porch", excerpt: "" }, { category: "Smart home news" }),
+    "cameras"
+  );
+  assert.equal(
+    classifyItem({ title: "Weekend project", excerpt: "" }, { category: "ESPHome & DIY" }),
+    "diy"
+  );
+  assert.equal(
+    classifyItem(
+      { title: "Need help with a dashboard", excerpt: "", url: "https://www.reddit.com/r/homeassistant/comments/abc/" },
+      { intake: "arctic-shift", category: "Home Assistant" }
+    ),
+    "community"
+  );
+});
+
+test("feed items pick up a thumbnail, an enclosure, or a YouTube image", () => {
+  const xml = `<?xml version="1.0"?>
+  <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+    <channel>
+      <item>
+        <title>Thumb story</title>
+        <link>https://example.com/thumb</link>
+        <media:thumbnail url="https://cdn.example.com/a.jpg"/>
+      </item>
+      <item>
+        <title>Enclosure story</title>
+        <link>https://example.com/enc</link>
+        <enclosure url="https://cdn.example.com/b.png" type="image/png"/>
+      </item>
+      <item>
+        <title>Video story</title>
+        <link>https://www.youtube.com/watch?v=abcdefghijk</link>
+      </item>
+    </channel>
+  </rss>`;
+  const parsed = parseFeed(xml, "https://example.com/rss");
+  assert.equal(parsed.items.find((item) => item.title === "Thumb story").image, "https://cdn.example.com/a.jpg");
+  assert.equal(parsed.items.find((item) => item.title === "Enclosure story").image, "https://cdn.example.com/b.png");
+  assert.equal(
+    parsed.items.find((item) => item.title === "Video story").image,
+    "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg"
+  );
 });
 
 test("parseArctic applies min_score only after the age window", () => {

@@ -3,12 +3,14 @@
 // serves the public page. POST /refresh is the manual trigger.
 
 import catalog from "../../../data/feeds.json";
+import { classifyItem } from "../../../functions/feed-topics.js";
 import {
   activeFeeds,
   aggregateFreshForMs,
   mergeResults,
   refreshFeeds,
 } from "../../../functions/_feeds.js";
+import { attachImages } from "./images.js";
 
 const FEEDS_KEY = "feeds:aggregate";
 
@@ -16,6 +18,16 @@ export async function runRefresh(env) {
   const started = Date.now();
   const fresh = await refreshFeeds(activeFeeds(catalog), { timeoutMs: 8000 });
   const merged = mergeResults(null, fresh);
+  for (const feed of merged) {
+    for (const item of feed.items || []) {
+      item.topic = classifyItem(item, feed);
+    }
+  }
+  try {
+    await attachImages(env, merged);
+  } catch (err) {
+    console.log("feeds image lookup failed");
+  }
   const aggregate = {
     refreshedAt: new Date().toISOString(),
     stale: false,

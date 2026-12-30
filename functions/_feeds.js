@@ -5,6 +5,8 @@
 // The same KV namespace holds subscribers under other keys. Do not write
 // subscriber records from this file.
 
+import { TOPIC_GROUPS, classifyItem } from "./feed-topics.js";
+
 export const USER_AGENT = "HANewsBot/1.0 (+https://hanews.org/feeds)";
 export const HOUR_CACHE =
   "public, max-age=3600, s-maxage=3600, stale-while-revalidate=21600";
@@ -511,12 +513,65 @@ function parseItem(block, base) {
   if (!plainTitle) return null;
   const url = pickLink(block, base);
   if (!url) return null;
-  return {
+  const item = {
     title: plainTitle.length > 240 ? clip(plainTitle, 240) : plainTitle,
     url,
     date: parseDate(block),
     excerpt: excerptFrom(block),
   };
+  const image = imageFrom(block, url);
+  if (image) item.image = image;
+  return item;
+}
+
+function imageFrom(block, itemUrl) {
+  const candidates = [];
+  for (const name of ["thumbnail", "content"]) {
+    for (const el of walkElements(block, name, 6)) {
+      const href = attr(el.attrs, "url") || attr(el.attrs, "href");
+      const type = (attr(el.attrs, "type") || attr(el.attrs, "medium") || "").toLowerCase();
+      if (href && (!type || type.includes("image") || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(href))) {
+        candidates.push(href);
+      }
+    }
+  }
+  for (const el of walkElements(block, "enclosure", 4)) {
+    const href = attr(el.attrs, "url");
+    const type = (attr(el.attrs, "type") || "").toLowerCase();
+    if (href && (!type || type.startsWith("image/"))) candidates.push(href);
+  }
+  const html = String(block || "");
+  const img = html.match(/<img\b[^>]*\bsrc\s*=\s*("([^"]+)"|'([^']+)')/i);
+  if (img) candidates.push(img[2] || img[3] || "");
+  for (const raw of candidates) {
+    const url = safeImageUrl(raw, itemUrl);
+    if (url) return url;
+  }
+  return youtubeThumb(itemUrl);
+}
+
+function youtubeThumb(url) {
+  try {
+    const parsed = new URL(url);
+    let id = "";
+    if (parsed.hostname === "youtu.be") id = parsed.pathname.slice(1);
+    else if (parsed.hostname === "youtube.com" || parsed.hostname.endsWith(".youtube.com")) {
+      id = parsed.searchParams.get("v") || "";
+      const embed = parsed.pathname.match(/\/(?:embed|shorts)\/([\w-]{11})/);
+      if (!id && embed) id = embed[1];
+    }
+    if (/^[\w-]{11}$/.test(id)) return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+  } catch (err) {
+    return "";
+  }
+  return "";
+}
+
+export function safeImageUrl(value, base) {
+  const url = safeUrl(value, base);
+  if (!url || !/^https:\/\//i.test(url)) return "";
+  if (/\.(svg|mp4|webm|m3u8)(\?|$)/i.test(url)) return "";
+  return url;
 }
 
 function pickLink(block, base) {
@@ -669,6 +724,60 @@ function isVersionTitle(norm) {
   return parts.length >= 3;
 }
 
+export function topicItems(feeds, topicId) {
+  const pool = [];
+  for (const feed of feeds || []) {
+    if (isLowPriority(feed)) continue;
+    const items = prepareFeedItems(feed);
+    for (const item of items) {
+      const topic = item.topic || classifyItem(item, feed);
+      if (topic !== topicId) continue;
+      pool.push({
+        ...item,
+        topic,
+        source: feed.name,
+        feed_url: feed.feed_url,
+        category: feed.category,
+        intake: feed.intake || "",
+      });
+    }
+  }
+  pool.sort(compareItems);
+  const unique = dedupeItems(pool);
+  const picked = [];
+  const used = new Map();
+  for (const item of unique) {
+    const n = used.get(item.source) || 0;
+    if (n >= 3) continue;
+    used.set(item.source, n + 1);
+    picked.push(item);
+    if (picked.length >= 16) return picked;
+  }
+  for (const item of unique) {
+    if (picked.includes(item)) continue;
+    picked.push(item);
+    if (picked.length >= 16) break;
+  }
+  return picked;
+}
+
+export function shelfItems(feeds) {
+  const pool = [];
+  for (const feed of feeds || []) {
+    if (!isLowPriority(feed)) continue;
+    for (const item of prepareFeedItems(feed).slice(0, 4)) {
+      pool.push({
+        ...item,
+        source: feed.name,
+        feed_url: feed.feed_url,
+        category: feed.category,
+      });
+    }
+  }
+  pool.sort(compareItems);
+  return dedupeItems(pool).slice(0, 18);
+}
+
 export function renderFeedsPage(catalog, aggregate) {
   const feeds = aggregate.feeds || [];
   const categories = categoriesOf(catalog, feeds);
@@ -679,16 +788,30 @@ export function renderFeedsPage(catalog, aggregate) {
   const refreshLine = aggregate.updating
     ? "Updating. Headlines are stored hourly and this page does not fetch sources when you open it."
     : "Updated hourly. Last refresh: " + refreshed + "." + staleNote;
-  const sections = categories
-    .map((category) =>
-      renderSection(
-        category,
-        sectionItems(feeds, category),
-        sectionItems(feeds, category, { low: true }),
-        !!aggregate.updating
-      )
+  const grouped = TOPIC_GROUPS.map((group) => ({
+    group,
+    items: aggregate.updating ? [] : topicItems(feeds, group.id),
+  }));
+  const tabs = grouped
+    .filter((entry) => entry.items.length)
+    .map(
+      (entry) =>
+        "<a href=\"#" +
+        esc(entry.group.id) +
+        "\">" +
+        esc(entry.group.name) +
+        "</a>"
     )
     .join("");
+  const sections = aggregate.updating
+    ? "<p class=\"feed-empty\">Updating.</p>"
+    : grouped.map((entry) => renderTopicSection(entry.group, entry.items, false)).join("");
+  const shelf = aggregate.updating ? [] : shelfItems(feeds);
+  const shelfHtml = shelf.length
+    ? "<details class=\"feed-shelf\"><summary>Release notes &amp; industry</summary><div class=\"feed-shelf-list\">" +
+      shelf.map((item) => renderCard(item, "brief")).join("") +
+      "</div></details>"
+    : "";
   const sources = categories
     .map((category) => {
       const rows = feeds.filter((feed) => feed.category === category);
@@ -747,16 +870,18 @@ export function renderFeedsPage(catalog, aggregate) {
     "      <a href=\"/about\">ABOUT</a>\n" +
     "    </div>\n" +
     "  </nav>\n" +
-    "  <main id=\"main\" class=\"page\">\n" +
+    "  <main id=\"main\" class=\"page feeds-page\">\n" +
     "    <div class=\"sheet\">\n" +
     "      <div class=\"page-inner wide\">\n" +
     "        <p class=\"kicker\">Outside sources</p>\n" +
     "        <h1>Feeds</h1>\n" +
-    "        <p class=\"lede\">Headlines from the local-stack sources we follow. Every link goes to the original article. We show a short excerpt, at most 300 characters, not the full text. Release notes and industry posts are folded at the bottom of each section.</p>\n" +
+    "        <p class=\"lede\">Headlines from the local-stack sources we follow, grouped by topic. Every link goes to the original. Excerpts are at most 300 characters.</p>\n" +
     "        <p class=\"feed-refresh\">" +
     esc(refreshLine) +
     " <a href=\"/feeds.opml\">OPML</a></p>\n" +
+    (tabs ? "<nav class=\"topic-tabs\" aria-label=\"Topics\">" + tabs + "</nav>\n" : "") +
     sections +
+    shelfHtml +
     "        <section class=\"sources-block\" aria-labelledby=\"sources-h\">\n" +
     "          <h2 class=\"kicker\" id=\"sources-h\">Sources</h2>\n" +
     "          <p class=\"feed-note\">The same list a feed reader can import. Each line is the site, the feed, and the last successful check or the error.</p>\n" +
@@ -786,55 +911,98 @@ export function renderFeedsPage(catalog, aggregate) {
   );
 }
 
-function renderSection(category, items, shelfItems, updating) {
-  const id = slug(category);
-  const shelf = shelfItems || [];
-  let body = "";
-  if (!items.length && !shelf.length) {
-    body = updating
-      ? "<p class=\"feed-empty\">Updating.</p>"
-      : "<p class=\"feed-empty\">No items from these sources on the last check.</p>";
-  } else if (items.length) {
-    body = "<ul class=\"feed-list\">" + items.map(renderItem).join("") + "</ul>";
+function renderTopicSection(group, items, updating) {
+  if (!items.length && !updating) return "";
+  let body;
+  if (!items.length) {
+    body = "<p class=\"feed-empty\">Updating.</p>";
+  } else {
+    const lead = renderCard(items[0], "lead");
+    const rest = items.slice(1).map((item) => renderCard(item, "tile")).join("");
+    body = "<div class=\"topic-grid\"><div class=\"topic-lead\">" + lead + "</div><div class=\"topic-tiles\">" + rest + "</div></div>";
   }
-  const folded = shelf.length
-    ? "<details class=\"feed-shelf\"><summary>Release notes &amp; industry</summary><ul class=\"feed-list\">" +
-      shelf.map(renderItem).join("") +
-      "</ul></details>"
-    : "";
   return (
-    "<section aria-labelledby=\"" +
-    esc(id) +
-    "\">" +
-    "<h2 class=\"kicker\" id=\"" +
-    esc(id) +
-    "\">" +
-    esc(category) +
-    "</h2>" +
+    "<section class=\"topic-sec\" id=\"" +
+    esc(group.id) +
+    "\" aria-labelledby=\"" +
+    esc(group.id) +
+    "-h\">" +
+    "<div class=\"topic-head\"><h2 id=\"" +
+    esc(group.id) +
+    "-h\">" +
+    esc(group.name) +
+    "</h2><span class=\"topic-count\">" +
+    (items.length ? items.length + (items.length === 1 ? " story" : " stories") : "") +
+    "</span></div>" +
     body +
-    folded +
     "</section>"
   );
 }
 
-function renderItem(item) {
-  const when = item.date ? formatAst(item.date, false) : "Seen";
-  const excerpt = item.excerpt
-    ? "<p class=\"feed-excerpt\">" + esc(item.excerpt) + "</p>"
+function renderCard(item, variant) {
+  const image = safeImageUrl(item.image || "");
+  const when = formatWhen(item.date);
+  const excerpt = item.excerpt && variant !== "brief"
+    ? "<p class=\"card-excerpt\">" + esc(item.excerpt) + "</p>"
     : "";
+  const mark = monogram(item.source || "");
+  const picture = variant === "brief"
+    ? ""
+    : "<a class=\"picture\" href=\"" +
+      esc(item.url) +
+      "\" rel=\"noopener noreferrer\" tabindex=\"-1\" aria-hidden=\"true\"><span class=\"ph\">" +
+      esc(mark) +
+      "</span>" +
+      (image
+        ? "<img src=\"" +
+          esc(image) +
+          "\" alt=\"\" width=\"640\" height=\"427\" loading=\"lazy\" decoding=\"async\" referrerpolicy=\"no-referrer\" onerror=\"this.hidden=true\">"
+        : "") +
+      "</a>";
   return (
-    "<li><a class=\"feed-title\" href=\"" +
+    "<article class=\"story-card " +
+    variant +
+    (image ? "" : " noimg") +
+    "\">" +
+    picture +
+    "<div class=\"card-body\"><p class=\"card-meta\"><span class=\"card-src\">" +
+    esc(item.source || "") +
+    "</span><span class=\"card-when\">" +
+    esc(when) +
+    "</span></p><h3><a href=\"" +
     esc(item.url) +
     "\" rel=\"noopener noreferrer\">" +
     esc(item.title) +
-    "</a><p class=\"feed-meta\">" +
-    esc(item.source || "") +
-    " · " +
-    esc(when) +
-    "</p>" +
+    "</a></h3>" +
     excerpt +
-    "</li>"
+    "</div></article>"
   );
+}
+
+function monogram(name) {
+  const words = String(name || "")
+    .replace(/^YouTube:\s*/i, "")
+    .replace(/^r\//i, "")
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean);
+  const letters = (words[0] ? words[0][0] : "H") + (words[1] ? words[1][0] : words[0] && words[0][1] ? words[0][1] : "");
+  return letters.toUpperCase();
+}
+
+function formatWhen(iso) {
+  if (!iso) return "Seen";
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return "Seen";
+  const delta = Date.now() - ms;
+  if (delta >= 0 && delta < 60 * 60 * 1000) {
+    const mins = Math.max(1, Math.round(delta / 60000));
+    return mins + " min ago";
+  }
+  if (delta >= 0 && delta < 24 * 60 * 60 * 1000) {
+    const hours = Math.max(1, Math.round(delta / 3600000));
+    return hours + (hours === 1 ? " hour ago" : " hours ago");
+  }
+  return formatAst(iso, false);
 }
 
 function renderSource(feed) {

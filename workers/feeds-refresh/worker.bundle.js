@@ -1880,6 +1880,127 @@ var feeds_default = {
   ]
 };
 
+// functions/feed-topics.js
+var SOURCE_DEFAULTS = {
+  "Home Assistant": "home-assistant",
+  "Matter & Thread": "matter-thread",
+  "OpenWrt & networking": "networking",
+  "ESPHome & DIY": "diy",
+  "LoRaWAN & mesh radio": "diy",
+  "Smart home news": "buying"
+};
+var TOPIC_RULES = [
+  {
+    id: "buying",
+    keywords: [
+      "buying guide",
+      "buyer's guide",
+      "best ",
+      " review",
+      "reviewed",
+      " deals",
+      " deal ",
+      " vs ",
+      " vs. ",
+      "compared",
+      "worth buying",
+      "should you buy"
+    ]
+  },
+  {
+    id: "cameras",
+    keywords: [
+      "frigate",
+      " nvr",
+      "camera",
+      "doorbell",
+      "video doorbell",
+      "smart lock",
+      " door lock",
+      "leak sensor",
+      "water leak",
+      " alarm",
+      "security camera"
+    ]
+  },
+  {
+    id: "energy",
+    keywords: [
+      "smart plug",
+      "energy monitor",
+      "energy monitoring",
+      "power meter",
+      " ups",
+      "backup power",
+      "solar",
+      "battery",
+      "batteries",
+      "home battery"
+    ]
+  },
+  {
+    id: "matter-thread",
+    keywords: ["matter", "thread", "border router", "thread border"]
+  },
+  {
+    id: "networking",
+    keywords: [
+      "openwrt",
+      "wi-fi",
+      "wifi",
+      "wi fi",
+      "mesh wi",
+      "vlan",
+      "iot network",
+      "failover",
+      "access point",
+      "travel router"
+    ]
+  },
+  {
+    id: "diy",
+    keywords: [
+      "esphome",
+      "esp32",
+      "esp8266",
+      "tasmota",
+      "lorawan",
+      "lora ",
+      "meshtastic",
+      "meshcore",
+      "sensor"
+    ]
+  },
+  {
+    id: "home-assistant",
+    keywords: [
+      "home assistant",
+      "home-assistant",
+      " hass",
+      "automation",
+      "dashboard",
+      "integration",
+      "nabu casa",
+      "blueprint"
+    ]
+  }
+];
+function isCommunityItem(item, feed) {
+  const intake = feed && (feed.intake || feed.type || feed.format) || item && item.intake || "";
+  if (intake === "arctic-shift") return true;
+  const url = String(item && item.url || feed && feed.feed_url || "");
+  return /reddit\.com\/r\//i.test(url) || /arctic-shift\.photon-reddit\.com/i.test(url);
+}
+function classifyItem(item, feed) {
+  if (isCommunityItem(item, feed)) return "community";
+  const text = (" " + String(item && item.title || "") + " " + String(item && item.excerpt || "") + " ").toLowerCase().replace(/\s+/g, " ");
+  for (const rule of TOPIC_RULES) {
+    if (rule.keywords.some((word) => text.includes(word))) return rule.id;
+  }
+  const category = feed && feed.category || item && item.category || "";
+  return SOURCE_DEFAULTS[category] || "buying";
+}
+
 // functions/_feeds.js
 var USER_AGENT = "HANewsBot/1.0 (+https://hanews.org/feeds)";
 var FRESH_MS = 60 * 60 * 1e3;
@@ -2251,12 +2372,62 @@ function parseItem(block, base) {
   if (!plainTitle) return null;
   const url = pickLink(block, base);
   if (!url) return null;
-  return {
+  const item = {
     title: plainTitle.length > 240 ? clip(plainTitle, 240) : plainTitle,
     url,
     date: parseDate(block),
     excerpt: excerptFrom(block)
   };
+  const image = imageFrom(block, url);
+  if (image) item.image = image;
+  return item;
+}
+function imageFrom(block, itemUrl) {
+  const candidates = [];
+  for (const name of ["thumbnail", "content"]) {
+    for (const el of walkElements(block, name, 6)) {
+      const href = attr(el.attrs, "url") || attr(el.attrs, "href");
+      const type = (attr(el.attrs, "type") || attr(el.attrs, "medium") || "").toLowerCase();
+      if (href && (!type || type.includes("image") || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(href))) {
+        candidates.push(href);
+      }
+    }
+  }
+  for (const el of walkElements(block, "enclosure", 4)) {
+    const href = attr(el.attrs, "url");
+    const type = (attr(el.attrs, "type") || "").toLowerCase();
+    if (href && (!type || type.startsWith("image/"))) candidates.push(href);
+  }
+  const html = String(block || "");
+  const img = html.match(/<img\b[^>]*\bsrc\s*=\s*("([^"]+)"|'([^']+)')/i);
+  if (img) candidates.push(img[2] || img[3] || "");
+  for (const raw of candidates) {
+    const url = safeImageUrl(raw, itemUrl);
+    if (url) return url;
+  }
+  return youtubeThumb(itemUrl);
+}
+function youtubeThumb(url) {
+  try {
+    const parsed = new URL(url);
+    let id = "";
+    if (parsed.hostname === "youtu.be") id = parsed.pathname.slice(1);
+    else if (parsed.hostname === "youtube.com" || parsed.hostname.endsWith(".youtube.com")) {
+      id = parsed.searchParams.get("v") || "";
+      const embed = parsed.pathname.match(/\/(?:embed|shorts)\/([\w-]{11})/);
+      if (!id && embed) id = embed[1];
+    }
+    if (/^[\w-]{11}$/.test(id)) return "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+  } catch (err) {
+    return "";
+  }
+  return "";
+}
+function safeImageUrl(value, base) {
+  const url = safeUrl(value, base);
+  if (!url || !/^https:\/\//i.test(url)) return "";
+  if (/\.(svg|mp4|webm|m3u8)(\?|$)/i.test(url)) return "";
+  return url;
 }
 function pickLink(block, base) {
   const links = walkElements(block, "link", 12);
@@ -2538,12 +2709,165 @@ async function mapLimit(items, limit, fn) {
   return out;
 }
 
+// workers/feeds-refresh/src/images.js
+var IMAGE_KEY = "feeds:images";
+var OG_LIMIT = 40;
+var OG_TIMEOUT_MS = 4e3;
+var OG_CONCURRENCY = 4;
+var MISS_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
+var CACHE_CAP = 1500;
+var PAGE_BYTES = 8e4;
+async function attachImages(env, feeds, fetchImpl = fetch) {
+  const cache = await readCache(env);
+  const now = Date.now();
+  const missing = [];
+  for (const feed of feeds || []) {
+    if (isRedditFeed(feed)) continue;
+    for (const item of feed.items || []) {
+      if (item.image && safeImageUrl(item.image)) continue;
+      const cached = cache[item.url];
+      if (cached && cached.image) {
+        item.image = cached.image;
+        continue;
+      }
+      if (cached && !cached.image && now - cached.at < MISS_TTL_MS) continue;
+      if (!/^https:\/\//i.test(item.url || "")) continue;
+      missing.push(item);
+    }
+  }
+  missing.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const batch = missing.slice(0, OG_LIMIT);
+  let cursor = 0;
+  async function worker() {
+    for (; ; ) {
+      const index = cursor;
+      cursor += 1;
+      if (index >= batch.length) return;
+      const item = batch[index];
+      const image = await fetchOgImage(item.url, fetchImpl);
+      cache[item.url] = { image: image || "", at: now };
+      if (image) item.image = image;
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(OG_CONCURRENCY, batch.length) }, () => worker()));
+  await writeCache(env, cache);
+  return { lookedUp: batch.length };
+}
+function isRedditFeed(feed) {
+  const intake = feed && (feed.intake || feed.type) || "";
+  if (intake === "arctic-shift") return true;
+  return /reddit\.com|arctic-shift\.photon-reddit\.com/i.test(String(feed && feed.feed_url || ""));
+}
+async function readCache(env) {
+  try {
+    if (!env || !env.SUBSCRIBERS || typeof env.SUBSCRIBERS.get !== "function") return {};
+    const raw = await env.SUBSCRIBERS.get(IMAGE_KEY, "json");
+    if (raw && typeof raw === "object") return raw;
+    if (typeof raw === "string" && raw) return JSON.parse(raw);
+  } catch (err) {
+    return {};
+  }
+  return {};
+}
+async function writeCache(env, cache) {
+  const entries = Object.entries(cache);
+  if (entries.length > CACHE_CAP) {
+    entries.sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+    cache = Object.fromEntries(entries.slice(0, CACHE_CAP));
+  }
+  await env.SUBSCRIBERS.put(IMAGE_KEY, JSON.stringify(cache));
+}
+async function fetchOgImage(pageUrl, fetchImpl) {
+  try {
+    const res = await fetchImpl(pageUrl, {
+      method: "GET",
+      redirect: "follow",
+      headers: {
+        "User-Agent": "HANewsBot/1.0 (+https://hanews.org/feeds)",
+        Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8"
+      },
+      signal: AbortSignal.timeout(OG_TIMEOUT_MS)
+    });
+    if (!res.ok) {
+      if (res.body && res.body.cancel) await res.body.cancel();
+      return "";
+    }
+    const type = (res.headers.get("content-type") || "").toLowerCase();
+    if (type && !type.includes("html") && !type.includes("xml")) {
+      if (res.body && res.body.cancel) await res.body.cancel();
+      return "";
+    }
+    const html = await readHead(res);
+    return pickMetaImage(html, pageUrl);
+  } catch (err) {
+    return "";
+  }
+}
+async function readHead(response) {
+  if (!response.body || !response.body.getReader) {
+    const text = await response.text();
+    return text.slice(0, PAGE_BYTES);
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let received = 0;
+  try {
+    while (received < PAGE_BYTES) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      chunks.push(value);
+      received += value.byteLength;
+    }
+  } finally {
+    try {
+      await reader.cancel();
+    } catch (err) {
+    }
+  }
+  const buf = new Uint8Array(received);
+  let offset = 0;
+  for (const chunk of chunks) {
+    const slice = chunk.byteLength > buf.length - offset ? chunk.subarray(0, buf.length - offset) : chunk;
+    buf.set(slice, offset);
+    offset += slice.byteLength;
+    if (offset >= buf.length) break;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(buf);
+}
+function pickMetaImage(html, pageUrl) {
+  const tags = String(html || "").match(/<meta\b[^>]*>/gi) || [];
+  for (const tag of tags) {
+    const key = (/(?:property|name)\s*=\s*("([^"]*)"|'([^']*)')/i.exec(tag)?.[2] || /(?:property|name)\s*=\s*("([^"]*)"|'([^']*)')/i.exec(tag)?.[3] || "").toLowerCase();
+    if (key !== "og:image" && key !== "og:image:url" && key !== "twitter:image" && key !== "twitter:image:src") {
+      continue;
+    }
+    const content = /content\s*=\s*"([^"]*)"/i.exec(tag)?.[1] || /content\s*=\s*'([^']*)'/i.exec(tag)?.[1] || "";
+    const url = safeImageUrl(decode(content), pageUrl);
+    if (url) return url;
+  }
+  return "";
+}
+function decode(value) {
+  return String(value || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').trim();
+}
+
 // workers/feeds-refresh/src/index.js
 var FEEDS_KEY = "feeds:aggregate";
 async function runRefresh(env) {
   const started = Date.now();
   const fresh = await refreshFeeds(activeFeeds(feeds_default), { timeoutMs: 8e3 });
   const merged = mergeResults(null, fresh);
+  for (const feed of merged) {
+    for (const item of feed.items || []) {
+      item.topic = classifyItem(item, feed);
+    }
+  }
+  try {
+    await attachImages(env, merged);
+  } catch (err) {
+    console.log("feeds image lookup failed");
+  }
   const aggregate = {
     refreshedAt: (/* @__PURE__ */ new Date()).toISOString(),
     stale: false,
