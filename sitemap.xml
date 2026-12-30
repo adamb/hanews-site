@@ -445,6 +445,12 @@
     <priority>0.4</priority>
   </url>
   <url>
+    <loc>https://hanews.org/openwrt-starlink-failover</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://hanews.org/openwrt-vs-dd-wrt</loc>
     <lastmod>2026-11-16</lastmod>
     <changefreq>weekly</changefreq>

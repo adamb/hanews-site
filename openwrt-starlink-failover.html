@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiber and Starlink failover on OpenWrt: automatic backup and Home Assistant alerts — HA News</title>
+  <meta name="description" content="Keep fiber first and Starlink on standby with mwan3. Check which link carries new connections and get a Home Assistant notification when fiber goes down.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Fiber and Starlink failover on OpenWrt: automatic backup and Home Assistant alerts">
+  <meta property="og:description" content="Keep fiber first and Starlink on standby with mwan3. Check which link carries new connections and get a Home Assistant notification when fiber goes down.">
+  <meta property="og:url" content="https://hanews.org/openwrt-starlink-failover">
+  <meta property="og:image" content="https://hanews.org/images/openwrt-one.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://hanews.org/openwrt-starlink-failover">
+  <meta name="robots" content="index, follow">
+  <link rel="stylesheet" href="styles.css">
+  <script src="/ga.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Fiber and Starlink failover on OpenWrt: automatic backup and Home Assistant alerts", "image": "https://hanews.org/images/openwrt-one.webp", "datePublished": "2026-12-30", "dateModified": "2026-12-30", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/openwrt-starlink-failover"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I tell which link is active by pinging a public DNS resolver?", "acceptedAnswer": {"@type": "Answer", "text": "A successful ping from a laptop only tells you that a path works. Check the matching rule and its active policy with mwan3 status. Both interfaces can be online while only fiber carries new connections."}}, {"@type": "Question", "name": "Will a video call survive the switch?", "acceptedAnswer": {"@type": "Answer", "text": "It may reconnect or drop. The other end can see a different public address when the call moves to Starlink. Automatic failover gives applications a working path to reconnect."}}, {"@type": "Question", "name": "Why is Starlink still carrying traffic after fiber comes back?", "acceptedAnswer": {"@type": "Answer", "text": "Connections opened on Starlink can stay there until they close or expire. Check a fresh connection and the active policy before changing any settings."}}]}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="topbar" aria-hidden="true"></div>
+  <header class="masthead">
+    <div class="masthead__meta">
+      <span class="dateline">Wednesday, 30 December 2026</span>
+      <div class="masthead__aside">
+        <span class="masthead__edition">Home automation edition</span>
+        <button type="button" class="signup-trigger">Get the briefing</button>
+      </div>
+    </div>
+    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
+    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
+  </header>
+  <nav class="sectionnav" aria-label="Sections">
+    <div class="sectionnav__inner">
+      <a href="index.html" class="sectionnav__home">HOME</a>
+      <a href="ha.html">HOME ASSISTANT</a>
+      <a href="matter.html">MATTER &amp; THREAD</a>
+      <a href="esphome.html">ESPHOME</a>
+      <a href="devices.html">DEVICES</a>
+      <a href="energy.html">ENERGY</a>
+      <a href="explainers.html" aria-current="page">EXPLAINERS</a>
+      <a href="/feeds">FEEDS</a>
+      <a href="about.html">ABOUT</a>
+    </div>
+  </nav>
+
+    <main id="main" class="page">
+    <div class="sheet page-with-rail">
+      <div class="page-inner">
+        <p class="kicker">Guide · OpenWrt</p>
+        <h1>Fiber and Starlink failover on OpenWrt: automatic backup and Home Assistant alerts</h1>
+        <p class="byline">HA News · 30 Dec 2026</p>
+
+        <p>When the fiber goes down at my house, the internet usually keeps working. That's the point of having a backup. It also makes it easy to miss the fact that the main line is out.</p>
+        <p>My OpenWrt One handles routing and failover. Fiber is my main connection, with Starlink Residential Lite and T-Mobile as automatic backups. I use SmokePing to track latency. As I described in <a href="/openwrt-mesh-network">my mesh network guide</a>, a script feeds internet link status and Starlink throughput to my dashboards.</p>
+        <p>On <a href="https://grid.dev.pr">grid.dev.pr</a>, my public page for local power, water and internet status, the internet reading is for <strong>fiber</strong>. That reading can show an outage while the house is online. I listed the rest of the equipment in <a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a>.</p>
+
+        <h2>Give OpenWrt two ways out</h2>
+        <p>This example uses just two IPv4 connections. Call the fiber interface <code>wan</code> and the Starlink interface <code>wanb</code> to match the sample configuration that ships with mwan3. The goal is to send new connections over fiber whenever it works and use Starlink only when fiber fails.</p>
+        <figure class="figure">
+          <img style="max-height:520px;width:auto;margin:0 auto" src="images/openwrt-one.webp" alt="Front and rear views of the blue OpenWrt One with two Ethernet ports on the back" width="800" height="295">
+          <figcaption>The OpenWrt One has one WAN port and one LAN port. Plan where the second internet connection will plug in before changing the LAN. Photo by <a href="https://docs.banana-pi.org/en/OpenWRT-One/BananaPi_OpenWRT-One">Banana Pi</a>.</figcaption>
+        </figure>
+        <p>On a router with a spare Ethernet port, take that port out of the LAN bridge before assigning it to the second WAN. With only two ports, one option is a managed switch with a separate VLAN for the Starlink feed. Carry that VLAN tagged to the router and keep it separate from the home LAN. The <a href="/openwrt-iot-vlan">OpenWrt VLAN guide</a> explains tagged and untagged ports.</p>
+        <p>If you want OpenWrt to do the routing for Starlink, check <a href="https://starlink.com/support/article/a0fe8d51-32f7-d2b9-d74a-801e31ad9f6a">Starlink's bypass instructions</a> for your kit. Bypass turns off the Starlink router's Wi-Fi and routing. Router 2 needs an Ethernet adapter, and leaving bypass mode on that model requires a factory reset.</p>
+        <p>Back up the router settings and work from the LAN. In <strong>Network → Interfaces</strong>, keep the provider settings for fiber, configure the Starlink handoff as a DHCP client and put both uplinks in the WAN firewall zone. Under advanced settings, give each default route a different gateway metric, for example 10 for fiber and 20 for Starlink. Test each line with the other disconnected before adding failover.</p>
+
+        <h2>Set mwan3 to prefer fiber</h2>
+        <p>Install <code>mwan3</code> and its web interface, <code>luci-app-mwan3</code>, from your release's package feed. Compare your settings with the <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/etc/config/mwan3">upstream sample</a> before making changes. The sample already has a fiber-first policy if you use the interface names above.</p>
+        <ol>
+          <li><strong>Interfaces.</strong> Enable tracking for both <code>wan</code> and <code>wanb</code> in mwan3. The sample leaves <code>wanb</code> disabled. Each tracker pings public DNS resolvers through its own line. That catches a failure upstream even if the Ethernet link stays up. The <code>reliability</code> setting is the number of targets that must answer in a round. The sample requires two on <code>wan</code> and one on <code>wanb</code>. The down and up thresholds control how many failed or successful rounds change the link state.</li>
+          <li><strong>Members.</strong> A member pairs an interface with a priority and weight. Use <code>wan_m1_w3</code> for fiber and <code>wanb_m2_w2</code> for Starlink. Their member metrics are 1 and 2. These are separate from the gateway metrics you set earlier.</li>
+          <li><strong>Policy.</strong> Select <code>wan_wanb</code>. It uses the available member with the lowest metric first. Weights divide traffic only among members tied at the same metric, so the weights here won't send a share of normal traffic to Starlink.</li>
+          <li><strong>Rules.</strong> Rules run from top to bottom and the first match wins. The sample sends both the earlier <code>https</code> rule and <code>default_rule_v4</code> to <code>balanced</code>. Change both to <code>wan_wanb</code>. Changing only the default leaves TCP traffic on port 443 eligible for balancing.</li>
+        </ol>
+        <p>For a fresh copy of the sample with those exact names, the changes on the router are short. Check for any other pending mwan3 edits before committing.</p>
+        <pre style="contain:inline-size;overflow-x:auto"><code>uci set mwan3.wanb.enabled='1'
+uci set mwan3.https.use_policy='wan_wanb'
+uci set mwan3.default_rule_v4.use_policy='wan_wanb'
+uci changes mwan3
+uci commit mwan3
+/etc/init.d/mwan3 restart</code></pre>
+        <p>If clients also use IPv6, check that separately. The sample disables both IPv6 trackers and gives IPv6 its own default rule. Verify IPv6 service on each provider before relying on it during an outage.</p>
+
+<aside class="rail-sub article-cta" aria-label="Newsletter">
+  <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Thread, ESPHome and local-first devices, sourced from the projects themselves.</p>
+  <button type="button" class="signup-trigger">Get the briefing</button>
+</aside>
+
+        <h2>Check which line is carrying new connections</h2>
+        <p>Open <strong>Status → MultiWAN Manager</strong> in LuCI or run these commands on the gateway. The first shows the current state. The second looks back through the router's recent log.</p>
+        <pre style="contain:inline-size;overflow-x:auto"><code>mwan3 status
+logread | grep mwan3</code></pre>
+        <ol>
+          <li><strong>Before the test,</strong> look for both interfaces online. Under the current IPv4 policies, find <code>wan_wanb</code>. It should show <code>wan</code> at 100%. Ignore the percentages for policies your rules don't use.</li>
+          <li><strong>Disconnect the fiber WAN cable</strong> when a brief interruption is convenient. Leave the router and LAN powered. Once <code>wan</code> is offline, the same policy should show <code>wanb</code> at 100%. Open a fresh IPv4 connection from a LAN device and check that it works.</li>
+          <li><strong>Reconnect fiber.</strong> Check that the policy returns to <code>wan</code> and look for the offline and online entries in the log. If both lines were down, the fiber outage alone tells you nothing about whether Starlink took over.</li>
+        </ol>
+
+        <h2>Get a Home Assistant notification when fiber drops</h2>
+        <p>One option is to have the gateway tell Home Assistant when the fiber tracker changes state. A general internet check from Home Assistant can stay green through the entire outage.</p>
+        <ol>
+          <li>Create an automation in Home Assistant with a <a href="https://www.home-assistant.io/triggers/webhook/">Webhook trigger</a>. Keep it local only, allow POST and use a unique, secret webhook ID. Copy the webhook URL that the router can reach over the LAN.</li>
+          <li>Add the <a href="https://www.home-assistant.io/integrations/persistent_notification/">Create persistent notification</a> action. Use a message such as “Fiber tracking failed. Check the active WAN policy.” This shows up in Home Assistant even if neither provider works.</li>
+          <li>With <code>curl</code> installed on OpenWrt, add the following to <code>/etc/mwan3.user</code> below the existing shell header. Replace the placeholder with the local webhook URL. Keep any existing event handlers.</li>
+        </ol>
+        <pre style="contain:inline-size;overflow-x:auto"><code>if [ "$INTERFACE" = wan ] &amp;&amp; [ "$ACTION" = disconnected ]; then
+  curl -fsS --max-time 5 -X POST 'LOCAL_WEBHOOK_URL'
+fi</code></pre>
+        <p>Test the POST from the router and check for the notification itself. Home Assistant can return a successful HTTP response even for an unknown webhook ID. For a recovery notice, use a second webhook and match <code>connected</code>. These are tracker events. Test with a cable disconnect as well. The separate <code>ifdown</code> event can also occur during a restart, so listening for both events may give you duplicate notices.</p>
+
+        <h2>Two things to check after a reboot or recovery</h2>
+        <p><strong>The tracker can get stuck.</strong> On my gateway, <code>mwan3track</code> can stay offline after a reboot. I have a boot-time fix for that. If a line works on its own but still shows offline, check its route and tracking targets, read the log, then restart mwan3 and check the policy again.</p>
+        <p><strong>Old connections can stay on Starlink.</strong> OpenWrt's connection tracking table (conntrack) remembers the routing mark for each connection. When fiber returns, mwan3 can prefer it for new connections while packets in an existing session still follow the saved mark. Try closing and reopening the affected application. If the HTTPS rule has stickiness enabled, it can also keep new matching connections from the same client on the previous line until the sticky entry expires.</p>
+        <p>LuCI offers a global conntrack flush on interface events. Clearing the whole table can interrupt unrelated sessions across the house. Start by letting old connections finish or reconnecting just the affected client.</p>
+
+        <h2>FAQ</h2>
+        <h3>Can I tell which link is active by pinging a public DNS resolver?</h3>
+        <p>A successful ping from a laptop only tells you that a path works. Check the matching rule and its active policy with <code>mwan3 status</code>. Both interfaces can be online while only fiber carries new connections.</p>
+        <h3>Will a video call survive the switch?</h3>
+        <p>It may reconnect or drop. The other end can see a different public address when the call moves to Starlink. Automatic failover gives applications a working path to reconnect.</p>
+        <h3>Why is Starlink still carrying traffic after fiber comes back?</h3>
+        <p>Connections opened on Starlink can stay there until they close or expire. Check a fresh connection and the active policy before changing any settings.</p>
+
+        <dl class="facts">
+          <dt>Primary sources</dt>
+          <dd><a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a> · <a href="https://grid.dev.pr">Local power, water and fiber status</a> · <a href="https://docs.banana-pi.org/en/OpenWRT-One/BananaPi_OpenWRT-One">OpenWrt One hardware</a> · <a href="https://starlink.com/support/article/a0fe8d51-32f7-d2b9-d74a-801e31ad9f6a">Starlink bypass mode</a></dd>
+          <dt>Configuration references</dt>
+          <dd><a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/etc/config/mwan3">mwan3 defaults</a> · <a href="https://github.com/openwrt/luci/tree/master/applications/luci-app-mwan3/htdocs/luci-static/resources/view/mwan3/network">LuCI configuration help</a> · <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/usr/sbin/mwan3track">Interface tracker</a> · <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/lib/mwan3/mwan3.sh">Policy and connection marks</a> · <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/etc/mwan3.user">Event hook</a> · <a href="https://www.home-assistant.io/triggers/webhook/">Home Assistant webhooks</a> · <a href="https://www.home-assistant.io/integrations/persistent_notification/">Persistent notifications</a></dd>
+          <dt>Related guides</dt>
+          <dd><a href="/openwrt-mesh-network">My OpenWrt mesh network</a> · <a href="/openwrt-iot-vlan">Separate IoT devices with an OpenWrt VLAN</a></dd>
+        </dl>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="sheet foot-inner">
+      <span>HA News</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>Published weekdays · Review welcome</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>© 2026</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="advertise.html">Advertise</a>
+      <p class="host">Hosted target: Cloudflare Pages.</p>
+    </div>
+  </footer>
+  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
+    <form class="signup-modal__close" method="dialog">
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
+        <button type="submit" aria-label="Close">×</button>
+    </form>
+    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
+      <p class="signup-modal__kicker">The Briefing</p>
+      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
+      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
+      <label class="signup-modal__field">
+        <span>Name</span>
+        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
+      </label>
+      <label class="signup-modal__field">
+        <span>Email</span>
+        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
+      </label>
+      <label class="signup-modal__field">
+        <span>Phone</span>
+      </label>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
+        <button type="submit" class="signup-modal__submit">Subscribe</button>
+      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+      <p class="sub-status" role="status"></p>
+    </form>
+  </dialog>
+  <script src="subscribe.js"></script>
+</body>
+</html>
