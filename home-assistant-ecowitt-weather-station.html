@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ecowitt weather station in Home Assistant: local setup and my live wind page — HA News</title>
+  <meta name="description" content="Connect an Ecowitt weather station to Home Assistant, check wind and rain readings, and publish a live wind page without opening your home network to visitors.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Ecowitt weather station in Home Assistant: local setup and my live wind page">
+  <meta property="og:description" content="Connect an Ecowitt weather station to Home Assistant, check wind and rain readings, and publish a live wind page without opening your home network to visitors.">
+  <meta property="og:url" content="https://hanews.org/home-assistant-ecowitt-weather-station">
+  <meta property="og:image" content="https://hanews.org/images/ecowitt-ws90.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://hanews.org/home-assistant-ecowitt-weather-station">
+  <meta name="robots" content="index, follow">
+  <link rel="stylesheet" href="styles.css">
+  <script src="/ga.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Ecowitt weather station in Home Assistant: local setup and my live wind page", "image": "https://hanews.org/images/ecowitt-ws90.webp", "datePublished": "2026-12-30", "dateModified": "2026-12-30", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/home-assistant-ecowitt-weather-station"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does Ecowitt need a cloud connection to send readings to Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "No. The gateway sends readings directly to Home Assistant on your local network. You can configure the gateway through its web interface without an Ecowitt account."}}, {"@type": "Question", "name": "Why is my Ecowitt gateway connected but no readings appear?", "acceptedAnswer": {"@type": "Answer", "text": "Check that the gateway can reach Home Assistant on the displayed port. The app adds a leading slash to the path, so remove the first slash when entering it there. Also check whether the gateway supports the protocol Home Assistant expects."}}, {"@type": "Question", "name": "Do I need to make Home Assistant public to share the wind?", "acceptedAnswer": {"@type": "Answer", "text": "No. My automation sends selected outdoor readings to a Cloudflare Worker once a minute. Visitors read the copy stored at Cloudflare."}}]}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="topbar" aria-hidden="true"></div>
+  <header class="masthead">
+    <div class="masthead__meta">
+      <span class="dateline">Wednesday, 30 December 2026</span>
+      <div class="masthead__aside">
+        <span class="masthead__edition">Home automation edition</span>
+        <button type="button" class="signup-trigger">Get the briefing</button>
+      </div>
+    </div>
+    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
+    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
+  </header>
+  <nav class="sectionnav" aria-label="Sections">
+    <div class="sectionnav__inner">
+      <a href="index.html" class="sectionnav__home">HOME</a>
+      <a href="ha.html" aria-current="page">HOME ASSISTANT</a>
+      <a href="matter.html">MATTER &amp; THREAD</a>
+      <a href="esphome.html">ESPHOME</a>
+      <a href="devices.html">DEVICES</a>
+      <a href="energy.html">ENERGY</a>
+      <a href="explainers.html">EXPLAINERS</a>
+      <a href="/feeds">FEEDS</a>
+      <a href="about.html">ABOUT</a>
+    </div>
+  </nav>
+
+    <main id="main" class="page">
+    <div class="sheet page-with-rail">
+      <div class="page-inner">
+        <p class="kicker">Guide · Home Assistant</p>
+        <h1>Ecowitt weather station in Home Assistant: local setup and my live wind page</h1>
+        <p class="byline">HA News · 30 Dec 2026</p>
+
+        <p>When my kitesurfer friends ask if it's blowing at Las Picúas, they want to know whether it's worth loading the car. A gust on its own can be misleading. Is the wind holding up? Which way is it blowing relative to the beach?</p>
+        <p>I already had those readings in Home Assistant. I built <a href="https://wind.dev.pr">the live Las Picúas wind page</a> so anyone could check them on a phone without a login. I wrote up <a href="https://blog.beguelin.com/2026/12/live-wind-page-las-picuas/">the full build on my blog</a>. For the rest of my setup, see <a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a>.</p>
+
+        <h2>What I use at home</h2>
+        <p>My Ecowitt GW2000B gateway is paired with a WH90 ultrasonic sensor array on the roof. Every 60 seconds the gateway sends Home Assistant wind speed, gusts, direction, rain from the piezo sensor, temperature, barometric pressure, solar radiation and UV index.</p>
+        <p>If you're shopping, the names in Ecowitt's catalog are a little different. Ecowitt lists the <a href="https://shop.ecowitt.com/products/gw2000">GW2000 gateway</a> as compatible with the <a href="https://shop.ecowitt.com/products/ws90">WS90 seven-in-one array</a>. Those are also the model numbers in Home Assistant's list of devices reported to work. Check the labels on your own equipment before choosing a manual.</p>
+
+        <figure class="figure">
+          <img style="max-height:520px;width:auto;margin:0 auto" src="images/ecowitt-gw2000.webp" alt="White circular Ecowitt GW2000 gateway with indicator lights and a wired probe" width="1000" height="1000">
+          <figcaption>The GW2000 connects to the home network over Ethernet or Wi-Fi. Photo: <a href="https://shop.ecowitt.com/products/gw2000">Ecowitt</a></figcaption>
+        </figure>
+
+        <h2>Connect the gateway to Home Assistant</h2>
+        <p>The built-in <a href="https://www.home-assistant.io/integrations/ecowitt/">Ecowitt integration</a> uses local push. Start with the sensors working in Ecowitt and the gateway connected to your network. The gateway needs to be able to reach Home Assistant.</p>
+        <ol>
+          <li>In Home Assistant, open <strong>Settings → Devices &amp; services → Add integration</strong>. Search for <strong>Ecowitt</strong> and select it.</li>
+          <li>Follow the prompts. Home Assistant creates a callback endpoint, the local destination for readings. Keep the <strong>Server IP / Host Name</strong>, <strong>Path</strong> and <strong>Port</strong> on screen while you set up the gateway.</li>
+          <li>Use either the app or the gateway's web interface below. You only need to configure the upload once.</li>
+        </ol>
+
+        <h3>In the Ecowitt app</h3>
+        <p>Open the menu, choose <strong>Devices</strong> and tap your station under <strong>My Devices</strong>. Tap the three dots, then <strong>Device Setting → Others → DIY Upload Servers → Customized</strong>. Set <strong>Protocol Type Same As</strong> to <strong>Ecowitt</strong>. Enter the server, path and port from Home Assistant and save. <strong>Remove the first slash from the path in the app.</strong> The app adds it back.</p>
+
+        <h3>In the gateway's web interface</h3>
+        <p>To set up Wi-Fi without the app, join the gateway's own Wi-Fi hotspot and open the setup page listed in its manual. Or plug the GW2000 into your router by Ethernet and find its assigned address in the router's device list.</p>
+        <p>Open the gateway's local address in a browser. Go to <strong>Weather Services → Customized</strong>, select <strong>Enable</strong> and choose <strong>Ecowitt</strong> under <strong>Protocol Type Same As</strong>. Enter the server, path and port as shown in Home Assistant. If there's an HTTP/HTTPS selector, match it to your Home Assistant connection. Save the settings.</p>
+
+        <h3>Check the first readings</h3>
+        <p>Look for wind speed, wind gust and wind direction under Ecowitt in Home Assistant. Depending on the connected sensors, you may also see rain rate, rainfall totals, temperature, humidity, barometric pressure, solar radiation and UV index. If nothing arrives, check the path for a doubled slash and confirm the protocol. An HTTP-only gateway can't send to an HTTPS-only destination.</p>
+        <p>For a first <a href="/home-assistant-dashboard">Home Assistant dashboard</a>, put wind speed and gust side by side. For rain, put the current rate next to today's total. You can see at a glance whether it's still raining or the ground got wet earlier.</p>
+
+        <figure class="figure">
+          <img style="max-height:520px;width:auto;margin:0 auto" src="images/ecowitt-ws90.webp" loading="lazy" decoding="async" alt="Ecowitt WS90 array with an open wind sensor above a stack of white radiation shields" width="1000" height="1000">
+          <figcaption>Ecowitt's WS90 measures wind with ultrasound and detects rain with a piezoelectric sensor. Photo: <a href="https://shop.ecowitt.com/products/ws90">Ecowitt</a></figcaption>
+        </figure>
+
+<aside class="rail-sub article-cta" aria-label="Newsletter">
+  <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Thread, ESPHome and local-first devices, sourced from the projects themselves.</p>
+  <button type="button" class="signup-trigger">Get the briefing</button>
+</aside>
+
+        <h2>Why I send the public readings from Home Assistant</h2>
+        <p>I use the wind reading to raise my SmartWings shades when it gets too windy, as I described in <a href="https://blog.beguelin.com/2026/07/building-thread-network-home-assistant/">my Thread setup post</a> and the <a href="/article-thread-network">Thread network guide</a>. Rain also delays irrigation. My gateway has one Customized upload slot, and Home Assistant already uses it for those automations.</p>
+        <p>That made Home Assistant a convenient place to send a second, much smaller set of readings. I used its built-in <a href="https://www.home-assistant.io/integrations/rest_command/">RESTful Command</a> integration so I didn't have to run another service. Once a minute an automation builds the JSON and calls a <code>rest_command</code> that sends an authenticated HTTPS POST. The bearer token comes from <code>secrets.yaml</code>. Keeping the field list in the automation lets me change it without editing the command.</p>
+
+        <h2>Decide what can leave the house</h2>
+        <p>Start with an empty message and add only the readings you want to publish. My automation sends 18 outdoor weather fields. The receiving Cloudflare Worker enforces the same list. Indoor temperature and humidity could give away when the AC runs. Those readings, soil moisture in the yard and battery voltages stay in Home Assistant. There aren't even columns for them in the public site's database.</p>
+        <p>The page identifies the area as Las Picúas, Río Grande. It includes no house name, address or precise coordinates. For this page, Home Assistant only makes outbound requests. A visitor refreshing the chart makes a request to Cloudflare, with no route back into Home Assistant.</p>
+
+        <h3>Send a reading every minute</h3>
+        <p>This simplified sketch shows how my setup works. It uses example names and only three outdoor readings. Replace the URL and entity IDs, and match the field names and units to what your receiver expects.</p>
+        <p>In <code>secrets.yaml</code>, store the entire authorization header value, including the word <code>Bearer</code> and a space before your token.</p>
+        <pre style="overflow-x:auto"><code>wind_authorization: "Bearer YOUR_TOKEN_HERE"</code></pre>
+        <p>Add the command to <code>configuration.yaml</code>. It passes the automation's JSON straight through.</p>
+        <pre style="overflow-x:auto"><code>rest_command:
+  send_outdoor_wind:
+    url: "https://example.com/api/ingest"
+    method: post
+    headers:
+      Authorization: !secret wind_authorization
+    content_type: "application/json"
+    payload: "{{ payload }}"</code></pre>
+        <p>Restart Home Assistant to load the command. Then create an automation, switch to its YAML editor and use this example. It runs at the start of each minute. The <code>float(none)</code> filter makes a missing reading show up as <code>null</code> instead of reporting calm wind.</p>
+        <pre style="overflow-x:auto"><code>alias: Send outdoor wind readings
+triggers:
+  - trigger: time_pattern
+    seconds: "0"
+actions:
+  - action: rest_command.send_outdoor_wind
+    data:
+      payload: >-
+        {{ {
+          "speed": states("sensor.example_outdoor_wind_speed") | float(none),
+          "gust": states("sensor.example_outdoor_wind_gust") | float(none),
+          "direction": states("sensor.example_outdoor_wind_direction") | float(none)
+        } | to_json }}</code></pre>
+
+        <h3>Where each request goes</h3>
+        <p>The <a href="https://github.com/adamb/wind-pr">public source code for the wind page</a> includes the Worker and its D1 database setup. Here's how the pieces fit together.</p>
+        <ul>
+          <li><strong>POST <code>/api/ingest</code></strong> checks authorization and saves the allowed readings in Cloudflare D1.</li>
+          <li><strong>GET <code>/</code></strong> serves the page. <strong>GET <code>/api/latest</code></strong> supplies the current conditions, cached at Cloudflare's edge for 30 seconds.</li>
+          <li><strong>GET <code>/api/history</code></strong> serves charts covering 3, 12 or 24 hours, 3 days or a week.</li>
+          <li><strong>GET <code>/api/tides</code></strong> uses high and low tide predictions from NOAA's Fajardo station (9753216), cached for an hour in D1.</li>
+        </ul>
+        <p>A daily Cloudflare cron job deletes readings older than 30 days and refreshes the tide cache.</p>
+
+        <h2>Make the wind chart useful at the beach</h2>
+        <p>I default to knots, with a <strong>kt / mph</strong> switch that remembers the choice. On the compass rose I shaded land and water to match the beach, which faces roughly north-northeast. Here an east-northeast wind reads <strong>Side-Onshore</strong>. A south or southwest wind reads <strong>Offshore</strong>. A separate dot marks the ten-minute average direction so you can compare it with the wind right now.</p>
+        <p>If you adapt the page for another beach, change the shoreline orientation before using those labels. Keep the rain rate and three-hour pressure trend together, and pick a tide reference for your coast. The tide height on my page is an estimate between predicted highs and lows at Fajardo.</p>
+
+        <h3>How to average wind across north</h3>
+        <p>Suppose two readings are 355° and 5°. Both are almost due north, but an ordinary average gives 180°, due south. For the longer charts I treat each direction as an arrow. The Worker averages the sine and cosine components separately, then uses <code>atan2(mean sin, mean cos)</code> to recover the direction. That puts the average back at north. For gusts it keeps the maximum in each time interval so a brief peak still shows up on a weeklong chart.</p>
+
+        <h3>Fill the first week from Home Assistant</h3>
+        <p>My Recorder already had seven days of readings. I used a Python script to fetch one day at a time from the Home Assistant REST API for the same 18 entities, then sent batches of 500 readings to <code>/api/ingest</code>. If you're doing this yourself, check how far back your history goes and preserve the original timestamps. That way the first visitors can see what the wind did this morning even if you launched the page at noon.</p>
+
+        <h2>FAQ</h2>
+        <h3>Does Ecowitt need a cloud connection to send readings to Home Assistant?</h3>
+        <p>No. The gateway sends readings directly to Home Assistant on your local network. You can configure the gateway through its web interface without an Ecowitt account.</p>
+        <h3>Why is my Ecowitt gateway connected but no readings appear?</h3>
+        <p>Check that the gateway can reach Home Assistant on the displayed port. The app adds a leading slash to the path, so remove the first slash when entering it there. Also check whether the gateway supports the protocol Home Assistant expects.</p>
+        <h3>Do I need to make Home Assistant public to share the wind?</h3>
+        <p>No. My automation sends selected outdoor readings to a Cloudflare Worker once a minute. Visitors read the copy stored at Cloudflare.</p>
+
+        <dl class="facts">
+          <dt>Primary sources</dt>
+          <dd><a href="https://blog.beguelin.com/2026/12/live-wind-page-las-picuas/">Building a live wind and tide page for Las Picúas</a>; <a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a>; <a href="https://blog.beguelin.com/2026/07/building-thread-network-home-assistant/">Building a Thread network for Home Assistant</a>; <a href="https://wind.dev.pr">Las Picúas live wind</a>; <a href="https://github.com/adamb/wind-pr">wind-pr source code</a>; <a href="https://shop.ecowitt.com/products/gw2000">Ecowitt GW2000</a>; <a href="https://shop.ecowitt.com/products/ws90">Ecowitt WS90</a>; <a href="https://www.home-assistant.io/integrations/ecowitt/">Home Assistant Ecowitt integration</a>; <a href="https://www.home-assistant.io/integrations/rest_command/">RESTful Command</a>; <a href="https://developers.home-assistant.io/docs/api/rest/">Home Assistant REST API</a>; <a href="https://developers.cloudflare.com/d1/">Cloudflare D1</a>; <a href="https://developers.cloudflare.com/workers/runtime-apis/cache/">Workers Cache API</a>; <a href="https://developers.cloudflare.com/workers/configuration/cron-triggers/">Cron Triggers</a>; <a href="https://tidesandcurrents.noaa.gov/stationhome.html?id=9753216">NOAA Fajardo station</a></dd>
+          <dt>Related guides</dt>
+          <dd><a href="/article-thread-network">Building a Thread network</a>; <a href="/home-assistant-dashboard">Home Assistant dashboards</a></dd>
+        </dl>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="sheet foot-inner">
+      <span>HA News</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>Published weekdays · Review welcome</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>© 2026</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="advertise.html">Advertise</a>
+      <p class="host">Hosted target: Cloudflare Pages.</p>
+    </div>
+  </footer>
+  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
+    <form class="signup-modal__close" method="dialog">
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
+        <button type="submit" aria-label="Close">×</button>
+    </form>
+    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
+      <p class="signup-modal__kicker">The Briefing</p>
+      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
+      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
+      <label class="signup-modal__field">
+        <span>Name</span>
+        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
+      </label>
+      <label class="signup-modal__field">
+        <span>Email</span>
+        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
+      </label>
+      <label class="signup-modal__field">
+        <span>Phone</span>
+      </label>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
+        <button type="submit" class="signup-modal__submit">Subscribe</button>
+      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+      <p class="sub-status" role="status"></p>
+    </form>
+  </dialog>
+  <script src="subscribe.js"></script>
+</body>
+</html>
