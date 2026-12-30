@@ -23,7 +23,7 @@ const picks = {
   "home-assistant-green-vs-raspberry-pi": ["Home Assistant Green vs Raspberry Pi", "Compare setup and power use."],
   "openwrt-iot-vlan": ["An IoT VLAN on OpenWrt", "Isolate IoT devices safely."],
   "thread-border-router": ["Do you need a Thread border router?", "See if you already own one."],
-  "best-water-leak-sensor": ["Choosing a water leak sensor", "Automate a shutoff valve."],
+  "best-water-leak-sensor": ["Choosing a water leak sensor", "Thread and Matter picks, plus long range."],
   "water-tank-level-sensor": ["A tank gauge with ESPHome", "Track water levels with sound."],
   "home-energy-monitor": ["Whole-home energy monitors", "Compare local and cloud meters."],
   "travel-router-openwrt": ["OpenWrt travel routers", "Take your VPN onto hotel Wi-Fi."],

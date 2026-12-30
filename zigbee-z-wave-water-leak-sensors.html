@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Water leak sensors for Zigbee and Z-Wave setups (2026) — HA News</title>
+  <meta name="description" content="Water leak sensors for homes that already run Zigbee or Z-Wave: Aqara T1, ThirdReality and SONOFF on Zigbee, Zooz ZSE42, Aeotec Water Sensor 7 Pro and Ecolink on Z-Wave, and Home Assistant setup.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Water leak sensors for Zigbee and Z-Wave setups (2026)">
+  <meta property="og:description" content="Water leak sensors for homes that already run Zigbee or Z-Wave: Aqara T1, ThirdReality and SONOFF on Zigbee, Zooz ZSE42, Aeotec Water Sensor 7 Pro and Ecolink on Z-Wave, and Home Assistant setup.">
+  <meta property="og:url" content="https://hanews.org/zigbee-z-wave-water-leak-sensors">
+  <meta property="og:image" content="https://hanews.org/images/aqara-water-leak-sensor-t1.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://hanews.org/zigbee-z-wave-water-leak-sensors">
+  <meta name="robots" content="index, follow">
+  <link rel="stylesheet" href="styles.css">
+  <script src="/ga.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Water leak sensors for Zigbee and Z-Wave setups (2026)", "image": "https://hanews.org/images/aqara-water-leak-sensor-t1.jpg", "datePublished": "2026-12-30", "dateModified": "2026-12-30", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/zigbee-z-wave-water-leak-sensors"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do Zigbee leak sensors need the manufacturer's hub?", "acceptedAnswer": {"@type": "Answer", "text": "No. With Home Assistant, Zigbee sensors pair through ZHA or Zigbee2MQTT and your own Zigbee coordinator."}}, {"@type": "Question", "name": "Should I switch from Zigbee or Z-Wave to Thread for leak sensors?", "acceptedAnswer": {"@type": "Answer", "text": "Not just for leak sensors. If your existing network already reaches the spots you want to watch, adding matching sensors is simpler and keeps everything on one mesh."}}]}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="topbar" aria-hidden="true"></div>
+  <header class="masthead">
+    <div class="masthead__meta">
+      <span class="dateline">Wednesday, 30 December 2026</span>
+      <div class="masthead__aside">
+        <span class="masthead__edition">Home automation edition</span>
+        <button type="button" class="signup-trigger">Get the briefing</button>
+      </div>
+    </div>
+    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
+    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
+  </header>
+  <nav class="sectionnav" aria-label="Sections">
+    <div class="sectionnav__inner">
+      <a href="index.html" class="sectionnav__home">HOME</a>
+      <a href="ha.html">HOME ASSISTANT</a>
+      <a href="matter.html">MATTER &amp; THREAD</a>
+      <a href="esphome.html">ESPHOME</a>
+      <a href="devices.html" aria-current="page">DEVICES</a>
+      <a href="energy.html">ENERGY</a>
+      <a href="explainers.html">EXPLAINERS</a>
+      <a href="/feeds">FEEDS</a>
+      <a href="about.html">ABOUT</a>
+    </div>
+  </nav>
+
+  <main id="main" class="page">
+    <div class="sheet page-with-rail">
+      <div class="page-inner">
+        <p class="kicker">Guide · Sensors</p>
+        <h1>Water leak sensors for Zigbee and Z-Wave setups (2026)</h1>
+        <p class="byline">HA News · 30 Dec 2026</p>
+
+        <p>If your home already has a Zigbee or Z-Wave network, the best water leak sensor is usually one that joins that network. You don't need a new radio, the sensors are inexpensive, and everything stays local in Home Assistant. <strong>On Zigbee, the Aqara Water Leak Sensor T1 and the ThirdReality Smart Water Leak Sensor are the easy picks; on Z-Wave, the Zooz ZSE42 Water Leak XS is the small, simple choice.</strong></p>
+
+        <p>Buying your first leak sensor and don't have Zigbee or Z-Wave yet? Start with <a href="/best-water-leak-sensor">the best water leak sensors for Thread and Matter</a>, which covers the IKEA KLIPPBOK and the long-range YoLink sensors.</p>
+
+        <figure class="figure">
+          <img src="images/aqara-water-leak-sensor-t1.jpg" alt="Aqara Water Leak Sensor T1, a small white oval puck with water droplets around it" width="480" height="480">
+          <figcaption>Aqara Water Leak Sensor T1. Photo: <a href="https://www.aqara.com/en/product/water-leak-sensor-t1/">Aqara</a></figcaption>
+        </figure>
+
+        <h2>Who should pick these</h2>
+        <p>These sensors make sense if you already have a Zigbee coordinator running ZHA or Zigbee2MQTT, or a Z-Wave adapter running Z-Wave JS, and you already have mains-powered devices that carry the mesh to the rooms where leaks happen. Battery sensors don't repeat signals for other devices, so a leak sensor at the far end of the house depends on a powered plug, bulb or switch nearby to relay its messages. If you're starting from scratch, a Thread sensor is the simpler path today.</p>
+
+        <h2>The short list</h2>
+        <table>
+          <caption>Leak sensors for existing Zigbee and Z-Wave networks</caption>
+          <thead><tr><th>Sensor</th><th>Radio</th><th>Price checked 30 Dec 2026</th><th>Best for</th></tr></thead>
+          <tbody>
+            <tr><td>Aqara Water Leak Sensor T1</td><td>Zigbee</td><td>See Aqara or retailers</td><td>A small puck for an existing Zigbee mesh</td></tr>
+            <tr><td>ThirdReality Smart Water Leak Sensor</td><td>Zigbee</td><td>$14.49 on sale at ThirdReality (regular $20.99)</td><td>A loud 120 dB alarm at the sensor</td></tr>
+            <tr><td>SONOFF SNZB-05P</td><td>Zigbee 3.0</td><td>$19.90 at SONOFF</td><td>Optional detection cable; SONOFF says it works on metal surfaces</td></tr>
+            <tr><td>Zooz ZSE42 Water Leak XS</td><td>Z-Wave 800 series, Long Range</td><td>$25.95 at The Smartest House</td><td>An existing Z-Wave network; small and flat</td></tr>
+            <tr><td>Aeotec Water Sensor 7 Pro</td><td>Z-Wave</td><td>See Aeotec or retailers</td><td>A probe on a 1.5 m cable, plus temperature</td></tr>
+            <tr><td>Ecolink Z-Wave Plus Flood/Freeze Sensor</td><td>Z-Wave Plus</td><td>See Ecolink or retailers</td><td>Leak plus freeze warnings, with a probe</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Zigbee: Aqara Water Leak Sensor T1</h2>
+        <p>The Aqara Water Leak Sensor T1 is a small Zigbee puck that detects water through contacts on its base. It doesn't need an Aqara hub to work with Home Assistant: ZHA and Zigbee2MQTT talk to your own Zigbee coordinator. Aqara's hub only matters if you use the Aqara Home app. Aqara's product page loads its specifications in the browser, so check the manual for battery life before planning replacements. <a href="https://www.amazon.com/s?k=Aqara+Water+Leak+Sensor+T1&amp;tag=hanews01-20" rel="sponsored nofollow">Aqara Water Leak Sensor T1 on Amazon</a>.</p>
+
+        <h2>Zigbee: ThirdReality Smart Water Leak Sensor</h2>
+        <p>The ThirdReality sensor is Zigbee and has a 120 dB alarm built in, so it makes noise where the water is even if Home Assistant is down. ThirdReality says it uses two AAA alkaline batteries, batteries are included, and rates battery life at 3 years. It works with Home Assistant and Zigbee hubs such as SmartThings. ThirdReality lists it at $14.49 on sale, regularly $20.99. <a href="https://www.amazon.com/s?k=ThirdReality+Water+Leak+Sensor&amp;tag=hanews01-20" rel="sponsored nofollow">ThirdReality Water Leak Sensor on Amazon</a>.</p>
+
+        <figure class="figure">
+          <img src="images/thirdreality-water-leak-sensor.jpg" alt="ThirdReality Smart Water Leak Sensor, a white teardrop-shaped Zigbee sensor" width="1000" height="1000" loading="lazy">
+          <figcaption>ThirdReality Smart Water Leak Sensor. Photo: <a href="https://thirdreality.com/products/water-leak-sensor">ThirdReality</a></figcaption>
+        </figure>
+
+        <h2>Zigbee: SONOFF SNZB-05P</h2>
+        <p>SONOFF's SNZB-05P is a Zigbee 3.0 leak sensor. SONOFF says its raised probe detects liquid as shallow as 0.5 mm and works on metal surfaces without false triggers, and that it can connect to leak detection cables, sold separately or in kits. SONOFF says it integrates with Home Assistant through ZHA or Zigbee2MQTT with a Zigbee dongle. It costs $19.90 at SONOFF, which notes that US orders for this sensor are expected to ship by 13 January 2027.</p>
+
+        <figure class="figure">
+          <img src="images/sonoff-snzb-05p-water-leak-sensor.jpg" alt="SONOFF SNZB-05P Zigbee water leak sensor, a white rounded square with two probe contacts" width="1000" height="1000" loading="lazy">
+          <figcaption>SONOFF SNZB-05P. Photo: <a href="https://sonoff.tech/products/sonoff-zigbee-water-leak-sensor-snzb-05p">SONOFF</a></figcaption>
+        </figure>
+
+        <h2>Z-Wave: Zooz ZSE42 Water Leak XS</h2>
+        <p>The Zooz ZSE42 is the sensor to buy if your house already speaks Z-Wave. It uses an 800-series Z-Wave chip, supports Z-Wave Long Range when the hub does, runs on a single CR2450 battery, which is included, and measures 0.4 inches thick. Zooz says not to use Duracell CR2450 batteries, because their bitter coating can prevent contact. Pairing uses SmartStart: scan the QR code and enter the PIN. Zooz offers a five-year warranty once registered. The Smartest House, a Zooz retailer, lists it at $25.95. <a href="https://www.amazon.com/s?k=Zooz+ZSE42+Water+Leak+XS&amp;tag=hanews01-20" rel="sponsored nofollow">Zooz ZSE42 on Amazon</a>.</p>
+
+        <figure class="figure">
+          <img src="images/zooz-zse42-water-leak-xs.jpeg" alt="Zooz ZSE42 Water Leak XS sensor, a flat pale green Z-Wave sensor sitting among water droplets" width="1024" height="683" loading="lazy">
+          <figcaption>Zooz ZSE42 Water Leak XS. Photo: <a href="https://www.getzooz.com/zooz-zse42-water-leak-xs-sensor/">Zooz</a></figcaption>
+        </figure>
+
+        <h2>Z-Wave: Aeotec Water Sensor 7 Pro</h2>
+        <p>Aeotec's Water Sensor 7 Pro uses a stainless-steel probe on a 1.5 m (4.9 ft) cable, so the sensor body can sit away from the water. Aeotec says the probe can detect as little as 0.5 mm of water, and that the sensor can also report when water is absent, for monitoring tanks or pits. It also measures temperature, runs on one 3.6 V battery that Aeotec rates at 3 years, and uses Z-Wave Gen7.</p>
+
+        <figure class="figure">
+          <img src="images/aeotec-water-sensor-7-pro.jpg" alt="Aeotec Water Sensor 7 Pro, a white Z-Wave sensor with a probe on a coiled cable" width="800" height="513" loading="lazy">
+          <figcaption>Aeotec Water Sensor 7 Pro. Photo: <a href="https://aeotec.com/products/aeotec-water-sensor-7/">Aeotec</a></figcaption>
+        </figure>
+
+        <h2>Z-Wave: Ecolink Flood/Freeze Sensor</h2>
+        <p>Ecolink's Z-Wave Plus Flood/Freeze Sensor with Probe adds a freeze warning, which Ecolink says is sent at 41 °F (5 °C), alongside leak detection through an included probe on a 36-inch cable. Ecolink rates battery life at up to 5 years on one CR123A lithium battery, which is included. It's worth a look for pipes in unheated spaces.</p>
+
+        <h2>Adding them to Home Assistant</h2>
+        <ul>
+          <li><strong>Zigbee (Aqara, ThirdReality, SONOFF).</strong> Use the <a href="https://www.home-assistant.io/integrations/zha/">ZHA integration</a> or Zigbee2MQTT with a USB or network Zigbee coordinator. No vendor hub is needed. See <a href="/zigbee-hub">the Zigbee hub guide</a>.</li>
+          <li><strong>Z-Wave (Zooz, Aeotec, Ecolink).</strong> Use a Z-Wave adapter with the Z-Wave JS app and the <a href="https://www.home-assistant.io/integrations/zwave_js/">Z-Wave integration</a>. SmartStart devices pair by QR code. See <a href="/z-wave-hub">the Z-Wave hub guide</a>.</li>
+        </ul>
+        <p>Give each sensor a name that says where it is, test it with a damp paper towel, and only then build automations that send alerts or close a shut-off valve.</p>
+
+<aside class="rail-sub article-cta" aria-label="Newsletter">
+  <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Thread, ESPHome and local-first devices, sourced from the projects themselves.</p>
+  <button type="button" class="signup-trigger">Get the briefing</button>
+</aside>
+
+        <h2>Starting fresh?</h2>
+        <p>If you don't already have Zigbee or Z-Wave, Thread and Matter sensors are the better default now. <a href="/best-water-leak-sensor">The best water leak sensors for Home Assistant</a> covers the IKEA KLIPPBOK, YoLink for long range, and Eve Water Guard.</p>
+
+        <h2>FAQ</h2>
+        <h3>Do Zigbee leak sensors need the manufacturer's hub?</h3>
+        <p>No. With Home Assistant, Zigbee sensors pair through ZHA or Zigbee2MQTT and your own Zigbee coordinator.</p>
+        <h3>Should I switch from Zigbee or Z-Wave to Thread for leak sensors?</h3>
+        <p>Not just for leak sensors. If your existing network already reaches the spots you want to watch, adding matching sensors is simpler and keeps everything on one mesh.</p>
+
+        <dl class="facts">
+          <dt>Primary sources</dt>
+          <dd><a href="https://www.aqara.com/en/product/water-leak-sensor-t1/">Aqara Water Leak Sensor T1</a>; <a href="https://thirdreality.com/products/water-leak-sensor">ThirdReality Smart Water Leak Sensor</a>; <a href="https://sonoff.tech/products/sonoff-zigbee-water-leak-sensor-snzb-05p">SONOFF SNZB-05P</a>; <a href="https://www.getzooz.com/zooz-zse42-water-leak-xs-sensor/">Zooz ZSE42 Water Leak XS</a>; <a href="https://www.support.getzooz.com/kb/article/982-zse42-water-leak-xs-sensor-specs/">Zooz ZSE42 specs</a>; <a href="https://www.thesmartesthouse.com/products/zooz-z-wave-plus-700-series-xs-water-leak-sensor-zse42">The Smartest House: Zooz ZSE42</a>; <a href="https://aeotec.com/products/aeotec-water-sensor-7/">Aeotec Water Sensor 7 Pro</a>; <a href="https://discoverecolink.com/product/z-wave-plus-flood-freeze-sensor-with-probe-pro/">Ecolink Z-Wave Plus Flood/Freeze Sensor</a>; <a href="https://www.home-assistant.io/integrations/zha/">Home Assistant ZHA integration</a>; <a href="https://www.home-assistant.io/integrations/zwave_js/">Home Assistant Z-Wave JS integration</a></dd>
+        </dl>
+        <p class="affiliate-note"><small>As an Amazon Associate, HA News earns from qualifying purchases.</small></p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="sheet foot-inner">
+      <span>HA News</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>Published weekdays · Review welcome</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>© 2026</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="advertise.html">Advertise</a>
+      <p class="host">Hosted target: Cloudflare Pages.</p>
+    </div>
+  </footer>
+  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
+    <form class="signup-modal__close" method="dialog">
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
+        <button type="submit" aria-label="Close">×</button>
+    </form>
+    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
+      <p class="signup-modal__kicker">The Briefing</p>
+      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
+      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
+      <label class="signup-modal__field">
+        <span>Name</span>
+        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
+      </label>
+      <label class="signup-modal__field">
+        <span>Email</span>
+        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
+      </label>
+      <label class="signup-modal__field">
+        <span>Phone</span>
+      </label>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
+        <button type="submit" class="signup-modal__submit">Subscribe</button>
+      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+      <p class="sub-status" role="status"></p>
+    </form>
+  </dialog>
+  <script src="subscribe.js"></script>
+</body>
+</html>

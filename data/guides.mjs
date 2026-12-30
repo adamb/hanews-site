@@ -30,11 +30,11 @@ export const featured = [
   {
     "slug": "best-water-leak-sensor",
     "topic": "Buying guides",
-    "title": "The best water leak sensor for Home Assistant (2026)",
-    "description": "Best water leak sensor for Home Assistant in 2026: Aqara T1 and ThirdReality on Zigbee, Zooz ZSE42 on Z-Wave, Shelly Flood on Wi-Fi, plus how to pair each one and trigger a shut-off valve.",
-    "image": "/images/aqara-water-leak-sensor-t1.jpg",
+    "title": "The best water leak sensors for Home Assistant: Thread and Matter picks (2026)",
+    "description": "Best water leak sensors for Home Assistant in 2026: the IKEA KLIPPBOK Matter-over-Thread sensor as the top pick, YoLink for long range, Eve Water Guard, plus Thread setup and where to place sensors.",
+    "image": "/images/ikea-klippbok-water-leak-sensor.jpg",
     "label": "Choosing a water leak sensor",
-    "summary": "Automate a shutoff valve."
+    "summary": "Thread and Matter picks, plus long range."
   },
   {
     "slug": "water-tank-level-sensor",

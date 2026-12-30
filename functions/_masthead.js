@@ -1,5 +1,5 @@
 // Bump when changing the shared header assets and regenerate explainers.html.
-const assetRevision = "20261230";
+const assetRevision = "20261230b";
 export const mastheadAssets = `<link rel="stylesheet" href="/home.css?v=${assetRevision}">
 <link rel="stylesheet" href="/guides.css?v=${assetRevision}">
 <script src="/ga.js" defer></script>
