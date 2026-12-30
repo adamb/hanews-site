@@ -6,6 +6,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import { activeFeeds, aggregateFreshForMs, mergeResults, refreshFeeds } from "../functions/_feeds.js";
 
+// The wildcard test command also discovers this standalone CLI.
+if (process.env.NODE_TEST_CONTEXT) process.exit(0);
+
 const catalog = JSON.parse(readFileSync(new URL("../data/feeds.json", import.meta.url), "utf8"));
 const outPath = process.argv[2] || "feeds-aggregate.json";
 const started = Date.now();

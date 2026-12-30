@@ -3,6 +3,9 @@ import { readFile, mkdir, writeFile, copyFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { renderHome } from "../functions/_home.js";
 
+// The wildcard test command also discovers this standalone CLI.
+if (process.env.NODE_TEST_CONTEXT) process.exit(0);
+
 const [, , input, target] = process.argv;
 if (!input || !target) throw new Error("Expected an aggregate or feeds.json path and output directory");
 const data = JSON.parse(await readFile(input, "utf8"));
@@ -31,20 +34,19 @@ function localize(html) {
     .replaceAll('href="/explainers', 'href="explainers.html')
     .replaceAll('src="/images/', 'src="images/')
     .replace(/src="\/(home|subscribe)\.js"/g, 'src="$1.js"')
-    .replace(/href="\/v([123])"/g, 'href="v$1.html"')
-    .replaceAll('href="/#', 'href="v1.html#')
-    .replaceAll('href="/"', 'href="v1.html"')
+    .replaceAll('href="/#', 'href="index.html#')
+    .replaceAll('href="/"', 'href="index.html"')
     .replaceAll('href="/', 'href="https://hanews.org/');
 }
 await writeFile(target + "/explainers.html", localize(archive));
 
-async function writePreview(version, topic = "") {
-  const filename = id => "v" + version + (id ? "-" + id : "") + ".html";
-  const html = localize(renderHome(data, version, topic))
+async function writePreview(topic = "") {
+  const filename = id => "index" + (id ? "-" + id : "") + ".html";
+  const html = localize(renderHome(data, topic))
     .replace(/href="\?(?:topic=([a-z-]+))?"/g, (_, id) => 'href="' + filename(id) + '"');
   await writeFile(target + "/" + filename(topic), html);
   if (!topic) {
-    for (const [, id] of html.matchAll(/data-filter="([a-z-]+)"/g)) await writePreview(version, id);
+    for (const [, id] of html.matchAll(/data-filter="([a-z-]+)"/g)) await writePreview(id);
   }
 }
-for (const version of [1, 2, 3]) await writePreview(version);
+await writePreview();

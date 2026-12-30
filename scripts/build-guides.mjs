@@ -1,4 +1,5 @@
 // Run node scripts/build-guides.mjs after adding a guide or daily brief.
+import { masthead } from "../functions/_masthead.js";
 import { guideMetadata, briefHeadline } from "./guide-metadata.mjs";
 import { statSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { signup } from "../functions/_signup.js";
@@ -88,12 +89,9 @@ const archive = `<!doctype html>
 <script src="/ga.js" defer></script><script src="/home.js" defer></script>
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-</head><body class="v1 archive">
+</head><body class="magazine archive">
 <a class="skip" href="#main">Skip to guides</a>
-<header><div class="wrap mast"><h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<a class="extra" href="/feeds">Feeds</a><a class="extra" href="/about">About</a>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe">Subscribe</a></div></header>
+${masthead(true)}
 <main id="main" class="wrap">
 <div class="library-title"><h2>Our Guides</h2><a href="#briefs">Past briefs ↓</a></div>
 <p>Explore HA News tutorials, hardware comparisons and fixes for a locally controlled smart home.</p>
@@ -111,7 +109,7 @@ ${signup()}
 
 function output(file, content) {
   const url = new URL(file, root);
-  if (process.argv.includes("--check")) {
+  if (process.env.NODE_TEST_CONTEXT || process.argv.includes("--check")) {
     if (readFileSync(url, "utf8") !== content) throw new Error("Regenerate " + file);
   } else writeFileSync(url, content);
 }

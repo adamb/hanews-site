@@ -1,3 +1,5 @@
-import { home } from "./_home.js";
-
-export const onRequest = home(1);
+export function onRequest({ request }) {
+  const url = new URL(request.url);
+  url.pathname = "/";
+  return Response.redirect(url, 301);
+}

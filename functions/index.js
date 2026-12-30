@@ -1,1 +1,1 @@
-export { onRequest } from "./v1.js";
+export { home as onRequest } from "./_home.js";

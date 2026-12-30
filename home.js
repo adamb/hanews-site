@@ -51,12 +51,41 @@
     };
   }
 
+  const menu = document.querySelector("#menu");
+  if (menu) {
+    const mast = menu.closest(".mast");
+    const close = () => menu.setAttribute("aria-expanded", "false");
+    menu.hidden = false;
+    menu.addEventListener("click", () => {
+      menu.setAttribute("aria-expanded", menu.getAttribute("aria-expanded") !== "true");
+    });
+    document.addEventListener("click", event => {
+      if (!menu.contains(event.target)) close();
+    });
+    mast.addEventListener("focusout", event => {
+      if (!mast.contains(event.relatedTarget)) close();
+    });
+    mast.addEventListener("keydown", event => {
+      if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+        close();
+        menu.focus();
+      }
+    });
+  }
+
+  // Old dashboard bookmarks linked directly to topic sections.
+  const topic = location.hash.slice(1);
+  if (topic && location.protocol !== "file:" && !location.search) {
+    const link = Array.from(document.querySelectorAll("[data-filter]")).find(a => a.dataset.filter === topic);
+    if (link) location.replace(link.href);
+  }
+
   const current = document.querySelector("[data-filter][aria-current]");
   if (current && current.offsetLeft + current.offsetWidth > current.parentElement.clientWidth) {
     current.parentElement.scrollLeft = current.offsetLeft - 24;
   }
 
-  for (const rail of document.querySelectorAll(".v1 .filters, .v2 .jump")) {
+  for (const rail of document.querySelectorAll(".filters")) {
     const syncFade = () => rail.classList.toggle("more-right",
       rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 1);
     syncFade();
@@ -92,53 +121,5 @@
         for (const choice of buttons) choice.setAttribute("aria-pressed", choice === button);
       };
     }
-  }
-
-  const search = document.querySelector(".search");
-  if (!search) return;
-  search.hidden = false;
-  const input = search.querySelector("input");
-  const rows = Array.from(document.querySelectorAll(".row"), row => ({
-    row, text: row.textContent.toLowerCase(),
-  }));
-  const links = document.querySelectorAll("[data-filter]");
-  const highlights = document.querySelector(".highlights");
-  const initial = current?.dataset.filter || "";
-  let topic = initial;
-  function update() {
-    const query = input.value.trim().toLowerCase();
-    if (highlights) highlights.hidden = !!(topic || query);
-    let count = 0;
-    for (const { row, text } of rows) {
-      row.hidden = (!topic && !query && row.hasAttribute("data-highlight"))
-        || (topic && row.dataset.topic !== topic) || !text.includes(query);
-      if (!row.hidden) count++;
-    }
-    document.querySelector(".results h2").textContent = (query ? "Matches" : "Latest stories") + " · " + count;
-    document.querySelector("#empty").hidden = count > 0 || !query;
-  }
-  input.addEventListener("input", update);
-  update();
-  // A direct topic request only contains that topic. Other links need a full navigation.
-  if (initial) return;
-
-  function select(link) {
-    topic = link.dataset.filter;
-    links.forEach(a => a.removeAttribute("aria-current"));
-    link.setAttribute("aria-current", "true");
-    update();
-  }
-  window.addEventListener("popstate", () => {
-    const id = new URL(location.href).searchParams.get("topic");
-    select(Array.from(links).find(link => link.dataset.filter === id) || links[0]);
-  });
-  for (const link of links) {
-    link.onclick = event => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      if (location.protocol !== "file:") history.replaceState(history.state, "", link.href);
-      select(link);
-      document.querySelector(".workspace").scrollIntoView();
-    };
   }
 })();
