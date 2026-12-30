@@ -22,8 +22,9 @@ async function handleRequest({ request, env }) {
     return new Response("Forbidden", { status: 403 });
   }
   if (!env.SUBSCRIBERS) return json({ sent: false, reason: "kv-unavailable" }, 503);
-  if (request.method === "GET" && new URL(request.url).searchParams.get("preview") === "1") {
-    return previewDraft(env);
+  const params = new URL(request.url).searchParams;
+  if (request.method === "GET" && params.get("preview") === "1") {
+    return previewDraft(env, new Date(), params.get("edition"));
   }
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
   const body = await request.json().catch(() => null);

@@ -1,7 +1,7 @@
 import { featured } from "../data/guides.mjs";
 import { industry, practical } from "./_editorial.js";
 import { esc, formatDateline, isLowPriority, readFeedsKv, safeImageUrl } from "./_feeds.js";
-import { TOPIC_GROUPS } from "./feed-topics.js";
+import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
 
 const timeZone = "America/Puerto_Rico";
 const topics = TOPIC_GROUPS.filter(({ id }) => !["smart-home", "community"].includes(id));
@@ -13,6 +13,31 @@ function storyUrl(value) {
     if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password) return url.href;
   } catch {}
   return "";
+}
+
+const historyDays = 14;
+const weeklyLimit = 12;
+
+function urlKey(value) {
+  const href = storyUrl(value);
+  if (!href) return "";
+  const url = new URL(href);
+  for (const name of [...url.searchParams.keys()]) {
+    if (/^utm_/i.test(name)) url.searchParams.delete(name);
+  }
+  url.searchParams.sort();
+  return url.origin + url.pathname.replace(/\/+$/, "") + url.search;
+}
+
+function cappedTitle(value) {
+  return Array.from(value.trim()).slice(0, 256).join("");
+}
+
+function titleKey(value) {
+  if (typeof value !== "string") return "";
+  const title = cappedTitle(value).normalize("NFKC").toLowerCase().trim();
+  const key = title.replace(/&/g, " and ").replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim();
+  return key || title;
 }
 
 const excludedRadio = /zig[\s-]*bee|\bz[\s\p{Pd}]*wave|\b(?:z2m|zha)\b/iu;
@@ -51,7 +76,7 @@ function excerptText(value) {
   return (words || prefix).trimEnd() + "…";
 }
 
-function selectStories(aggregate, now, previous) {
+function feedStories(aggregate, now, previous, week) {
   const groups = Array.isArray(aggregate?.page?.groups) ? aggregate.page.groups : [];
   const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds : [];
   const low = new Set(feeds.filter(isLowPriority).map(feed => feed.name));
@@ -69,28 +94,39 @@ function selectStories(aggregate, now, previous) {
       const timestamp = Date.parse(item.date) || 0;
       if (!url || /\/shorts\//i.test(new URL(url).pathname) || timestamp > now.getTime() + 3600000) continue;
 
+      if (week) {
+        if (!timestamp || timestamp > now.getTime()) continue;
+        const published = new Date(timestamp).toLocaleDateString("sv-SE", { timeZone });
+        if (published < week.start || published > week.end) continue;
+      }
+      const link = urlKey(url);
+      const headline = titleKey(title);
+      if (previous.has(link) || previous.has(headline)) continue;
       const image = leadImage(item.image);
       // A useful title can outweigh two days of age. Art is a smaller bonus.
       const bonus = timestamp >= cutoff ? (practical.test(title) ? 48 : 0) + (image ? 12 : 0) : 0;
       stories.push({
         ...item, id, title, url, image, score: timestamp + bonus * 3600000,
-        forum: /forum/i.test(item.source), repeated: previous.has(url.split("#")[0]),
+        link, headline, forum: /forum/i.test(item.source),
       });
     }
   }
-  stories.sort((a, b) => a.repeated - b.repeated || a.forum - b.forum || b.score - a.score);
+  return stories;
+}
+
+function dailySections(stories) {
+  stories.sort((a, b) => a.forum - b.forum || b.score - a.score);
   const seen = new Set();
   const counts = new Map();
   function pick(pool, limit, perSource, perTopic = Infinity, picks = []) {
     for (const item of pool) {
-      const title = item.title.trim().toLowerCase();
-      const link = item.url.split("#")[0];
+      const { headline, link } = item;
       const total = counts.get(item.source) || 0;
       const here = picks.filter(pick => pick.source === item.source).length;
-      if (seen.has(title) || seen.has(link) || total >= 3 || here >= perSource) continue;
+      if (seen.has(headline) || seen.has(link) || total >= 3 || here >= perSource) continue;
       const topicCount = picks.filter(pick => pick.id === item.id).length;
       if (topicCount >= perTopic) continue;
-      seen.add(title);
+      seen.add(headline);
       seen.add(link);
       counts.set(item.source, total + 1);
       picks.push(item);
@@ -100,14 +136,12 @@ function selectStories(aggregate, now, previous) {
   }
 
   const top = [];
-  for (const repeat of [false, true]) {
-    for (const forum of [false, true]) {
-      const pool = stories.filter(item => item.repeated === repeat && item.forum === forum);
-      // Relax diversity only when there are too few distinct topics or sources.
-      for (const [sourceLimit, topicLimit] of [[1, 2], [1, Infinity], [2, Infinity]]) {
-        if (top.length === 4) break;
-        pick(pool, 4, sourceLimit, topicLimit, top);
-      }
+  for (const forum of [false, true]) {
+    const pool = stories.filter(item => item.forum === forum);
+    // Relax diversity only when there are too few distinct topics or sources.
+    for (const [sourceLimit, topicLimit] of [[1, 2], [1, Infinity], [2, Infinity]]) {
+      if (top.length === 4) break;
+      pick(pool, 4, sourceLimit, topicLimit, top);
     }
   }
   return [
@@ -116,16 +150,106 @@ function selectStories(aggregate, now, previous) {
   ].filter(section => section.items.length);
 }
 
-export function buildDraft(aggregate, now = new Date(), previous = new Set()) {
-  const sections = selectStories(aggregate, now, previous);
-  if (!sections.length) return null;
-  const urls = sections.flatMap(section => section.items.map(item => item.url.split("#")[0]));
-  if (guides.length) sections.push({ name: "From our guides", items: dailyGuides(localClock(now).date) });
+// Use UTC only for calendar arithmetic on a Puerto Rico date. Sunday
+// covers the seven completed days. Midweek previews include today so far.
+function roundupWeek(date, forceWeekly) {
+  const sunday = new Date(date).getUTCDay() === 0;
+  if (!sunday && !forceWeekly) return null;
+  const end = Date.parse(date) - (sunday ? 86400000 : 0);
+  const start = end - 6 * 86400000;
+  const label = ms => new Date(ms).toLocaleDateString("en-US", {
+    timeZone: "UTC", month: "short", day: "numeric",
+  });
+  return {
+    sunday: sunday ? date : null,
+    start: new Date(start).toISOString().slice(0, 10),
+    end: new Date(end).toISOString().slice(0, 10),
+    range: label(start) + " - " + label(end),
+  };
+}
+
+function weeklySections(stories, history, week) {
+  // Rank practical, illustrated articles above routine updates. Give
+  // prior daily picks a small advantage without crowding out new guides.
+  const candidates = [];
+  function add(item, day, sent) {
+    const quality = (practical.test(item.title) ? 4 : 0) + (item.image ? 2 : 0)
+      + (item.top ? 2 : 0) + (sent ? 1 : 0) - (/forum/i.test(item.source) ? 3 : 0);
+    candidates.push({ ...item, quality, day });
+  }
+  for (const [day, entries] of Object.entries(history)) {
+    // A second Sunday preview or manual send can still show today's picks.
+    if (day !== week.sunday && (day < week.start || day > week.end || new Date(day).getUTCDay() === 0)) continue;
+    for (const entry of entries) {
+      if (!entry.title || !topics.some(topic => topic.id === entry.topic)) continue;
+      add({ ...entry, id: entry.topic, link: urlKey(entry.url), headline: titleKey(entry.title) }, day, true);
+    }
+  }
+  for (const item of stories) add(item, new Date(item.date).toLocaleDateString("sv-SE", { timeZone }), false);
+
+  // Interleave equally rated stories across days, independent of feed order.
+  candidates.sort((a, b) => a.headline.length - b.headline.length ||
+    a.headline.localeCompare(b.headline) || a.link.localeCompare(b.link));
+  const counts = new Map();
+  for (const item of candidates) {
+    const key = item.day + "/" + item.quality;
+    item.round = counts.get(key) || 0;
+    counts.set(key, item.round + 1);
+  }
+  candidates.sort((a, b) => b.quality - a.quality || a.round - b.round);
+
+  const picks = [];
+  const seen = new Set();
+  for (const [perTopic, perSource] of [[1, 1], [2, 1], [4, 2], [weeklyLimit, weeklyLimit]]) {
+    for (const item of candidates) {
+      if (picks.length >= weeklyLimit) break;
+      if (seen.has(item.link) || seen.has(item.headline)) continue;
+      if (picks.filter(p => p.id === item.id).length >= perTopic ||
+          picks.filter(p => p.source === item.source).length >= perSource) continue;
+      seen.add(item.link);
+      seen.add(item.headline);
+      picks.push(item);
+    }
+  }
+  return topics.map(({ id, name }) => ({
+    name, featured: true, items: picks.filter(item => item.id === id),
+  })).filter(section => section.items.length);
+}
+
+function storyRecord(item) {
+  const image = leadImage(item.image);
+  const excerpt = excerptText(item.excerpt);
+  return {
+    url: storyUrl(item.url),
+    title: cappedTitle(item.title),
+    source: String(item.source || "").slice(0, 160),
+    image: image.length <= 2048 ? image : "",
+    topic: item.id,
+    ...(item.top === true && { top: true }),
+    ...(excerpt && { excerpt }),
+  };
+}
+
+export function buildDraft(aggregate, now = new Date(), previous = new Set(), history = {}, forceWeekly = false) {
+  const localDate = localClock(now).date;
+  const week = roundupWeek(localDate, forceWeekly);
+  const pool = feedStories(aggregate, now, previous, week);
+  const sections = week ? weeklySections(pool, history, week) : dailySections(pool);
+  const stories = sections.flatMap(section => section.items.map(item =>
+    storyRecord({ ...item, top: week ? item.top : section.featured })
+  ));
+  let quiet = "";
+  if (week && !stories.length) quiet = "It was a quiet week. There are no stories to round up.";
+  if (!week && stories.length <= 2) quiet = "It was a quiet day. " + (stories.length
+    ? "Here’s what’s new." : "There are no new stories today.");
+  if (guides.length) sections.push({ name: "From our guides", items: dailyGuides(localDate) });
   const day = now.toLocaleDateString("en-US", {
     timeZone, weekday: "short", month: "short", day: "numeric",
   }).replace(/,/g, "");
-  const date = formatDateline(now);
+  const date = week ? "Best of the week · " + week.range : formatDateline(now);
+  const subject = week ? "HA News best of the week: " + week.range : "HA News draft for " + day;
   const text = ["HA News", date];
+  if (quiet) text.push("", quiet);
   const font = "font-family:Arial,sans-serif;font-size:16px;line-height:24px";
   const rows = sections.map(({ name, items, featured }) => {
     text.push("", name);
@@ -147,10 +271,11 @@ export function buildDraft(aggregate, now = new Date(), previous = new Set()) {
     <!--[if mso]><table role="presentation" width="640" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
     <table bgcolor="#ffffff" role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:auto;background:white;text-align:left;color:#193440">
     <tr><td style="${font};padding:24px;background:#193440;color:white"><strong style="font-family:Georgia,serif;font-weight:bold;font-size:34px;line-height:40px">HA News</strong><br>${esc(date)} · DRAFT</td></tr>
+    ${quiet ? `<tr><td style="${font};padding:20px 24px">${esc(quiet)}</td></tr>` : ""}
     ${rows}<tr><td style="${font};padding:24px;background:#e8eef0;font-size:14px">${footer}</td></tr></table>
     <!--[if mso]></td></tr></table><![endif]-->
     </td></tr></table></body></html>`;
-  return { urls, subject: "HA News draft for " + day, html, text: [...text, "", footer].join("\n") };
+  return { stories, urls: stories.map(story => urlKey(story.url)), subject, html, text: [...text, "", footer].join("\n") };
 }
 
 async function readRecord(kv, key) {
@@ -163,26 +288,85 @@ async function readRecord(kv, key) {
   }
 }
 
-async function prepareDraft(env, now) {
+// Older drafts only recorded URLs. Recover titles even from feeds outside
+// the current selection, without writing anything during a preview.
+function feedRecords(aggregate) {
+  const records = new Map();
+  for (const groups of [aggregate?.page?.groups, aggregate?.feeds]) {
+    if (!Array.isArray(groups)) continue;
+    for (const group of groups) {
+      if (!Array.isArray(group?.items)) continue;
+      for (const item of group.items) {
+        const url = urlKey(item?.url);
+        if (!url || typeof item.title !== "string" || !item.title.trim() || records.has(url)) continue;
+        const id = group.id || item.topic || classifyItem(item, group);
+        records.set(url, storyRecord({ ...item, id, source: item.source || group.name }));
+      }
+    }
+  }
+  return records;
+}
+
+// The first send of a new day appends its bucket after older days.
+// Two MiB leaves room for many more than the usual few hundred stories.
+function serializeHistory(history) {
+  const encoder = new TextEncoder();
+  // Reserve space for the outer object and each "YYYY-MM-DD":[] bucket.
+  let remaining = 2 * 1024 * 1024 - 2 - 16 * (historyDays + 1);
+  const kept = {};
+  for (const day of Object.keys(history).sort().reverse()) {
+    const entries = history[day];
+    const items = [];
+    for (const entry of entries) {
+      const size = encoder.encode(JSON.stringify(entry)).length + 1;
+      if (size > remaining) continue;
+      remaining -= size;
+      items.push(entry);
+    }
+    if (items.length) kept[day] = items;
+  }
+  return JSON.stringify(kept);
+}
+
+async function prepareDraft(env, now, forceWeekly = false) {
   const [aggregate, stored] = await Promise.all([
     readFeedsKv(env), readRecord(env.SUBSCRIBERS, "newsletter:history"),
   ]);
   const { date } = localClock(now);
   const history = {};
+  let records;
   const previous = new Set();
-  for (let days = 0; days <= 3; days++) {
+  for (let days = 0; days <= historyDays; days++) {
     const day = new Date(Date.parse(date) - days * 86400000).toISOString().slice(0, 10);
     if (!Array.isArray(stored?.[day])) continue;
-    history[day] = stored[day];
-    if (days > 0) for (const url of history[day]) previous.add(url);
+    history[day] = [];
+    for (const entry of stored[day]) {
+      const url = urlKey(typeof entry === "string" ? entry : entry?.url);
+      if (!url) continue;
+      let record;
+      if (typeof entry?.title === "string" && entry.title && entry.topic) {
+        record = storyRecord({ ...entry, id: entry.topic });
+      } else {
+        records ??= feedRecords(aggregate);
+        record = records.get(url) || { url };
+        if (!record.title && typeof entry?.title === "string") record.title = cappedTitle(entry.title);
+      }
+      previous.add(url);
+      if (record.title) previous.add(titleKey(record.title));
+      history[day].push(record);
+    }
   }
-  return { draft: buildDraft(aggregate, now, previous), history };
+  const draft = buildDraft(aggregate, now, previous, history, forceWeekly);
+  // A weekly edition can still use archived stories during a feed outage.
+  if (!Array.isArray(aggregate?.page?.groups) && !draft.stories.length) return { draft: null, history };
+  return { draft, history };
 }
 
-export async function previewDraft(env) {
-  const { draft } = env.SUBSCRIBERS ? await prepareDraft(env, new Date()) : {};
-  const message = env.SUBSCRIBERS ? "No stories available." : "Draft unavailable. Feed storage is not connected.";
-  return new Response(draft?.html || message, {
+export async function previewDraft(env, now = new Date(), edition) {
+  const { draft } = env.SUBSCRIBERS ? await prepareDraft(env, now, edition === "weekly") : {};
+  const unavailable = env.SUBSCRIBERS ? "Draft unavailable. Feed data could not be read."
+    : "Draft unavailable. Feed storage is not connected.";
+  return new Response(draft?.html || unavailable, {
     status: draft ? 200 : 503,
     headers: {
       "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
@@ -266,11 +450,13 @@ export async function sendDraft(env, mode, now = new Date()) {
   const last = { time: now.toISOString(), date: state.date, mode, subject: draft?.subject || "", status, ok, reason, error };
   const writes = [kv.put("newsletter:last", JSON.stringify(last))];
   if (ok) {
-    history[state.date] = [...new Set([...(history[state.date] || []), ...draft.urls])];
+    const links = new Set(draft.urls);
+    const earlier = (history[state.date] || []).filter(item => !links.has(urlKey(item.url)));
+    history[state.date] = [...draft.stories, ...earlier];
     writes.push(
       kv.put(state.sentKey, last.time, { expirationTtl: 3 * 86400 }),
       kv.put("newsletter:lastOk", JSON.stringify(last)),
-      kv.put("newsletter:history", JSON.stringify(history), { expirationTtl: 4 * 86400 }),
+      kv.put("newsletter:history", serializeHistory(history), { expirationTtl: (historyDays + 1) * 86400 }),
     );
   }
   await Promise.all(writes);

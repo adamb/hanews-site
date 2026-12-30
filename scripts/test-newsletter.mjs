@@ -3,7 +3,7 @@ import { randomUUID, webcrypto } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { featured } from "../data/guides.mjs";
-import { buildDraft, newsletterState, sendDraft } from "../functions/_newsletter.js";
+import { buildDraft, newsletterState, previewDraft, sendDraft } from "../functions/_newsletter.js";
 import { onRequest as api } from "../functions/api/newsletter-draft.js";
 import { onRequest as admin } from "../functions/admin/_middleware.js";
 import { onRequestGet as dashboard } from "../functions/admin/index.js";
@@ -27,6 +27,16 @@ const aggregate = {
     shelf: [item("shelved")],
   },
 };
+
+// Node 18's mock timers cannot freeze Date. Keep explicit dates working.
+function freezeDate(t) {
+  const RealDate = Date;
+  globalThis.Date = class extends RealDate {
+    constructor(...args) { super(...(args.length ? args : [now.getTime()])); }
+    static now() { return now.getTime(); }
+  };
+  t.after(() => { globalThis.Date = RealDate; });
+}
 
 function fixture(t) {
   const data = new Map([["feeds:aggregate", JSON.stringify(aggregate)]]);
@@ -124,6 +134,7 @@ test("provider failure is recorded without marking sent or leaking details, then
 });
 
 test("API requires a configured key, preview never sends, manual ignores request recipient and schedule", async t => {
+  freezeDate(t);
   const { env, calls, data } = fixture(t);
   const headers = { "x-newsletter-key": env.NEWSLETTER_KEY };
   env.NEWSLETTER_KEY = " " + env.NEWSLETTER_KEY + " ";
@@ -157,6 +168,7 @@ test("API requires a configured key, preview never sends, manual ignores request
 });
 
 test("admin cookie, Origin, settings validation, dashboard, preview and send", async t => {
+  freezeDate(t);
   const { env, calls, data } = fixture(t);
   let cookie = "";
   function route(path, fields, source = origin) {
@@ -167,6 +179,7 @@ test("admin cookie, Origin, settings validation, dashboard, preview and send", a
     return admin({ env, request, next: () => dashboard({ env, request }) });
   }
   assert.equal((await route("/newsletter/send", {})).status, 401);
+  assert.doesNotMatch(await (await route("/newsletter/preview?edition=weekly")).text(), /Best of the week/);
   assert.doesNotMatch(await (await route("/newsletter/preview")).text(), /Top stories/);
   const login = await route("/login", { password: env.ADMIN_PASSWORD });
   cookie = login.headers.get("set-cookie").split(";")[0];
@@ -188,6 +201,13 @@ test("admin cookie, Origin, settings validation, dashboard, preview and send", a
   assert.match(html, /Last sent/);
   assert.match(html, /Sending now counts/);
   assert.match(html, /Schedule saved/);
+  assert.match(html, /Sunday: weekly roundup/);
+  assert.ok(html.includes('href="/admin/newsletter/preview?edition=weekly"'));
+  const beforeWeekly = [...data];
+  const weekly = await route("/newsletter/preview?edition=weekly");
+  assert.equal(weekly.status, 200);
+  assert.match(await weekly.text(), /Best of the week/);
+  assert.deepEqual([...data], beforeWeekly);
   assert.match(html, /1 OK · 1 failed/);
   assert.match(html, /&lt;low&gt; — &lt;error&gt;/);
   assert.ok(!html.includes(env.NEWSLETTER_KEY));
@@ -261,21 +281,258 @@ test("manual delivery counts today, survives a later failed attempt and trims se
   assert.equal((await sendDraft(env, "scheduled", now)).reason, "already-sent");
 });
 
-test("successful URL history favors unseen stories for three local days, then expires", async t => {
+test("normalized URLs and titles deduplicate across sources without losing query values", () => {
+  const draft = sampleDraft([
+    item("Sensor – Setup!", { url: origin + "/watch/?v=1&utm_source=site#top" }),
+    item("SENSOR   setup", { url: origin + "/cross-post" }),
+    item("Different headline", { url: origin + "/watch?UTM_campaign=weekly&v=1" }),
+    item("Second video", { url: origin + "/watch?v=2" }),
+  ]);
+  assert.deepEqual(draft.urls, [origin + "/watch?v=1", origin + "/watch?v=2"]);
+  assert.doesNotMatch(draft.text, /cross-post|Different headline/);
+});
+
+test("legacy same-day URLs survive migration and recover titles in read-only previews", async t => {
   const { env, data, calls } = fixture(t);
-  const feed = { page: { groups: [{ id: "energy", items: Array.from({ length: 8 }, (_, i) => item("pick" + i)) }] } };
-  data.set("feeds:aggregate", JSON.stringify(feed));
+  const key = "newsletter:history";
+  const day = "2026-12-30";
+  const legacy = JSON.stringify({ [day]: [origin + "/old/?utm_medium=email#top", origin + "/missing"] });
+  data.set(key, legacy);
+  const feed = items => data.set("feeds:aggregate", JSON.stringify({ page: { groups: [{ id: "energy", items }] } }));
+  feed([item("Old story", { url: origin + "/old" }), item("OLD Story!", { url: origin + "/mirror" }), item("Fresh")]);
+  const put = t.mock.method(env.SUBSCRIBERS, "put");
+  const preview = await previewDraft(env, now);
+  assert.equal(preview.status, 200);
+  const html = await preview.text();
+  assert.match(html, /Fresh/);
+  assert.doesNotMatch(html, /old story|mirror/i);
+  assert.equal(put.mock.callCount(), 0);
+  assert.equal(calls.length, 0);
+  assert.ok((await sendDraft(env, "manual", now)).sent);
+  const entries = JSON.parse(data.get(key))[day];
+  assert.deepEqual(entries.map(e => e.url).sort(), [origin + "/Fresh", origin + "/missing", origin + "/old"]);
+  assert.equal(entries.find(e => e.url.endsWith("/old")).title, "Old story");
+  assert.equal(put.mock.calls.find(c => c.arguments[0] === key).arguments[2].expirationTtl, 15 * 86400);
+  feed([item("Old story"), item("Renamed", { url: origin + "/missing/" }),
+    item("FRESH!", { url: origin + "/other" }), item("New title", { url: origin + "/Fresh/?utm_id=1" })]);
+  assert.match(await (await previewDraft(env, now)).text(), /quiet day/);
+  assert.ok((await sendDraft(env, "manual", now)).sent);
+  for (const part of [calls[1].body.text, calls[1].body.html]) {
+    assert.match(part, /quiet day.*no new stories/);
+    assert.match(part, /From our guides/);
+    assert.doesNotMatch(part, /Top stories|Energy &|example\.test/);
+  }
+  assert.equal(JSON.parse(data.get(key))[day].length, 3);
+});
+
+test("bounded history prioritizes recent sends and caps long titles", async t => {
+  const { env, data } = fixture(t);
+  const key = "newsletter:history";
+  const old = Array.from({ length: 1100 }, (_, i) => origin + "/" + i + "/" + "x".repeat(2000));
+  data.set(key, JSON.stringify({ "2026-12-29": old }));
+  const items = Array.from({ length: 6 }, (_, i) => item(
+    i ? "Meter project " + i : "a".repeat(400),
+    {
+      url: origin + "/latest-" + i, image: origin + "/images/" + "a".repeat(180) + ".jpg",
+      source: "DIY journal " + i, excerpt: "Useful detail. ".repeat(16),
+    },
+  ));
+  data.set("feeds:aggregate", JSON.stringify({ page: { groups: [{ id: "energy", items }] } }));
+  assert.ok((await sendDraft(env, "manual", now)).sent);
+  const history = JSON.parse(data.get(key));
+  assert.ok(Buffer.byteLength(data.get(key)) <= 2 * 1024 * 1024);
+  assert.deepEqual(history["2026-12-30"].map(entry => entry.url), items.map(entry => entry.url));
+  assert.equal(history["2026-12-30"][0].title.length, 256);
+  assert.ok(history["2026-12-29"].length > 1000);
+  assert.doesNotMatch(await (await previewDraft(env, now)).text(), /latest/);
+});
+
+test("scheduled drafts exclude the past 14 local days without filling empty sections", async t => {
+  const { env, data, calls } = fixture(t);
+  const items = Array.from({ length: 8 }, (_, i) => item("pick" + i));
+  data.set("feeds:aggregate", JSON.stringify({ page: { groups: [{ id: "energy", items }] } }));
   const send = async offset => {
     const date = new Date(now.getTime() + offset * 86400000);
     assert.ok((await sendDraft(env, "scheduled", date)).sent);
-    return calls.at(-1).body.text;
+    return calls.at(-1).body;
   };
-  assert.match(await send(0), /Top stories\n\npick0/);
-  const next = await send(3);
-  assert.match(next, /Top stories\n\npick6/);
-  assert.match(next, /Energy & Power\n\npick/);
-  assert.match(await send(7), /Top stories\n\npick0/);
-  assert.equal(Object.keys(JSON.parse(data.get("newsletter:history"))).length, 1);
+  assert.match((await send(0)).text, /Top stories\n\npick0/);
+  const next = await send(1);
+  for (const part of [next.text, next.html]) {
+    assert.match(part, /quiet day/);
+    assert.match(part, /pick6.*pick7/s);
+    assert.doesNotMatch(part, /pick[0-5]|Energy &/);
+  }
+  assert.doesNotMatch((await send(14)).text, /Top stories|pick/);
+  assert.match((await send(15)).text, /Top stories\n\npick0/);
+  assert.ok(!JSON.parse(data.get("newsletter:history"))["2026-12-30"]);
+});
+
+test("missing or unreadable feeds return 503 and leave scheduled delivery retryable", async t => {
+  freezeDate(t);
+  const { env, data, calls } = fixture(t);
+  const request = () => api({ env, request: new Request(origin + "/api/newsletter-draft", {
+    method: "POST", headers: { "x-newsletter-key": env.NEWSLETTER_KEY },
+    body: JSON.stringify({ mode: "scheduled" }),
+  }) });
+  for (const raw of [null, "{", "{}"]) {
+    data.set("feeds:aggregate", raw);
+    const response = await request();
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).reason, "no-stories");
+    assert.equal((await previewDraft(env, now)).status, 503);
+    assert.equal((await newsletterState(env.SUBSCRIBERS, now)).sentToday, false);
+    assert.ok(!data.has("newsletter:history"));
+  }
+  assert.equal(calls.length, 0);
+  data.set("feeds:aggregate", JSON.stringify(aggregate));
+  assert.ok((await sendDraft(env, "scheduled", new Date("2026-12-30T12:01Z"))).sent);
+  assert.equal(calls.length, 1);
+});
+
+test("empty feeds yield a successful quiet draft through the API", async t => {
+  freezeDate(t);
+  const { env, data, calls } = fixture(t);
+  data.set("feeds:aggregate", JSON.stringify({ page: { groups: [] } }));
+  const response = await api({ env, request: new Request(origin + "/api/newsletter-draft", {
+    method: "POST", headers: { "x-newsletter-key": env.NEWSLETTER_KEY },
+    body: JSON.stringify({ mode: "manual" }),
+  }) });
+  assert.equal(response.status, 200);
+  assert.ok((await response.json()).sent);
+  assert.match(calls[0].body.html, /quiet day/);
+  assert.match(calls[0].body.text, /quiet day/);
+  assert.deepEqual(JSON.parse(data.get("newsletter:history")), {});
+});
+
+const sunday = new Date("2027-01-03T11:00:00Z");
+
+test("Sunday can use history alone, with daily leads, cleaned excerpts and balanced days", async t => {
+  const { env, data, calls } = fixture(t);
+  const days = ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"];
+  data.delete("feeds:aggregate");
+  assert.equal((await sendDraft(env, "scheduled", sunday)).reason, "no-stories");
+  for (const day of days) {
+    const items = Array.from({ length: 6 }, (_, i) => item(day + " project " + (5 - i), {
+      date: day + "T10:00Z", excerpt: "Useful instructions https://example.test/ad " + "detail ".repeat(50),
+    }));
+    data.set("feeds:aggregate", JSON.stringify({ page: { groups: [{ id: "energy", items }] } }));
+    assert.ok((await sendDraft(env, "scheduled", new Date(day + "T11:00Z"))).sent);
+    const entries = JSON.parse(data.get("newsletter:history"))[day];
+    assert.equal(entries.filter(entry => entry.top).length, 4);
+    assert.match(entries[0].excerpt, /^Useful instructions detail/);
+    assert.ok(entries[0].excerpt.length <= 240);
+  }
+  data.delete("feeds:aggregate");
+  assert.ok((await sendDraft(env, "scheduled", sunday)).sent);
+  const weekly = calls.at(-1).body;
+  const headlines = weekly.text.split("\n").filter(line => / project \d$/.test(line));
+  for (const day of days) assert.equal(headlines.filter(line => line.startsWith(day)).length, 2);
+  assert.doesNotMatch(weekly.text, /project [01]|example.test\/ad/);
+  for (const part of [weekly.text, weekly.html]) assert.match(part, /Useful instructions detail/);
+});
+
+test("Sunday follows Puerto Rico midnight and includes only the completed local week", () => {
+  const items = [
+    item("Too early", { date: "2026-12-27T03:59:59Z" }),
+    item("First minute", { date: "2026-12-27T04:00:00Z" }),
+    item("Saturday night", { date: "2027-01-03T03:59:59Z" }),
+    item("Sunday morning", { date: "2027-01-03T04:00:00Z" }),
+    item("Undated", { date: "" }),
+  ];
+  const feed = { page: { groups: [{ id: "energy", items }] } };
+  assert.match(buildDraft(feed, new Date("2027-01-03T03:59:59Z")).subject, /draft for Sat Jan 2/);
+  for (const instant of ["2027-01-03T04:00:00Z", "2027-01-04T03:59:59Z"]) {
+    const draft = buildDraft(feed, new Date(instant));
+    assert.equal(draft.subject, "HA News best of the week: Dec 27 - Jan 2");
+    assert.equal(draft.stories.length, 2);
+    for (const part of [draft.text, draft.html]) {
+      assert.match(part, /Best of the week/);
+      assert.match(part, /First minute/);
+      assert.match(part, /Saturday night/);
+      assert.doesNotMatch(part, /Too early|Sunday morning|Undated|Top stories/);
+    }
+  }
+  assert.match(buildDraft(feed, new Date("2027-01-04T04:00:00Z")).subject, /draft for Mon Jan 4/);
+});
+
+test("weekly picks favor strong stories, span topics and deduplicate across sources", () => {
+  const feed = structuredClone(aggregate);
+  feed.page.groups.find(g => g.id === "energy").items.push(
+    item("How to fix a meter", { url: origin + "/meter?utm_campaign=a" }),
+    item("How to fix a meter!", { url: origin + "/mirror" }),
+    item("How to fix a different meter", { url: origin + "/meter/#copy" }),
+  );
+  const draft = buildDraft(feed, sunday);
+  assert.equal(draft.stories.length, 12);
+  assert.equal(draft.stories.filter(s => s.title.includes("meter")).length, 1);
+  assert.equal(new Set(draft.urls).size, 12);
+  assert.match(draft.text, /Home Assistant.*Matter & Thread.*Energy & Power/s);
+  assert.doesNotMatch(draft.text, /Top stories/);
+});
+
+test("Sunday combines archived daily stories, legacy metadata and unsent stories, then Monday excludes all", async t => {
+  const { env, data, calls } = fixture(t);
+  const key = "newsletter:history";
+  const old = item("Original Headline", { source: "Original source", image: origin + "/original.jpg" });
+  const daily = item("Thursday pick");
+  data.set(key, JSON.stringify({
+    "2026-12-30": [old.url + "/?utm_medium=email", origin + "/unresolved"],
+    "2026-12-27": [{ ...item("Last roundup"), topic: "energy" }],
+  }));
+  data.set("feeds:aggregate", JSON.stringify({
+    feeds: [{ name: old.source, items: [{ ...old, topic: "energy" }] }],
+    page: { groups: [{ id: "networking", items: [daily] }] },
+  }));
+  assert.ok((await sendDraft(env, "scheduled", new Date("2026-12-31T11:00Z"))).sent);
+  const archive = JSON.parse(data.get(key));
+  assert.deepEqual(archive["2026-12-30"][0], {
+    url: old.url, title: old.title, image: old.image, source: old.source, topic: "energy",
+  });
+  assert.equal(archive["2026-12-30"][1].url, origin + "/unresolved");
+  const unsent = item("How to build a sensor", { date: "2027-01-02T16:00Z" });
+  const feed = items => data.set("feeds:aggregate", JSON.stringify({ page: { groups: [{ id: "diy", items }] } }));
+  feed([unsent, item("ORIGINAL headline!", { url: origin + "/mirror" }), item("Last roundup")]);
+  assert.equal((await sendDraft(env, "scheduled", new Date("2027-01-03T10:59Z"))).reason, "wrong-hour");
+  assert.ok((await sendDraft(env, "scheduled", sunday)).sent);
+  assert.equal((await sendDraft(env, "scheduled", sunday)).reason, "already-sent");
+  const weekly = calls[1].body;
+  assert.equal(weekly.to, env.NEWSLETTER_DRAFT_TO);
+  assert.equal(weekly.subject, "HA News best of the week: Dec 27 - Jan 2");
+  assert.ok(weekly.html.includes(old.image));
+  assert.match(weekly.text, /Networking & Wi-Fi.*Thursday pick.*Energy & Power.*Original Headline.*Original source.*DIY & Sensors.*How to build a sensor/s);
+  assert.doesNotMatch(weekly.text, /mirror|Last roundup|unresolved/);
+  const after = JSON.parse(data.get(key));
+  assert.deepEqual(after["2026-12-30"], archive["2026-12-30"]);
+  assert.deepEqual(after["2026-12-31"], archive["2026-12-31"]);
+  assert.equal(after["2027-01-03"].length, 3);
+  assert.match(await (await previewDraft(env, sunday)).text(), /How to build a sensor/);
+  assert.deepEqual(JSON.parse(data.get(key)), after);
+  feed([old, daily, unsent, item("HOW TO BUILD A SENSOR!"), item("Renamed", { url: unsent.url + "/#copy" }), item("Monday pick")]);
+  assert.ok((await sendDraft(env, "scheduled", new Date("2027-01-04T11:00Z"))).sent);
+  assert.match(calls[2].body.text, /Monday pick/);
+  assert.doesNotMatch(calls[2].body.text.split("From our guides")[0], /Thursday pick|Original Headline|sensor|Renamed/i);
+});
+
+test("weekly API previews require auth, never write, and do not change the manual edition", async t => {
+  freezeDate(t);
+  const { env, data, calls } = fixture(t);
+  const url = origin + "/api/newsletter-draft?preview=1&edition=weekly";
+  const preview = headers => api({ env, request: new Request(url, { headers }) });
+  const put = t.mock.method(env.SUBSCRIBERS, "put");
+  assert.equal((await preview({})).status, 403);
+  const response = await preview({ "x-newsletter-key": env.NEWSLETTER_KEY });
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Best of the week/);
+  assert.equal(put.mock.callCount(), 0);
+  assert.equal(calls.length, 0);
+  data.set("newsletter:settings", JSON.stringify({ sendHourLocal: 9 }));
+  assert.equal((await sendDraft(env, "scheduled", sunday)).reason, "wrong-hour");
+  assert.ok((await sendDraft(env, "manual", sunday)).sent);
+  assert.match(calls[0].body.subject, /best of the week/);
+  assert.equal((await sendDraft(env, "scheduled", new Date("2027-01-03T13:00Z"))).reason, "already-sent");
+  assert.ok((await sendDraft(env, "manual", new Date("2027-01-04T11:00Z"))).sent);
+  assert.match(calls[1].body.subject, /draft for Mon/);
 });
 
 test("lead diversity, future timestamps, rotating guides and email markup", () => {
@@ -343,9 +600,9 @@ test("omit promo excerpts and generic art while preserving useful prose", () => 
 
 test("malformed aggregates and send records are ignored, KV failures propagate", async t => {
   const { env, data } = fixture(t);
-  assert.equal(buildDraft({ page: { groups: {} } }, now), null);
-  assert.equal(sampleDraft({}), null);
-  assert.equal(sampleDraft([null, { title: {} }]), null);
+  assert.match(buildDraft({ page: { groups: {} } }, now).text, /quiet day/);
+  assert.deepEqual(sampleDraft({}).urls, []);
+  assert.deepEqual(sampleDraft([null, { title: {} }]).urls, []);
   assert.ok(sampleDraft([null, item("Guide")]));
   for (const record of [{ date: "2026-12-30" }, { time: now.toISOString() }]) {
     data.set("newsletter:lastOk", JSON.stringify({ ok: true, ...record }));
