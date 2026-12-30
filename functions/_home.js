@@ -1,3 +1,5 @@
+import { signup } from "./_signup.js";
+import { featured, recentBriefs } from "../data/guides.mjs";
 import {
   SHORT_CACHE, esc, finish, formatAst, isLowPriority, methodNotAllowed,
   prepareFeedItems, readFeedsKv, safeImageUrl,
@@ -88,6 +90,7 @@ const paths = {
   theme: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
   pulse: "M1 12h5l4-9 4 18 4-9h5",
+  book: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
   grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   "matter-thread": "M12 3v9l-8 5m8-5 8 5M5 8l7-5 7 5M4 12v5l5 4m6 0 5-4v-5",
   networking: "M2 8q10-9 20 0M5 12q7-7 14 0M8 16q4-4 8 0M12 20h.1",
@@ -135,24 +138,43 @@ function card(item, style, eager = false, highlighted = false) {
     </a></article>`;
 }
 
-function signup() {
-  return `<section id="subscribe">
-    <div><h2>${icon("mail")} The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
-    <form action="/subscribe" method="post" class="sub-form">
-      <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
-      <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
-      <button type="submit" class="primary">Subscribe</button>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-size="flexible" data-appearance="interaction-only"></div>
-      <p class="sub-status" role="status"></p>
-    </form></section>`;
-}
-
 function filters(data, selected) {
-  return `<nav class="filters" aria-label="Filter stories">${[
+  return `<nav class="filters" aria-label="Filter stories"><a href="#our-guides">${icon("book")}Our Guides</a>${[
     { id: "", name: "All stories", items: data.stories }, ...data.groups,
   ].map(({ id, name, items }) => `<a href="${esc(id ? "?topic=" + id : data.path)}" data-filter="${esc(id)}" ${selected === id ? 'aria-current="true"' : ""}>
     ${icon(id || "grid")}${esc(name)} <small>${items.length}</small></a>`).join("")}</nav>`;
 }
+
+const guideIcons = {
+  "Networking & OpenWrt": "networking", "Home Assistant": "home",
+  "Matter & Thread": "matter-thread", "Buying guides": "buying",
+  "ESPHome & DIY": "diy", Energy: "energy",
+};
+const ourGuides = `<section id="our-guides" aria-labelledby="guides-title">
+  <div class="guide-heading">
+    <h2 id="guides-title">Our Guides</h2>
+    <a href="/explainers">Browse all guides →</a>
+  </div>
+  <p>Practical guides written by HA News to help you choose, install and fix smart home gear.</p>
+  <div class="guide-filters" role="group" aria-label="Filter guides" hidden>
+    ${["", ...Object.keys(guideIcons)].map(topic =>
+      `<button type="button" data-guide-filter="${esc(topic)}" aria-pressed="${!topic}">${esc(topic || "All guides")}</button>`).join("")}
+  </div>
+  <div class="guide-grid" id="guide-grid">${featured.map(g => `
+    <a class="guide" data-guide="${esc(g.topic)}" href="/${esc(g.slug)}">
+      <span class="guide-art" aria-hidden="true">${icon(guideIcons[g.topic])}${g.image ?
+        `<img src="${esc(g.image)}" alt="" loading="lazy" decoding="async">` : ""}</span>
+      <span class="tag">${esc(g.topic)}</span>
+      <h3>${esc(g.label)}</h3>
+      <p>${esc(g.summary)}</p>
+    </a>`).join("")}
+  </div>
+  <button type="button" class="guide-more" aria-controls="guide-grid" aria-expanded="false" hidden>Show all ${featured.length} guides</button>
+  <div class="past">
+    <div class="guide-heading"><h3>Past briefs</h3><a href="/explainers#briefs">Brief archive →</a></div>
+    <div>${recentBriefs.map(b => `<a href="/${esc(b.slug)}"><small>${esc(b.date)}</small>${esc(b.title)}</a>`).join("")}</div>
+  </div>
+</section>`;
 
 function magazine(data, selected, stories) {
   const [lead, ...rail] = highlights(stories, 5);
@@ -161,6 +183,7 @@ function magazine(data, selected, stories) {
   return `${filters(data, selected)}
     <div class="spread">${card(lead, "cover", true)}
     ${rail.length ? `<section><h2 class="rule">Top stories</h2>${rail.map(i => card(i, "side")).join("")}</section>` : ""}</div>
+    ${ourGuides}
     ${rest.length ? `<h2 class="rule">More in ${esc(topics.get(selected) || "smart home")}</h2>` : ""}
     ${grid(rest.slice(0, 6))}${signup()}${grid(rest.slice(6))}`;
 }
@@ -173,9 +196,10 @@ function dashboard({ groups, stories }, updated) {
     <div class="bento">
       ${picks.map((i, n) => card(i, "glass", !n)).join("")}
       <div class="stats">${icon("pulse")}<strong>${stories.length}</strong> stories from ${new Set(stories.map(i => i.source)).size} sources</div>
-      ${modules.length ? `<nav class="jump" aria-label="Jump to topic">${modules.map(g =>
+      ${modules.length ? `<nav class="jump" aria-label="Jump to topic"><a href="#our-guides">${icon("book")}Our Guides</a>${modules.map(g =>
         `<a href="#${esc(g.id)}">${icon(g.id)}${esc(g.name)}</a>`).join("")}</nav>` : ""}
     </div>
+    ${ourGuides}
     ${modules.map(({ id, name, items }, n) => {
       const [spot] = highlights(items, 1);
       const rows = items.filter(i => i !== spot);
@@ -190,14 +214,15 @@ function stream(data, selected, stories) {
   const picks = !selected && stories.length > 4 ? highlights(stories, 3) : [];
   const count = stories.length - picks.length;
   const eagerRow = picks.length ? null : stories.find(item => item.image);
+  const rows = stories.map(i => card(i, "row", i === eagerRow, picks.includes(i)));
   const strip = picks.length ? `<section class="highlights"><h2 class="label">${icon("pulse")} Highlights</h2>
     <div class="strip">${picks.map((i, n) => card(i, "flash", !n)).join("")}</div></section>` : "";
-  return `${strip}
+  return `${strip}${ourGuides}
     <div class="workspace">
       <aside><label hidden class="search">${icon("search")}<input type="search" aria-label="Search stories" placeholder="Search stories"></label>
         ${filters(data, selected)}</aside>
       <section class="results"><h2 class="label" aria-live="polite">Latest stories · ${count}</h2>
-        ${stories.map(i => card(i, "row", i === eagerRow, picks.includes(i))).join("")}
+        ${rows.join("")}
         <p hidden id="empty">No matches. Try another topic or search term.</p>
       </section>
     </div>${signup()}`;
@@ -210,7 +235,7 @@ export function renderHome(aggregate, version, filter = "", path = `/v${version}
   const stories = group?.items || data.stories;
   const updated = Date.parse(aggregate.refreshedAt) ?
     `<span class="updated">Updated ${esc(formatAst(aggregate.refreshedAt, false))}</span>` : "";
-  const content = !stories.length ? `<h2>Stories are updating</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>${signup()}`
+  const content = !stories.length ? `<h2>Stories are updating</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>${ourGuides}${signup()}`
     : version === 1 ? magazine(data, selected, stories)
     : version === 2 ? dashboard(data, updated) : stream(data, selected, stories);
   return `<!doctype html>
@@ -220,6 +245,7 @@ export function renderHome(aggregate, version, filter = "", path = `/v${version}
 <meta name="description" content="Follow Home Assistant, Matter, home networking and DIY projects with practical guides, fixes and buying advice.">
 <link rel="canonical" href="https://hanews.org/">
 <link rel="stylesheet" href="/home.css">
+<link rel="stylesheet" href="/guides.css">
 <script src="/ga.js" defer></script>
 <script src="/home.js" defer></script>
 <script src="/subscribe.js" defer></script>
@@ -228,7 +254,7 @@ export function renderHome(aggregate, version, filter = "", path = `/v${version}
 <a class="skip" href="#main">Skip to stories</a>
 <header><div class="wrap mast">
 <h1><a href="/">${icon("home")}HA News</a></h1>
-<nav class="switch" aria-label="Compare layouts">${[1,2,3].map(v => `<a href="/v${v}" ${version === v ? 'aria-current="page"' : ""}>V${v}</a>`).join("")}<a href="/feeds">Feeds</a></nav>
+<nav class="switch" aria-label="Layouts and sections">${[1,2,3].map(v => `<a href="/v${v}" ${version === v ? 'aria-current="page"' : ""}>V${v}</a>`).join("")}<a href="/feeds">Feeds</a></nav>
 <a class="extra" href="/explainers">Guides</a><a class="extra" href="/about">About</a><a class="extra" href="/advertise">Advertise</a>
 <button type="button" hidden id="theme" aria-label="Dark mode">${icon("theme")}</button>
 <a class="primary" href="#subscribe">${icon("mail")} Subscribe</a>

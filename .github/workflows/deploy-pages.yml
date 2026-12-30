@@ -32,6 +32,9 @@ jobs:
       - name: Generate sitemap.xml
         run: python3 scripts/generate-sitemap.py
 
+      - name: Generate guide catalog and brief archive
+        run: node scripts/build-guides.mjs
+
       - name: Deploy to Pages project hanews
         uses: cloudflare/wrangler-action@v3
         with:
