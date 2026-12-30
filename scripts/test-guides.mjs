@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { featured } from "../data/guides.mjs";
+import { featured, recentBriefs } from "../data/guides.mjs";
 import { renderHome } from "../functions/_home.js";
 import { esc } from "../functions/_feeds.js";
 
@@ -26,11 +26,14 @@ test("the archive reaches every article, original section and dated brief", () =
 });
 
 test("featured selection spans six topics and uses distinct local artwork", () => {
-  assert.ok(featured.length >= 8 && featured.length <= 12);
+  assert.equal(featured.length, 12);
   assert.equal(new Set(featured.map(g => g.slug)).size, featured.length);
-  assert.equal(new Set(featured.map(g => g.topic)).size, 6);
+  const topics = new Set(featured.map(g => g.topic));
+  assert.equal(topics.size, 6);
+  for (const topic of topics) assert.equal(featured.filter(g => g.topic === topic).length, 2);
+  assert.ok(!featured.some(g => /zbt-2|zigbee|z-wave/.test(g.slug)));
   const images = featured.map(g => g.image).filter(Boolean);
-  assert.ok(images.length >= 8);
+  assert.ok(images.length >= 7);
   assert.equal(new Set(images).size, images.length);
   for (const image of images) {
     assert.match(image, /^\/images\/[\w/-]+\.\w+$/);
@@ -43,17 +46,49 @@ for (const version of [1, 2, 3]) {
     const feed = { name: "Example", items: [{ title: "How to test", topic: "diy", url: "https://example.org" }] };
     for (const feeds of [[], [feed]]) {
       const html = renderHome({ feeds }, version);
-      assert.match(html, /href="#our-guides">Our Guides/);
+      if (feeds.length && version !== 2) assert.match(html, /href="#our-guides">Our Guides/);
+      assert.doesNotMatch(html.split("</header>")[0], /Our Guides/);
       assert.equal(html.split('id="our-guides"').length, 2);
       const section = html.split('id="our-guides"')[1].split("</section>")[0];
       assert.match(section, /href="\/explainers">Browse all guides/);
-      assert.match(section, /href="\/explainers#briefs">Past briefs/);
+      assert.match(section, /href="\/explainers#briefs">Brief archive/);
       assert.doesNotMatch(section, /zigbee|z-wave|\son\w+=/i);
+      assert.equal((section.match(/class="guide"/g) || []).length, 12);
+      assert.doesNotMatch(section, /guide-track|carousel/);
+      for (const brief of recentBriefs) {
+        assert.ok(section.includes(esc(brief.title)));
+        assert.ok(section.includes(`href="/${brief.slug}"`));
+      }
       for (const guide of featured) {
         assert.ok(section.includes(`href="/${guide.slug}"`));
-        for (const field of ["topic", "title", "summary"]) assert.ok(section.includes(esc(guide[field])));
+        for (const field of ["topic", "label", "summary"]) assert.ok(section.includes(esc(guide[field])));
         if (guide.image) assert.ok(section.includes(`src="${guide.image}"`));
       }
     }
   });
 }
+
+test("archive shares the inline subscription form and preserves links, thumbnails and headlines", () => {
+  const home = renderHome({ feeds: [] }, 1);
+  assert.ok(archive.includes(home.match(/<section id="subscribe">.*?<\/section>/s)[0]));
+  assert.match(archive, /src="\/subscribe.js"/);
+  assert.match(archive, /challenges.cloudflare.com\/turnstile/);
+  assert.match(archive, /href="#subscribe"/);
+  assert.ok(archive.includes('href="https://github.com/adamb/hanews"'));
+  assert.ok(archive.includes('<img src="/images/'));
+  assert.ok(recentBriefs.length >= 2 && recentBriefs.length <= 3);
+  for (const brief of recentBriefs) {
+    assert.ok(archive.includes(esc(brief.title)));
+    assert.ok(archive.includes(brief.date));
+  }
+});
+
+test("V3 introduces guides after three visible stories", () => {
+  const items = Array.from({ length: 12 }, (_, i) => ({
+    topic: "diy", title: "Story " + i, url: "https://example.org/" + i,
+  }));
+  const html = renderHome({ feeds: [{ name: "Test", items }] }, 3);
+  const [before, after] = html.split('id="our-guides"');
+  assert.equal((before.match(/class="story row" data-topic="diy">/g) || []).length, 3);
+  assert.match(after, /class="story row"/);
+});

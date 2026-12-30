@@ -1,6 +1,5 @@
 // node scripts/render-home-preview.mjs feeds-aggregate.json /tmp/ha-preview
 import { readFile, mkdir, writeFile, copyFile } from "node:fs/promises";
-import { featured } from "../data/guides.mjs";
 import { dirname } from "node:path";
 import { renderHome } from "../functions/_home.js";
 
@@ -20,8 +19,8 @@ await mkdir(target, { recursive: true });
 for (const file of ["home.css", "guides.css", "home.js", "subscribe.js"]) {
   await copyFile(new URL("../" + file, import.meta.url), target + "/" + file);
 }
-for (const { image } of featured) {
-  if (!image) continue;
+const archive = await readFile(new URL("../explainers.html", import.meta.url), "utf8");
+for (const [, image] of archive.matchAll(/<img src="(\/images\/[\w/.-]+)"/g)) {
   await mkdir(dirname(target + image), { recursive: true });
   await copyFile(new URL(".." + image, import.meta.url), target + image);
 }
@@ -37,7 +36,6 @@ function localize(html) {
     .replaceAll('href="/"', 'href="v1.html"')
     .replaceAll('href="/', 'href="https://hanews.org/');
 }
-const archive = await readFile(new URL("../explainers.html", import.meta.url), "utf8");
 await writeFile(target + "/explainers.html", localize(archive));
 
 async function writePreview(version, topic = "") {

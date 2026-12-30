@@ -1,5 +1,5 @@
 (() => {
-  for (const img of document.querySelectorAll(".photo img, .guide-art img")) {
+  for (const img of document.querySelectorAll(".photo img, .guide-art img, .directory img")) {
     const ready = () => {
       if (img.naturalWidth < 60 || img.naturalHeight < 60) {
         img.remove();
@@ -64,21 +64,18 @@
     window.addEventListener("resize", syncFade);
   }
 
-  const track = document.querySelector("#guide-track");
-  if (track) {
-    const controls = document.querySelector(".guide-controls");
-    const [previous, next] = controls.querySelectorAll("button");
-    const sync = () => {
-      controls.hidden = track.scrollWidth <= track.clientWidth;
-      previous.disabled = track.scrollLeft < 1;
-      next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
-    };
-    const move = direction => track.scrollBy({ left: direction * track.clientWidth });
-    previous.onclick = () => move(-1);
-    next.onclick = () => move(1);
-    track.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync);
-    sync();
+  const guideFilters = document.querySelector(".guide-filters");
+  if (guideFilters) {
+    const cards = document.querySelectorAll("[data-guide]");
+    const buttons = guideFilters.querySelectorAll("button");
+    guideFilters.hidden = false;
+    for (const button of buttons) {
+      button.onclick = () => {
+        const topic = button.dataset.guideFilter;
+        for (const card of cards) card.hidden = !!topic && card.dataset.guide !== topic;
+        for (const choice of buttons) choice.setAttribute("aria-pressed", choice === button);
+      };
+    }
   }
 
   const search = document.querySelector(".search");
@@ -101,6 +98,11 @@
         || (topic && row.dataset.topic !== topic) || !text.includes(query);
       if (!row.hidden) count++;
     }
+    // Keep the guide block below the first search results, even after a filter change.
+    const guides = document.querySelector("#our-guides");
+    const visible = rows.filter(({ row }) => !row.hidden);
+    const after = visible[Math.min(2, visible.length - 1)]?.row || document.querySelector("#empty");
+    if (after.nextElementSibling !== guides) after.after(guides);
     document.querySelector(".results h2").textContent = (query ? "Matches" : "Latest stories") + " · " + count;
     document.querySelector("#empty").hidden = count > 0 || !query;
   }
