@@ -7,40 +7,31 @@
   <meta name="description" content="Home Assistant Green explained: the official pre-built hub from Nabu Casa, its Rockchip RK3566 specs, no built-in Zigbee or Thread radio, setup steps, and how it compares with a Raspberry Pi and the discontinued Yellow.">
   <link rel="canonical" href="https://hanews.org/home-assistant-green">
   <meta name="robots" content="index, follow">
-  <link rel="stylesheet" href="styles.css">
-  <script src="/ga.js" defer></script>
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Home Assistant Green: what it is and who should buy one (2026)", "image": "https://hanews.org/images/ha-green-front.jpg", "datePublished": "2026-11-03", "dateModified": "2026-11-03", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/home-assistant-green"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is the Home Assistant Green worth it compared with a Raspberry Pi?", "acceptedAnswer": {"@type": "Answer", "text": "Green trades flexibility for time. A Raspberry Pi 4 or 5 needs a power supply, a microSD card, a case and a HAOS image flashed with Raspberry Pi Imager before it runs Home Assistant. Green arrives with Home Assistant OS installed and boots from 32 GB of eMMC instead of a card, at the cost of the Pi's GPIO header and its upgrade path."}}, {"@type": "Question", "name": "Does Home Assistant Green have Zigbee or Thread built in?", "acceptedAnswer": {"@type": "Answer", "text": "No. Green has no Zigbee or Thread radio. You add a Home Assistant Connect ZBT-2 over USB for either protocol, and it runs one of the two at a time, not both. Z-Wave needs a separate USB stick such as the Connect ZWA-2."}}, {"@type": "Question", "name": "What do I need to add to the Home Assistant Green to control Zigbee devices?", "acceptedAnswer": {"@type": "Answer", "text": "One USB coordinator, such as the Connect ZBT-2, on a short extension cable away from USB 3 ports. Home Assistant usually discovers it automatically; otherwise add the Zigbee Home Automation integration and create a network."}}, {"@type": "Question", "name": "What is Home Assistant, in one paragraph, and do I need a subscription?", "acceptedAnswer": {"@type": "Answer", "text": "Home Assistant is open-source home automation software that runs on your own hardware and keeps automations local. It is free; a Nabu Casa cloud subscription is optional and only buys remote access and voice-assistant cloud hooks. Green does not include a subscription."}}, {"@type": "Question", "name": "Can I still buy the Home Assistant Yellow, and how does it differ from Green?", "acceptedAnswer": {"@type": "Answer", "text": "Nabu Casa now lists Yellow as no longer in production but still receiving software updates, and it is out of stock. Yellow was a Compute Module 4 board with an M.2 SSD slot and Zigbee built in; Green is the only pre-built Nabu Casa hub still sold new."}}, {"@type": "Question", "name": "Does Home Assistant Green work without an internet connection?", "acceptedAnswer": {"@type": "Answer", "text": "Yes after setup. Nabu Casa says internet is needed for initial setup only, and that Home Assistant itself keeps running locally afterwards. Remote access from outside the house and cloud services such as Nabu Casa remote UI do need connectivity."}}]}]}</script>
+<!-- Shared assets -->
+<link rel="stylesheet" href="/home.css?v=20261230b">
+<link rel="stylesheet" href="/guides.css?v=20261230b">
+<script src="/ga.js" defer></script>
+<script src="/home.js?v=20261230b" defer></script>
+<link rel="stylesheet" href="/content.css">
+<script src="/subscribe.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="topbar" aria-hidden="true"></div>
-  <header class="masthead">
-    <div class="masthead__meta">
-      <span class="dateline">Tuesday, 3 November 2026</span>
-      <div class="masthead__aside">
-        <span class="masthead__edition">Home automation edition</span>
-        <button type="button" class="signup-trigger">Get the briefing</button>
-      </div>
-    </div>
-    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
-    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
-  </header>
-  <nav class="sectionnav" aria-label="Sections">
-    <div class="sectionnav__inner">
-      <a href="index.html" aria-current="page" class="sectionnav__home">HOME</a>
-      <a href="ha.html">HOME ASSISTANT</a>
-      <a href="matter.html">MATTER &amp; THREAD</a>
-      <a href="esphome.html">ESPHOME</a>
-      <a href="devices.html">DEVICES</a>
-      <a href="energy.html">ENERGY</a>
-      <a href="explainers.html">EXPLAINERS</a>
-      <a href="/feeds">FEEDS</a>
-      <a href="about.html">ABOUT</a>
-    </div>
-  </nav>
-
-  <main id="main" class="page">
+<body class="magazine">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<nav id="sections" aria-label="Main">
+<a href="/explainers">Guides</a>
+<a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
+</nav>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+</div></header>
+<main id="main" class="wrap">
+<div class="prose">
+<!-- Page content -->
     <div class="sheet page-with-rail">
       <div class="page-inner">
         <p class="kicker">Hardware · Home Assistant</p>
@@ -130,7 +121,7 @@
 
 <aside class="rail-sub article-cta" aria-label="Newsletter">
   <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Zigbee, Z-Wave and ESPHome releases, sourced from the projects themselves.</p>
-  <button type="button" class="signup-trigger">Get the briefing</button>
+  <a class="primary" href="#subscribe">Get the briefing</a>
 </aside>
         <h2>FAQ</h2>
         <h3>Is the Home Assistant Green worth it compared with a Raspberry Pi?</h3>
@@ -155,48 +146,18 @@
         <p class="affiliate-note"><small>As an Amazon Associate, HA News earns from qualifying purchases.</small></p>
       </div>
     </div>
-  </main>
-
-  <footer class="foot">
-    <div class="sheet foot-inner">
-      <span>HA News</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>Published weekdays · Review welcome</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>© 2026</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="advertise.html">Advertise</a>
-      <p class="host">Hosted target: Cloudflare Pages.</p>
-    </div>
-  </footer>
-  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
-    <form class="signup-modal__close" method="dialog">
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" aria-label="Close">×</button>
-    </form>
-    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
-      <p class="signup-modal__kicker">The Briefing</p>
-      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
-      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
-      <label class="signup-modal__field">
-        <span>Name</span>
-        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
-      </label>
-      <label class="signup-modal__field">
-        <span>Email</span>
-        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-      </label>
-      <label class="signup-modal__field">
-        <span>Phone</span>
-      </label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" class="signup-modal__submit">Subscribe</button>
-      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+<!-- End page content -->
+</div>
+<section id="subscribe">
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <form action="/subscribe" method="post" class="sub-form">
+      <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
+      <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
+      <button type="submit" class="primary">Subscribe</button>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-size="flexible" data-appearance="interaction-only"></div>
       <p class="sub-status" role="status"></p>
-    </form>
-  </dialog>
-  <script src="subscribe.js"></script>
+    </form></section>
+</main>
+<footer class="wrap"><a href="/">hanews.org</a><a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
 </body>
 </html>

@@ -7,40 +7,31 @@
   <meta name="description" content="How the Aqara Video Doorbell G4 and the Doorbell Camera Hub G410 work with Home Assistant: what pairs over HomeKit Device, when RTSP works, setup steps and the battery caveats.">
   <link rel="canonical" href="https://hanews.org/aqara-doorbell-home-assistant">
   <meta name="robots" content="index, follow">
-  <link rel="stylesheet" href="styles.css">
-  <script src="/ga.js" defer></script>
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Aqara doorbell with Home Assistant: G4 vs G410 (2026)", "image": "https://hanews.org/images/aqara-g410-doorbell.png", "datePublished": "2026-11-07", "dateModified": "2026-11-07", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/aqara-doorbell-home-assistant"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does the Aqara Video Doorbell G4 work with Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "Partly. The G4 pairs with Home Assistant through the HomeKit Device integration, and a doorbell press arrives as a device automation trigger. Home Assistant does not create a camera entity for it, and the G4 does not offer an RTSP stream, so it cannot feed Frigate or a dashboard camera card."}}, {"@type": "Question", "name": "Why does Home Assistant only show a doorbell press and no camera for my Aqara doorbell?", "acceptedAnswer": {"@type": "Answer", "text": "Home Assistant's HomeKit Device integration lists stateless accessories such as doorbells as supported for automation triggers, but cameras are not on its supported-device list. Home Assistant's own documentation warns that an unsupported device may pair and appear in the Device Registry without Home Assistant creating entities."}}, {"@type": "Question", "name": "Aqara G4 vs G410 — which one should I put on Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "The G410 if you can hardwire it to a low-voltage supply: Aqara documents RTSP support for third-party clients including Home Assistant, so the video can go to Frigate or go2rtc and the button can still come through HomeKit Device. Pick the G4 if it will run on batteries and you only want the press to fire automations."}}, {"@type": "Question", "name": "Does the Aqara G410 support RTSP for Frigate or go2rtc?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, but only when the doorbell is wired to a low-voltage power supply. Aqara's announcement says the G410 supports RTSP and can stream to third-party clients such as Home Assistant; a footnote on the same release limits that support to hardwired installations, so a battery-only G410 does not publish an RTSP stream."}}, {"@type": "Question", "name": "Do I need an Aqara hub or a subscription to use the G4 or G410?", "acceptedAnswer": {"@type": "Answer", "text": "No hub is required for either model. Both ship with a chime repeater that holds the microSD card and repeats the signal. Local recording to microSD needs no subscription; Aqara includes a free 7-day cloud tier, and HomeKit Secure Video requires an iCloud subscription and an Apple home hub."}}, {"@type": "Question", "name": "Can Home Assistant use Aqara's on-device face recognition?", "acceptedAnswer": {"@type": "Answer", "text": "Not through the documented Home Assistant path. Aqara describes face recognition on the G4 as running locally on the device and triggering Aqara Home automations. Home Assistant's HomeKit Device integration documents doorbell presses as triggers and does not list camera or face-recognition entities for these models, so plan on Aqara Home for the face step."}}]}]}</script>
+<!-- Shared assets -->
+<link rel="stylesheet" href="/home.css?v=20261230b">
+<link rel="stylesheet" href="/guides.css?v=20261230b">
+<script src="/ga.js" defer></script>
+<script src="/home.js?v=20261230b" defer></script>
+<link rel="stylesheet" href="/content.css">
+<script src="/subscribe.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="topbar" aria-hidden="true"></div>
-  <header class="masthead">
-    <div class="masthead__meta">
-      <span class="dateline">Saturday, 7 November 2026</span>
-      <div class="masthead__aside">
-        <span class="masthead__edition">Home automation edition</span>
-        <button type="button" class="signup-trigger">Get the briefing</button>
-      </div>
-    </div>
-    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
-    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
-  </header>
-  <nav class="sectionnav" aria-label="Sections">
-    <div class="sectionnav__inner">
-      <a href="index.html" class="sectionnav__home">HOME</a>
-      <a href="ha.html">HOME ASSISTANT</a>
-      <a href="matter.html">MATTER &amp; THREAD</a>
-      <a href="esphome.html">ESPHOME</a>
-      <a href="devices.html">DEVICES</a>
-      <a href="energy.html">ENERGY</a>
-      <a href="explainers.html">EXPLAINERS</a>
-      <a href="/feeds">FEEDS</a>
-      <a href="about.html">ABOUT</a>
-    </div>
-  </nav>
-
-  <main id="main" class="page">
+<body class="magazine">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<nav id="sections" aria-label="Main">
+<a href="/explainers">Guides</a>
+<a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
+</nav>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+</div></header>
+<main id="main" class="wrap">
+<div class="prose">
+<!-- Page content -->
     <div class="sheet page-with-rail">
       <div class="page-inner">
         <p class="kicker">Guide · Cameras &amp; doorbells</p>
@@ -114,7 +105,7 @@
 
 <aside class="rail-sub article-cta" aria-label="Newsletter">
   <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Zigbee, Z-Wave and ESPHome releases, sourced from the projects themselves.</p>
-  <button type="button" class="signup-trigger">Get the briefing</button>
+  <a class="primary" href="#subscribe">Get the briefing</a>
 </aside>
 
         <h2>FAQ</h2>
@@ -139,48 +130,18 @@
         <p class="affiliate-note"><small>As an Amazon Associate, HA News earns from qualifying purchases.</small></p>
       </div>
     </div>
-  </main>
-
-  <footer class="foot">
-    <div class="sheet foot-inner">
-      <span>HA News</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>Published weekdays · Review welcome</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>© 2026</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="advertise.html">Advertise</a>
-      <p class="host">Hosted target: Cloudflare Pages.</p>
-    </div>
-  </footer>
-  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
-    <form class="signup-modal__close" method="dialog">
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" aria-label="Close">×</button>
-    </form>
-    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
-      <p class="signup-modal__kicker">The Briefing</p>
-      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
-      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
-      <label class="signup-modal__field">
-        <span>Name</span>
-        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
-      </label>
-      <label class="signup-modal__field">
-        <span>Email</span>
-        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-      </label>
-      <label class="signup-modal__field">
-        <span>Phone</span>
-      </label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" class="signup-modal__submit">Subscribe</button>
-      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+<!-- End page content -->
+</div>
+<section id="subscribe">
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <form action="/subscribe" method="post" class="sub-form">
+      <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
+      <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
+      <button type="submit" class="primary">Subscribe</button>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-size="flexible" data-appearance="interaction-only"></div>
       <p class="sub-status" role="status"></p>
-    </form>
-  </dialog>
-  <script src="subscribe.js"></script>
+    </form></section>
+</main>
+<footer class="wrap"><a href="/">hanews.org</a><a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
 </body>
 </html>

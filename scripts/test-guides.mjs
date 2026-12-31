@@ -1,3 +1,5 @@
+import { masthead, mastheadAssets, footer } from "../functions/_masthead.js";
+import { signup, signupAssets } from "../functions/_signup.js";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { guideMetadata, briefHeadline } from "./guide-metadata.mjs";
@@ -122,4 +124,23 @@ test("home and archive load the same versioned styles and script", () => {
   const home = assets(renderHome({ feeds: [] }));
   assert.equal(home.length, 3);
   assert.deepEqual(assets(archive), home);
+});
+
+test("every public content page shares the editorial masthead and inline signup", () => {
+  // Pages Functions serves / in place of the old static index. _probe is a host check.
+  const pages = readdirSync(root).filter(name => name.endsWith(".html") &&
+    !["index.html", "_probe.html"].includes(name));
+  for (const name of ["/", ...pages]) {
+    const html = name === "/" ? renderHome({ feeds: [] }) : readFileSync(new URL(name, root), "utf8");
+    const isArchive = name === "explainers.html";
+    for (const part of [mastheadAssets, masthead(isArchive), signupAssets, signup()]) {
+      assert.ok(html.includes(part), name);
+    }
+    assert.match(html, /<body class="magazine\b/, name);
+    assert.equal(html.split('id="subscribe"').length, 2, name);
+    assert.doesNotMatch(html, /signup-trigger|signup-modal|sectionnav|href="\/?styles\.css"/, name);
+    if (!isArchive) assert.ok(html.includes(footer()), name);
+    const calls = html.match(/class="rail-sub\b/g) || [];
+    assert.equal((html.match(/href="#subscribe">Get the briefing<\/a>/g) || []).length, calls.length, name);
+  }
 });
