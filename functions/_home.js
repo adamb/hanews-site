@@ -1,10 +1,11 @@
 import { footer, masthead, mastheadAssets } from "./_masthead.js";
+import { isForumPost } from "./_forums.js";
 import { industry, practical } from "./_editorial.js";
 import { signup, signupAssets } from "./_signup.js";
 import { featured, recentBriefs } from "../data/guides.mjs";
 import {
   SHORT_CACHE, esc, finish, formatAst, isLowPriority, methodNotAllowed,
-  prepareFeedItems, readFeedsKv, safeImageUrl,
+  forumItems, prepareFeedItems, readFeedsKv, safeImageUrl,
 } from "./_feeds.js";
 import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
 
@@ -24,8 +25,8 @@ function storyUrl(value) {
 function collect(aggregate) {
   const buckets = new Map([...topics.keys(), "shelf"].map(id => [id, []]));
   const seen = new Set();
-  function add(item, topic, source) {
-    if (!item?.title || !buckets.has(topic)) return;
+  function add(item, topic, feed) {
+    if (!item?.title || !buckets.has(topic) || isForumPost(item, feed)) return;
     const title = String(item.title).trim();
     if (monthlyRelease.test(title)) topic = "home-assistant";
     else if (industry.test(title) || /releases\.atom/.test(item.feed_url)) topic = "shelf";
@@ -35,25 +36,25 @@ function collect(aggregate) {
     if (!url || seen.has(url)) return;
     seen.add(url);
     bucket.push({
-      title, url, topic, source: String(source || new URL(url).hostname),
+      title, url, topic, source: String(feed?.name || item.source || new URL(url).hostname),
       image: safeImageUrl(item.image), excerpt: String(item.excerpt || ""),
       date: Date.parse(item.date) || 0,
     });
   }
   if (Array.isArray(aggregate.page?.groups)) {
     for (const group of aggregate.page.groups) {
-      if (!group || !Array.isArray(group.items)) continue;
-      for (const item of group.items) add(item, group.id, item?.source);
+      if (!group || group.id === "community" || !Array.isArray(group.items)) continue;
+      for (const item of group.items) add(item, group.id);
     }
     if (Array.isArray(aggregate.page.shelf)) {
-      for (const item of aggregate.page.shelf) add(item, "shelf", item?.source);
+      for (const item of aggregate.page.shelf) add(item, "shelf");
     }
   } else {
     for (const feed of aggregate.feeds || []) {
       if (!Array.isArray(feed?.items)) continue;
       const low = isLowPriority(feed) || /releases\.atom/.test(feed.feed_url);
       for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(Boolean) })) {
-        add(item, low ? "shelf" : item.topic || classifyItem(item, feed), feed.name);
+        add(item, low ? "shelf" : item.topic || classifyItem(item, feed), feed);
       }
     }
   }
@@ -62,16 +63,17 @@ function collect(aggregate) {
     ...group, items: buckets.get(group.id).sort(newest).slice(0, 16),
   })).filter(group => group.items.length);
   const stories = groups.flatMap(group => group.items).sort(newest);
-  return { groups, stories, shelf: buckets.get("shelf").sort(newest).slice(0, 18) };
+  const forums = forumItems(aggregate.feeds).map(item => ({
+    ...item, topic: "forums", date: Date.parse(item.date) || 0,
+  }));
+  return { groups, stories, shelf: buckets.get("shelf").sort(newest).slice(0, 18), forums };
 }
 
 function highlights(stories, count) {
   const latest = stories[0]?.date || 0;
-  const genericArt = /forum\.openwrt\.org|avatars\.githubusercontent|opengraph\.githubassets|\/emoji\/|daily-og\./i;
   const score = item => (practical.test(item.title) ? 24 : 0)
     + (item.topic === "home-assistant" ? 12 : 0)
-    + (item.image && !genericArt.test(item.image) ? 48 : 0)
-    - (item.topic === "community" ? 24 : 0) - (latest - item.date) / 3600000;
+    + (item.image ? 48 : 0) - (latest - item.date) / 3600000;
   const ranked = stories.slice().sort((a, b) => score(b) - score(a));
   const mixed = stories.some(item => item.topic !== stories[0].topic);
   const picks = [];
@@ -179,6 +181,10 @@ function magazine(data, selected, stories) {
     ${grid(rest.slice(0, 6))}${signup()}${grid(rest.slice(6))}`;
 }
 
+function shelf(title, items) {
+  return items.length ? `<details class="shelf"><summary>${esc(title)} <small>${items.length}</small></summary>${items.map(i => card(i, "note")).join("")}</details>` : "";
+}
+
 export function renderHome(aggregate, filter = "", data = collect(aggregate)) {
   const group = data.groups.find(g => g.id === filter);
   const selected = group?.id || "";
@@ -199,7 +205,8 @@ ${signupAssets}
 <a class="skip" href="#main">Skip to stories</a>
 ${masthead()}
 <main id="main" class="wrap">${content}
-${data.shelf.length ? `<details class="shelf"><summary>Release notes &amp; industry <small>${data.shelf.length}</small></summary>${data.shelf.map(i => card(i, "note")).join("")}</details>` : ""}
+${shelf("Release notes & industry", data.shelf)}
+${shelf("From the forums", data.forums)}
 </main>${footer(updated)}
 </body></html>`;
 }

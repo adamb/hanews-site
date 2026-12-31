@@ -1,10 +1,10 @@
 // Aggregation for /feeds.
 // A visitor request never fetches sources. It only reads the aggregate that
-// the hourly job stored at SUBSCRIBERS key "feeds:aggregate". Reddit subs are
-// fetched by that job through Arctic Shift, never reddit.com RSS.
+// the hourly job stored at SUBSCRIBERS key "feeds:aggregate".
 // The same KV namespace holds subscribers under other keys. Do not write
 // subscriber records from this file.
 
+import { isForumPost, qualifiesForForum, showcaseCategory } from "./_forums.js";
 import { TOPIC_GROUPS, classifyItem } from "./feed-topics.js";
 
 export const USER_AGENT = "HANewsBot/1.0 (+https://hanews.org/feeds)";
@@ -34,13 +34,15 @@ const HOST_LIMIT = {
   "www.reddit.com": 1,
   "reddit.com": 1,
   "forum.openwrt.org": 1,
+  "community.home-assistant.io": 1,
   "arctic-shift.photon-reddit.com": 1,
   "github.com": 2,
   "www.youtube.com": 2,
   "youtube.com": 2,
 };
 const STALE_MS = 48 * 60 * 60 * 1000;
-export const FEEDS_HTML_KEY = "feeds:html";
+// Never serve pre-vetting HTML while the first new refresh is pending.
+export const FEEDS_HTML_KEY = "feeds:html:v2";
 
 export function isArcticShift(feed) {
   const kind = String((feed && (feed.intake || feed.type || feed.format)) || "");
@@ -140,7 +142,7 @@ export function placeholderAggregate(catalog) {
       category: feed.category,
       priority: feed.priority || "normal",
       status: feed.status || "",
-      intake: isArcticShift(feed) ? "arctic-shift" : "rss",
+      intake: showcaseCategory(feed) ? "discourse" : isArcticShift(feed) ? "arctic-shift" : "rss",
       subreddit: arcticSubreddit(feed),
       ok: false,
       error: "updating",
@@ -177,9 +179,12 @@ export async function readFeedsHtml(env) {
 }
 
 export async function loadFeeds(env, catalog) {
-  const html = await readFeedsHtml(env);
+  let html = await readFeedsHtml(env);
   const stored = await readFeedsKv(env);
   if (stored && Array.isArray(stored.feeds) && stored.feeds.length) {
+    // An old cached page may outlive a project’s 30-day window.
+    if (html && stored.feeds.some(feed => showcaseCategory(feed) && feed.items?.length &&
+        storedShowcaseItems(feed).length !== feed.items.length)) html = "";
     return { aggregate: stored, html, cacheControl: cacheControlFor(stored), cache: html ? "html" : "kv" };
   }
   return {
@@ -219,12 +224,17 @@ export function mergeResults(previous, current) {
   return current.map((feed) => {
     if (feed.ok) return { ...feed, retained: false, lastOkAt: feed.fetchedAt };
     const prev = prevBy.get(feed.feed_url);
-    if (prev && prev.items && prev.items.length && (prev.ok || prev.lastOkAt)) {
+    let items = prev?.items;
+    if (isForumPost(null, feed)) {
+      const transient = /^(?:timeout|network error|HTTP (?:408|429|5\d\d))$/.test(feed.error);
+      items = transient && feed.intake === "discourse" ? storedShowcaseItems(prev) : [];
+    }
+    if (items?.length && (prev.ok || prev.lastOkAt)) {
       const lastOkAt = prev.lastOkAt || prev.fetchedAt;
       const age = Date.now() - Date.parse(lastOkAt || "");
       return {
         ...feed,
-        items: prev.items,
+        items,
         lastOkAt,
         retained: true,
         stale: Number.isFinite(age) && age > STALE_MS,
@@ -271,7 +281,7 @@ async function runPool(rows, concurrency, opts) {
         let pause = opts.staggerMs;
         if (pause == null) {
           if (isRedditHost(host)) pause = 1200;
-          else if (host === "forum.openwrt.org") pause = 250;
+          else if (host === "forum.openwrt.org" || host === "community.home-assistant.io") pause = 250;
           else if (host === "arctic-shift.photon-reddit.com") pause = 700;
           else pause = 0;
         }
@@ -312,7 +322,7 @@ export async function fetchOne(feed, opts = {}) {
     category: feed.category,
     priority: feed.priority || "normal",
     status: feed.status || "",
-    intake: isArcticShift(feed) ? "arctic-shift" : "rss",
+    intake: showcaseCategory(feed) ? "discourse" : isArcticShift(feed) ? "arctic-shift" : "rss",
     subreddit: arcticSubreddit(feed),
     ok: false,
     error: null,
@@ -321,9 +331,57 @@ export async function fetchOne(feed, opts = {}) {
     retained: false,
     items: [],
   };
+  if (showcaseCategory(feed)) return fetchShowcase(feed, base, opts);
   if (isArcticShift(feed)) return fetchArctic(feed, base, opts);
   if (isReddit(feed.feed_url)) return { ...base, error: "reddit rss disabled" };
   return fetchRss(feed, base, opts);
+}
+
+// One listing replaces RSS and per-topic lookups. Use creation time so a
+// reply on an old thread cannot make it the newest project on the shelf.
+async function fetchShowcase(feed, base, opts) {
+  const category = showcaseCategory(feed);
+  const url = feed.feed_url.replace(/\.rss$/, "/l/top.json?period=monthly");
+  try {
+    const request = () => (opts.fetch || fetch)(url, {
+      headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+      signal: AbortSignal.timeout(opts.timeoutMs || 8000),
+    });
+    let res = await request();
+    if (res.status === 429) {
+      await cancelBody(res);
+      await sleep(opts.retryDelayMs ?? 600);
+      res = await request();
+    }
+    if (!res.ok) {
+      await cancelBody(res);
+      return { ...base, error: "HTTP " + res.status };
+    }
+    const topics = JSON.parse(await readText(res, MAX_BYTES))?.topic_list?.topics;
+    if (!Array.isArray(topics)) return { ...base, error: "invalid topic listing" };
+    const items = [];
+    for (const topic of topics) {
+      // Require explicit visibility and status before storing a compact item.
+      if (topic?.visible !== true || topic.archived !== false || topic.archetype !== "regular" ||
+          !Number.isSafeInteger(topic.id) || topic.id <= 0 || !Number.isSafeInteger(topic.like_count) ||
+          !topic.created_at || !qualifiesForForum(topic, category)) continue;
+      items.push({
+        title: clip(cleanText(topic.title), 240),
+        url: new URL("/t/" + topic.id, url).href,
+        date: new Date(topic.created_at).toISOString(),
+        topic: "forums",
+        category_id: category,
+        like_count: topic.like_count,
+        op_like_count: topic.op_like_count,
+        views: topic.views,
+      });
+      // Keep the monthly ranking for selection, then display newest first.
+      if (items.length === KEEP_ITEMS_LOW) break;
+    }
+    return { ...base, ok: true, lastOkAt: base.fetchedAt, items: items.sort(compareItems) };
+  } catch (err) {
+    return { ...base, error: err instanceof SyntaxError ? "invalid topic listing" : fetchError(err) };
+  }
 }
 
 async function fetchRss(feed, base, opts) {
@@ -617,10 +675,23 @@ function youtubeThumb(url) {
   return "";
 }
 
+const genericArt = /avatars\d*\.githubusercontent|opengraph\.githubassets|\/(?:user_avatar|avatars?|emojis?)\/|daily-og\./i;
+// Discourse keeps the same upload hash in resized versions of these site logos.
+const forumLogo = /\/(?:50e585faea85010ebb16d3d466f071ef90ec1393|c6b150b91322bbf7137c5124594bff3f5de0a3e4|2965b316403db302c535cae40139e8c49bbad6e3)[_.]/i;
+
+const siteArt = new Set([
+  "https://www.home-assistant.io/images/default-social.png",
+  "https://contributors.home-assistant.io/og/blog.png",
+  "https://esphome.io/images/og.webp",
+]);
+const proxmoxLogo = /^https:\/\/forum\.proxmox\.com\/styles\/(?:[^/?#]+\/)*proxmox-logo[.-]/i;
+
 export function safeImageUrl(value, base) {
   const url = safeUrl(decodeXml(String(value || "")), base);
   if (!url || !/^https:\/\//i.test(url)) return "";
   if (/\.(svg|mp4|webm|m3u8)(\?|$)/i.test(url)) return "";
+  if (genericArt.test(url) || forumLogo.test(url) || proxmoxLogo.test(url)) return "";
+  if (siteArt.has(url.split(/[?#]/, 1)[0])) return "";
   return url;
 }
 
@@ -700,6 +771,7 @@ export function prepareFeedItems(feed) {
   const kept = [];
   const held = [];
   for (const item of items) {
+    if (isForumPost(item, feed)) continue;
     if (noisyTitle(feed.feed_url || "", item.title || "")) held.push(item);
     else kept.push(item);
   }
@@ -831,6 +903,26 @@ export function shelfItems(feeds) {
   return dedupeItems(pool).slice(0, 18);
 }
 
+// Recheck both retained and successful snapshots. Legacy RSS has no verified
+// category or engagement, even when it used the same feed URL.
+function storedShowcaseItems(feed) {
+  const category = showcaseCategory(feed);
+  if (!category || feed.intake !== "discourse" || !Array.isArray(feed.items) ||
+      !(feed.ok || (feed.retained && feed.lastOkAt))) return [];
+  const prefix = new URL(feed.feed_url).origin + "/t/";
+  return feed.items.filter(item => Number.isSafeInteger(item?.like_count) &&
+    typeof item.url === "string" && item.url.startsWith(prefix) && qualifiesForForum(item, category));
+}
+
+export function forumItems(feeds) {
+  const items = [];
+  if (!Array.isArray(feeds)) return items;
+  for (const feed of feeds) {
+    for (const item of storedShowcaseItems(feed)) items.push({ ...item, source: feed.name });
+  }
+  return dedupeItems(items.sort(compareItems));
+}
+
 export function prepareAggregate(aggregate) {
   const feeds = (aggregate && aggregate.feeds) || [];
   const groups = TOPIC_GROUPS.map((group) => ({
@@ -852,6 +944,7 @@ function legacyItems(feeds) {
   for (const feed of feeds || []) {
     if (isLowPriority(feed)) continue;
     for (const item of (feed.items || []).slice(0, 2)) {
+      if (isForumPost(item, feed)) continue;
       if (/\b(zigbee|z-wave|zwave)\b/i.test(item.title || "")) continue;
       pool.push({
         title: item.title,
@@ -872,6 +965,7 @@ function legacyShelf(feeds) {
   for (const feed of feeds || []) {
     if (!isLowPriority(feed)) continue;
     for (const item of (feed.items || []).slice(0, 2)) {
+      if (isForumPost(item, feed)) continue;
       pool.push({
         title: item.title,
         url: item.url,
@@ -885,8 +979,13 @@ function legacyShelf(feeds) {
   return pool.slice(0, 18);
 }
 
+// A snapshot from before the catalog change can still list dropped sources.
+function visibleSource(feed) {
+  return !isForumPost(null, feed) || !!showcaseCategory(feed);
+}
+
 export function renderFeedsPage(catalog, aggregate) {
-  const feeds = aggregate.feeds || [];
+  const feeds = (aggregate.feeds || []).filter(visibleSource);
   const categories = categoriesOf(catalog, feeds);
   const refreshed = formatAst(aggregate.refreshedAt, true);
   const staleNote = aggregate.stale
@@ -897,7 +996,9 @@ export function renderFeedsPage(catalog, aggregate) {
     : "Updated hourly. Last refresh: " + refreshed + "." + staleNote;
   const prepared = aggregate.page && Array.isArray(aggregate.page.groups);
   const grouped = prepared
-    ? aggregate.page.groups.map((group) => ({ group, items: group.items || [] }))
+    ? aggregate.page.groups
+        .filter(group => group && group.id !== "community")
+        .map(group => ({ group, items: (group.items || []).filter(item => !isForumPost(item)) }))
     : [];
   const tabs = grouped
     .filter((entry) => entry.items.length)
@@ -917,7 +1018,7 @@ export function renderFeedsPage(catalog, aggregate) {
     shelf = [];
   } else if (prepared) {
     sections = grouped.map((entry) => renderTopicSection(entry.group, entry.items, false)).join("");
-    shelf = aggregate.page.shelf || [];
+    shelf = (aggregate.page.shelf || []).filter(item => !isForumPost(item));
   } else {
     const items = legacyItems(feeds);
     sections = items.length
@@ -927,9 +1028,9 @@ export function renderFeedsPage(catalog, aggregate) {
       : "<p class=\"feed-empty\">No items from these sources on the last check.</p>";
     shelf = legacyShelf(feeds);
   }
-  const shelfHtml = shelf.length
-    ? "<details class=\"feed-shelf\"><summary>Release notes &amp; industry</summary><div class=\"feed-shelf-list\">" +
-      shelf.map((item) => renderCard(item, "brief")).join("") +
+  const renderShelf = (title, items) => items.length
+    ? '<details class="feed-shelf"><summary>' + title + '</summary><div class="feed-shelf-list">' +
+      items.map((item) => renderCard(item, "brief")).join("") +
       "</div></details>"
     : "";
   const sources = categories
@@ -1001,7 +1102,8 @@ export function renderFeedsPage(catalog, aggregate) {
     " <a href=\"/feeds.opml\">OPML</a></p>\n" +
     (tabs ? "<nav class=\"topic-tabs\" aria-label=\"Topics\">" + tabs + "</nav>\n" : "") +
     sections +
-    shelfHtml +
+    renderShelf("Release notes &amp; industry", shelf) +
+    renderShelf("From the forums", forumItems(feeds)) +
     "        <section class=\"sources-block\" aria-labelledby=\"sources-h\">\n" +
     "          <h2 class=\"kicker\" id=\"sources-h\">Sources</h2>\n" +
     "          <p class=\"feed-note\">The same list a feed reader can import. Each line is the site, the feed, and the last successful check or the error.</p>\n" +
@@ -1160,7 +1262,7 @@ function sourceStatus(feed) {
 }
 
 export function renderFeedsJson(catalog, aggregate) {
-  const feeds = aggregate.feeds || [];
+  const feeds = (aggregate.feeds || []).filter(visibleSource);
   return {
     refreshedAt: aggregate.refreshedAt,
     stale: !!aggregate.stale,

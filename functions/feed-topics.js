@@ -7,6 +7,8 @@
 // If nothing matches, a source with a specific category keeps that topic.
 // Smart home news, and anything else unmatched, goes to Smart home.
 
+import { isForumPost } from "./_forums.js";
+
 export const TOPIC_GROUPS = [
   { id: "home-assistant", name: "Home Assistant" },
   { id: "matter-thread", name: "Matter & Thread" },
@@ -149,6 +151,7 @@ function buyingTitle(title) {
 
 export function classifyItem(item, feed) {
   if (isCommunityItem(item, feed)) return "community";
+  if (isForumPost(item, feed)) return "forums";
   if (isDemotedStory(item)) return "shelf";
   const title = String((item && item.title) || "")
     .toLowerCase()

@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 import assert from "node:assert/strict";
 import { onRequest } from "../functions/index.js";
 import { renderHome } from "../functions/_home.js";
-import { SHORT_CACHE } from "../functions/_feeds.js";
+import { prepareAggregate, renderFeedsPage, SHORT_CACHE } from "../functions/_feeds.js";
 
 const story = {
   title: 'How to fix <script> & "lights"', source: "<source>",
@@ -79,7 +79,7 @@ test("raw feeds keep low priority stories in the shelf", () => {
 
 test("fallback tiles use initials from words and camel case", () => {
   for (const [name, initials] of [
-    ["YouTube: Smart Home", "SH"], ["r/HomeAssistant", "HA"], ["VirtualizationHowto", "VH"], ["SystemForHome", "SH"], ["Home Assistant Community", "HA"],
+    ["YouTube: Smart Home", "SH"], ["VirtualizationHowto", "VH"], ["SystemForHome", "SH"], ["Home Assistant blog", "HA"],
   ]) {
     const html = renderHome({ feeds: [{ name, items: [{ ...story, image: "" }] }] });
     assert.ok(html.includes(`<span class="photo" aria-hidden="true"><span>${initials}</span>`));
@@ -207,4 +207,67 @@ test("legacy topic fragments select the matching filter and leave normal anchors
   const filters = { "[data-filter]": [{ dataset: { filter: "diy" }, href: "/?topic=diy" }] };
   assert.equal(runHomeScript(filters, "#diy").location.url, "/?topic=diy");
   assert.equal(runHomeScript(filters, "#our-guides").location.url, undefined);
+});
+
+test("forum logos and avatars get initials and cannot outrank article photos", () => {
+  const placeholders = [
+    "https://community-assets.home-assistant.io/original/4X/5/0/e/50e585faea85010ebb16d3d466f071ef90ec1393.png",
+    "https://community-assets.home-assistant.io/original/4X/c/6/b/c6b150b91322bbf7137c5124594bff3f5de0a3e4.png",
+    "https://forum.openwrt.org/uploads/default/original/3X/2/9/2965b316403db302c535cae40139e8c49bbad6e3.png?v=2",
+    "https://example.org/user_avatar/person/96/4.png",
+    "https://www.home-assistant.io/images/default-social.png",
+    "https://contributors.home-assistant.io/og/blog.png",
+    "https://esphome.io/images/og.webp?v=1",
+    "https://forum.proxmox.com/styles/uix/images/Proxmox-logo-stacked-white-background-1200.png",
+  ];
+  const items = [...placeholders, ...Array(5).fill("https://example.org/photo.jpg")].map((image, i) => ({
+    title: i < placeholders.length ? "How to fix " + i : "Article " + i, image, url: "https://example.org/" + i,
+    source: "Author " + i, date: "2026-12-30",
+  }));
+  const snapshot = { page: { groups: [{ id: "diy", name: "DIY", items }] } };
+  const html = renderHome(snapshot);
+  const spread = html.slice(html.indexOf('class="spread"'), html.indexOf('<section id="our-guides"'));
+  assert.equal(spread.match(/photo\.jpg/g)?.length, 5);
+  assert.doesNotMatch(spread, /How to fix/);
+  assert.match(html, /<span class="photo" aria-hidden="true"><span>A0<\/span><\/span>/);
+  for (const page of [html, renderFeedsPage({}, snapshot)]) {
+    for (const image of placeholders) assert.ok(!page.includes(image));
+  }
+});
+
+test("raw and prepared snapshots keep forum posts out of every story slot and topic view", () => {
+  const forum = {
+    name: "Home Assistant Community: Blueprints Exchange", ok: true, intake: "discourse",
+    feed_url: "https://community.home-assistant.io/c/blueprints-exchange/53.rss",
+    items: [
+      { title: "Vetted blueprint", date: new Date().toISOString(), category_id: 53, like_count: 8, url: "https://community.home-assistant.io/t/42" },
+      { title: "Unvetted blueprint", url: "https://community.home-assistant.io/t/43" },
+    ],
+  };
+  const articles = Array.from({ length: 8 }, (_, i) => ({
+    title: "Article " + i, url: "https://example.org/" + i, topic: "diy", source: "Publisher " + i,
+  }));
+  const feeds = [
+    forum, { name: "Publisher", items: articles },
+    { name: "Home Assistant Community: ESPHome", items: [{ title: "Divide string", url: "https://example.org/44" }] },
+    { name: "r/homeassistant", items: [{ title: "Reddit question", url: "https://www.reddit.com/r/homeassistant/comments/45/" }] },
+  ];
+  const old = { feeds, page: {
+    groups: [
+      null,
+      { id: "diy", name: "DIY", items: feeds.flatMap(f => f.items.map(i => ({ ...i, source: f.name }))) },
+      { id: "community", items: [{ title: "Reddit question", url: "https://example.org/old" }] },
+    ],
+    shelf: [{ title: "Home Assistant 2026.12 question", url: "https://community.home-assistant.io/t/46" }],
+  } };
+  for (const snapshot of [{ feeds }, prepareAggregate({ feeds }), old]) {
+    for (const page of [renderHome(snapshot), renderHome(snapshot, "diy"), renderFeedsPage({}, snapshot)]) {
+      const shelf = page.match(/<details class="(?:feed-)?shelf"><summary>From the forums[\s\S]*?<\/details>/)?.[0];
+      assert.match(shelf, /Vetted blueprint/);
+      assert.doesNotMatch(page.replace(shelf, ""), /Vetted blueprint/);
+      assert.doesNotMatch(page, /Unvetted blueprint|Divide string|Reddit question|2026\.12 question/);
+      assert.match(page, /Article 0/);
+    }
+    assert.match(renderHome(snapshot, "diy"), /Top stories[\s\S]*More in DIY/);
+  }
 });

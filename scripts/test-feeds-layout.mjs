@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { loadFeeds, renderFeedsPage } from "../functions/_feeds.js";
+import { FEEDS_HTML_KEY, loadFeeds, renderFeedsPage } from "../functions/_feeds.js";
 import { fallbackFeedsLayout, renderFeedsLayout } from "../functions/_feeds-layout.js";
 import { assetRevision, footer, mastheadAssets } from "../functions/_masthead.js";
 import { signup, signupAssets } from "../functions/_signup.js";
@@ -30,7 +30,7 @@ function checkShell(html) {
 test("Pages keeps the hourly document's metadata, stories and sources even if JSON differs", async () => {
   const stored = renderFeedsPage(catalog, aggregate);
   const loaded = await loadFeeds({ SUBSCRIBERS: {
-    async get(key) { return key === "feeds:html" ? stored : { feeds: [{ ok: true }] }; },
+    async get(key) { return key === FEEDS_HTML_KEY ? stored : { feeds: [{ ok: true }] }; },
   } }, catalog);
   const html = renderFeedsLayout(catalog, loaded.aggregate, loaded.html);
   checkShell(html);
@@ -69,6 +69,21 @@ test("generated topic, card and directory markup uses the shared styles", () => 
   assert.match(html, /<h2 class="rule" id="diy-h">DIY<\/h2>/);
   assert.match(html, /<h2 class="rule" id="sources-h">Sources<\/h2>/);
   assert.match(html, /<\/details>\s*<section id="subscribe">[\s\S]*?<\/section>\s*<section class="sources-block"/);
+});
+
+test("both release and forum shelves get the shared shelf class", () => {
+  const forum = {
+    ...catalog.feeds.find(feed => feed.name === "Home Assistant Community: Blueprints Exchange"),
+    ok: true,
+    items: [{
+      title: "Automation alerts", url: "https://community.home-assistant.io/t/42",
+      category_id: 53, like_count: 5, op_like_count: 3, date: new Date().toISOString(),
+    }],
+  };
+  const stored = renderFeedsPage(catalog, { ...aggregate, feeds: [...aggregate.feeds, forum] });
+  const html = renderFeedsLayout(catalog, aggregate, stored);
+  assert.ok(html.includes('<details class="feed-shelf shelf"><summary>Release notes &amp; industry</summary>'));
+  assert.ok(html.includes('<details class="feed-shelf shelf"><summary>From the forums</summary>'));
 });
 
 test("stored structured data and existing heading classes survive wrapping", () => {
