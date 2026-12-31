@@ -1,5 +1,6 @@
 import catalog from "../data/feeds.json";
-import { fallbackFeedsResponse, finish, loadFeeds, methodNotAllowed, renderFeedsPage } from "./_feeds.js";
+import { finish, loadFeeds, methodNotAllowed } from "./_feeds.js";
+import { fallbackFeedsLayout, renderFeedsLayout } from "./_feeds-layout.js";
 
 export async function onRequest(context) {
   const request = context.request;
@@ -9,13 +10,13 @@ export async function onRequest(context) {
     const loaded = await loadFeeds(context.env, catalog);
     return finish(
       request,
-      loaded.html || renderFeedsPage(catalog, loaded.aggregate),
+      renderFeedsLayout(catalog, loaded.aggregate, loaded.html),
       "text/html; charset=utf-8",
       loaded.cacheControl,
       loaded.cache
     );
   } catch (err) {
     console.log("feeds handler failed");
-    return fallbackFeedsResponse(request, catalog);
+    return fallbackFeedsLayout(request, catalog);
   }
 }

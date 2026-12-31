@@ -1,0 +1,43 @@
+.kicker { padding-top: 28px; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .095em; text-transform: uppercase }
+.magazine .feeds-page h1 { font-size: clamp(34px,4vw,52px); letter-spacing: -.035em; margin: 4px 0 12px }
+.feed-refresh,.feed-note,.sources { font-size: 14px; color: var(--sub); margin-top: 8px }
+.feed-refresh a,.sources a { color: var(--accent); font-weight: 600 }
+.feed-refresh a:hover,.sources a:hover { text-decoration: underline }
+.topic-sec,.sources-block,.feed-empty { margin-top: 32px }
+.topic-head { display: flex; align-items: baseline; gap: 12px; border-top: 2px solid }
+.topic-head .rule { border: none }
+.topic-count { color: var(--sub); font: 14px var(--mono); flex: none }
+.card-body { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; padding-top: 14px }
+.lead h3 { font-size: 26px }
+.story-card:hover h3 { color: var(--accent) }
+.card-excerpt {
+  color: var(--sub); font-size: 15px; display: -webkit-box;
+  -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.magazine .card-meta .card-src { white-space: normal; min-width: 0 }
+.lead .photo > .ph {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  font: 650 clamp(44px, 5vw, 76px)/1 system-ui; letter-spacing: -.065em;
+  background: radial-gradient(#ffffff29 1px, transparent 1.25px) center / 15px 15px;
+}
+@media (max-width: 660px) {
+  .story-card.noimg:not(.brief) { display: grid; grid-template-columns: 72px minmax(0,1fr); gap: 12px; align-items: start }
+  .story-card.noimg:not(.brief) .photo { aspect-ratio: 1 }
+  .story-card.noimg:not(.brief) .photo > .ph { font-size: 28px }
+  .story-card.noimg:not(.brief) .card-body { padding-top: 0; gap: 5px }
+  .story-card.noimg:not(.brief) .card-meta { gap: 4px }
+  .story-card.noimg:not(.brief) h3 { font-size: 20px }
+  .story-card.noimg:not(.brief) .card-excerpt { -webkit-line-clamp: 2 }
+}
+.brief { padding-bottom: 16px; border-top: 1px solid var(--line) }
+.source-cat { margin: 24px 0 8px; font-size: 22px }
+.sources { list-style: none; padding: 0; columns: 2 26rem; column-gap: 28px }
+.sources li { padding: 9px 0; border-top: 1px solid var(--line); break-inside: avoid }
+
+/* Keep the sticky bar opaque as stories scroll underneath its edge fade. */
+.feeds-page .topic-tabs a { padding-inline: 10px }
+.topic-tabs.more-right { mask-image: none }
+.topic-tabs.more-right::after {
+  content: ""; position: sticky; right: 0; flex: none; width: 32px; margin-left: calc(-32px - 9px);
+  align-self: stretch; background: linear-gradient(to right,transparent,var(--paper)); pointer-events: none;
+}
