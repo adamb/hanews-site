@@ -5,13 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Home Assistant Connect ZBT-2 as a Thread border router: setup, limits and the reset trap — HA News</title>
   <meta name="description" content="How I use the Connect ZBT-2 with Home Assistant Green, sync Thread credentials, extend coverage to IKEA sensors and avoid having to pair everything again.">
-
-        <link rel="canonical" href="https://hanews.org/zbt-2-thread-border-router">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Home Assistant Connect ZBT-2 as a Thread border router: setup, limits and the reset trap">
+  <meta property="og:description" content="How I use the Connect ZBT-2 with Home Assistant Green, sync Thread credentials, extend coverage to IKEA sensors and avoid having to pair everything again.">
+  <meta property="og:url" content="https://hanews.org/zbt-2-thread-border-router">
+  <meta property="og:image" content="https://hanews.org/images/zbt-2-still-life-1280.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://hanews.org/zbt-2-thread-border-router">
   <meta name="robots" content="index, follow">
   <link rel="stylesheet" href="styles.css">
   <script src="/ga.js" defer></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Home Assistant Connect ZBT-2 as a Thread border router: setup, limits and the reset trap", "image": "https://hanews.org/images/zbt-2-product-og.jpg", "datePublished": "2026-11-11", "dateModified": "2026-12-30", "author": {"@type": "Person", "name": "Adam Beguelin"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/zbt-2-thread-border-router"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can the Connect ZBT-2 run Zigbee and Thread at the same time?", "acceptedAnswer": {"@type": "Answer", "text": "No. The ZBT-2 runs Zigbee 3.0 or Thread, but not both at once. Nabu Casa tested multiprotocol operation on the earlier ZBT-1, found it inconsistent, and does not plan to implement it. Dedicate one adapter to each protocol."}}, {"@type": "Question", "name": "Can the ZBT-2 act as a Thread border router on its own, without Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "No. The ZBT-2 provides the Thread radio. The OpenThread Border Router app runs on the Home Assistant host."}}, {"@type": "Question", "name": "How do I enable Thread on the ZBT-2 in Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "If you want to join an existing network, import its credentials and make it preferred first. Enable Thread on the ZBT-2, install the OpenThread Border Router app and verify the preferred network under Settings → Connectivity → Thread."}}, {"@type": "Question", "name": "How do I add Matter-over-Thread devices?", "acceptedAnswer": {"@type": "Answer", "text": "Sync the preferred Thread network’s credentials to your phone, then scan the device’s Matter QR code in the Companion app. The phone shares the credentials over Bluetooth so the device can join Thread."}}, {"@type": "Question", "name": "Can I migrate my existing Zigbee or Thread network to the ZBT-2?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Home Assistant has migration wizards for both Zigbee and Thread networks, and Zigbee2MQTT documents migrating to the ZBT-2. Some third-party adapters, such as ConBee sticks, need extra steps."}}, {"@type": "Question", "name": "Why did resetting my ZBT-2 wipe my Thread devices?", "acceptedAnswer": {"@type": "Answer", "text": "When I reset the ZBT-2 from the Thread Border Router section, I had to add every device again. Check phone credentials and mesh coverage before trying a reset."}}]}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Home Assistant Connect ZBT-2 as a Thread border router: setup, limits and the reset trap", "image": "https://hanews.org/images/zbt-2-still-life-1280.webp", "datePublished": "2026-11-11", "dateModified": "2026-12-30", "author": {"@type": "Person", "name": "Adam Beguelin"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/zbt-2-thread-border-router"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can the Connect ZBT-2 run Zigbee and Thread at the same time?", "acceptedAnswer": {"@type": "Answer", "text": "No. The ZBT-2 runs Zigbee 3.0 or Thread, but not both at once. Nabu Casa tested multiprotocol operation on the earlier ZBT-1, found it inconsistent, and does not plan to implement it. Dedicate one adapter to each protocol."}}, {"@type": "Question", "name": "Can the ZBT-2 act as a Thread border router on its own, without Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "No. The ZBT-2 provides the Thread radio. The OpenThread Border Router app runs on the Home Assistant host."}}, {"@type": "Question", "name": "How do I enable Thread on the ZBT-2 in Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "If you want to join an existing network, import its credentials and make it preferred first. Enable Thread on the ZBT-2, install the OpenThread Border Router app and verify the preferred network under Settings → Connectivity → Thread."}}, {"@type": "Question", "name": "How do I add Matter-over-Thread devices?", "acceptedAnswer": {"@type": "Answer", "text": "First add the Matter integration under Settings → Devices & services. On a standard Home Assistant OS installation, select Submit with the default option to install the Matter Server app. Sync the preferred Thread network’s credentials to your phone, then scan the device’s Matter QR code in the Companion app. The phone shares the credentials over Bluetooth so the device can join Thread."}}, {"@type": "Question", "name": "Can I migrate my existing Zigbee or Thread network to the ZBT-2?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Home Assistant has migration wizards for both Zigbee and Thread networks, and Zigbee2MQTT documents migrating to the ZBT-2. Some third-party adapters, such as ConBee sticks, need extra steps."}}, {"@type": "Question", "name": "Why did resetting my ZBT-2 wipe my Thread devices?", "acceptedAnswer": {"@type": "Answer", "text": "When I reset the ZBT-2 from the Thread Border Router section, I had to add every device again. Check phone credentials and mesh coverage before trying a reset."}}]}]}</script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -29,9 +34,9 @@
   </header>
   <nav class="sectionnav" aria-label="Sections">
     <div class="sectionnav__inner">
-      <a href="index.html" aria-current="page" class="sectionnav__home">HOME</a>
+      <a href="index.html" class="sectionnav__home">HOME</a>
       <a href="ha.html">HOME ASSISTANT</a>
-      <a href="matter.html">MATTER &amp; THREAD</a>
+      <a href="matter.html" aria-current="page">MATTER &amp; THREAD</a>
       <a href="esphome.html">ESPHOME</a>
       <a href="devices.html">DEVICES</a>
       <a href="energy.html">ENERGY</a>
@@ -52,11 +57,11 @@
 
         <p>I use a Home Assistant Green with a Connect ZBT-2 dedicated to Thread. I wrote up <a href="https://blog.beguelin.com/2026/07/building-thread-network-home-assistant/">my Thread setup on my blog</a>. For the rest of the equipment I use, see <a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a>.</p>
 
-        <p>The ZBT-2 supplies the radio. The OpenThread Border Router (OTBR) app runs on the Green and connects the Thread mesh to my home network. The ZBT-2 can run either Zigbee or Thread at a time and can’t act as a standalone border router.</p>
+        <p>The ZBT-2 supplies the radio. The OpenThread Border Router (OTBR) app runs on the Green and connects the Thread mesh to my home network. The ZBT-2 can run either Zigbee or Thread at a time and has no built-in standalone border router mode.</p>
 
         <figure class="figure">
-          <img src="images/zbt-2-product-og.jpg" alt="Home Assistant Connect ZBT-2 adapter with its external antenna on a round base" width="1200" height="630" loading="lazy">
-          <figcaption>Home Assistant Connect ZBT-2. Source: <a href="https://www.home-assistant.io/connect/zbt-2/">Nabu Casa</a>, home-assistant.io/connect/zbt-2</figcaption>
+          <img src="images/zbt-2-still-life-1280.webp" alt="Home Assistant Connect ZBT-2 in front of a taller adapter, both with upright antennas on square bases" width="1280" height="887">
+          <figcaption>The Connect ZBT-2 is the shorter adapter in front. Photo by <a href="https://www.home-assistant.io/connect/zbt-2/">Nabu Casa</a>.</figcaption>
         </figure>
 
         <h2>What the ZBT-2 is (and what changed from ZBT-1)</h2>
@@ -79,7 +84,9 @@
           <li><strong>Verify the preferred network.</strong> Return to Settings → Connectivity → Thread. On a first setup, Home Assistant creates a network and should mark it as preferred. If you imported credentials, check that the Home Assistant logo appears under the network you chose.</li>
         </ol>
 
-        <h2>Sync your phone before pairing</h2>
+        <h2>Set up Matter and sync your phone before pairing</h2>
+        <p>Before pairing your first Matter device, go to Settings → Devices &amp; services → Add integration and select <a href="https://www.home-assistant.io/integrations/matter/">Matter</a>. On a standard Home Assistant OS installation, leave the default connection option selected and choose <strong>Submit</strong>. Home Assistant installs the official Matter Server app.</p>
+
         <p>Once, when I tried to add a device, my iPhone had the wrong Thread credentials. The phone passes those credentials to the device over Bluetooth, so check the phone even if the right network appears in Home Assistant.</p>
 
         <p>For a new Home Assistant network, follow the <a href="https://www.home-assistant.io/integrations/thread/">Thread integration instructions</a> in the Companion app.</p>
@@ -101,11 +108,18 @@
 
         <p>When I found a weak spot, I could move an Onvis Thread smart plug to a nearby outlet without changing any wiring. I’ve had mixed luck with those plugs. One failed in the first few months and another seems flaky.</p>
 
-        <p>Once the switches and plugs were in place, I added IKEA’s battery-powered Matter-over-Thread devices. These included MYGGBETT door and window sensors, MYGGSPRAY motion sensors and both BILRESA remotes, one with two buttons and one with a scroll wheel.</p>
+        <p>Once the switches and plugs were in place, I added IKEA’s battery-powered Matter-over-Thread devices. I use <a href="https://www.ikea.com/us/en/p/myggbett-door-window-sensor-smart-60617641/">MYGGBETT door and window sensors</a>, <a href="https://www.ikea.com/us/en/p/myggspray-wireless-motion-sensor-smart-80619451/">MYGGSPRAY motion sensors</a> and both versions of the BILRESA remote, one with <a href="https://www.ikea.com/us/en/p/bilresa-remote-control-white-smart-dual-button-80617876/">two buttons</a> and one with a scroll wheel.</p>
+
+        <figure class="figure">
+          <img src="images/ikea-myggbett.webp" alt="White MYGGBETT door sensor with its system button and separate narrow magnet" width="600" height="600" loading="lazy">
+          <figcaption>MYGGBETT door and window sensor. Photo by <a href="https://www.ikea.com/us/en/p/myggbett-door-window-sensor-smart-60617641/">IKEA</a>.</figcaption>
+        </figure>
+
+        <p><strong>Pairing MYGGBETT.</strong> With Matter and the Thread border router set up in Home Assistant, you can pair the sensor directly without an IKEA DIRIGERA hub. Insert one AAA battery to start a 15-minute pairing window. In the Companion app, scan the Matter QR code on the sensor or on the front cover of the <a href="https://www.ikea.com/us/en/manuals/myggbett-door-window-sensor-smart__AA-2664591-3-100.pdf">Advice &amp; Care Instructions</a>. If the window closes, press the sensor’s system button once to reopen it.</p>
 
         <p>My SmartWings Matter-over-Thread roller shades have worked well too. I installed them without guide wires, so I use wind readings from my <a href="/home-assistant-ecowitt-weather-station">Ecowitt weather station</a> to raise them when it gets too windy.</p>
 
-        <p>For the full walkthrough, see <a href="/article-thread-network">how I built my Thread network</a>. If you’re adding water sensors, the <a href="/best-water-leak-sensor">water leak sensor guide</a> covers IKEA’s KLIPPBOK and the network it needs.</p>
+        <p>For the full walkthrough, see <a href="https://blog.beguelin.com/2026/07/building-thread-network-home-assistant/">how I built my Thread network</a> on my blog. An <a href="/article-thread-network">adaptation is available on HA News</a>. If you’re adding water sensors, the <a href="/best-water-leak-sensor">water leak sensor guide</a> covers IKEA’s KLIPPBOK and the network it needs.</p>
 
         <h2>When to change the Thread channel</h2>
         <p>Thread and 2.4 GHz Wi-Fi share the same band. If devices keep dropping off or pairing repeatedly fails, check for interference. <a href="https://www.home-assistant.io/integrations/thread/#changing-the-thread-channel">Home Assistant recommends Thread channel 26</a> in areas with heavy Wi-Fi traffic. Channel 25 can also help.</p>
@@ -116,13 +130,15 @@
         <p>If one sensor won’t pair, I’d check the phone’s credentials first. If it only fails in one room, try moving a Thread router closer. I’d only reset the border router as a last resort.</p>
 
         <h2>Zigbee, migration, and what the ZBT-2 won't do</h2>
-        <p>Plan on one radio per protocol. Nabu Casa tested simultaneous Zigbee and Thread on the ZBT-1 and found it unreliable. The <a href="https://www.home-assistant.io/connect/zbt-2/">ZBT-2 product page</a> also rules out standalone border router operation and says there are no current plans for a model with built-in Power over Ethernet.</p>
+        <p>Plan on one radio per protocol. Nabu Casa tested simultaneous Zigbee and Thread on the ZBT-1 and found it unreliable. The <a href="https://www.home-assistant.io/connect/zbt-2/">ZBT-2 product page</a> says standalone Thread border router operation isn’t built in. Nabu Casa has no current plans for a model with built-in Power over Ethernet.</p>
 
-        <p>Nabu Casa is reviewing Zigbee 4.0 support. It would require updates to both the adapter firmware and Home Assistant. Experimental repeater firmware is available, but you’ll need to restore the stock firmware through the Open Home Foundation toolbox before using the adapter as a coordinator again.</p>
+        <p>Nabu Casa is reviewing Zigbee 4.0 support. It would require updates to both the adapter firmware and Home Assistant.</p>
+
+        <p>The <a href="https://toolbox.openhomefoundation.org/home-assistant-connect-zbt-2/">experimental repeater firmware</a> extends Zigbee only. It won’t extend your Thread mesh. To use the adapter as a coordinator again, restore the stock firmware through the Open Home Foundation toolbox.</p>
 
         <p>If you’re replacing an older adapter, Home Assistant has migration wizards for Zigbee and Thread. Zigbee2MQTT has separate migration instructions. Check the instructions for your old adapter before starting, especially if you use a ConBee stick.</p>
 
-        <p>See the <a href="home-assistant-green.html">Home Assistant Green review</a> for more on the host I use, or check the price of the <a href="https://www.amazon.com/s?k=Home+Assistant+Connect+ZBT-2&amp;tag=hanews01-20" rel="sponsored nofollow">Connect ZBT-2 on Amazon</a>.</p>
+        <p>See the <a href="/home-assistant-green">Home Assistant Green guide</a> for more on the host I use, or check the price of the <a href="https://www.amazon.com/s?k=Home+Assistant+Connect+ZBT-2&amp;tag=hanews01-20" rel="sponsored nofollow">Connect ZBT-2 on Amazon</a>.</p>
 
         <h2>FAQ</h2>
         <h3>Can the Connect ZBT-2 run Zigbee and Thread at the same time?</h3>
@@ -132,7 +148,7 @@
         <h3>How do I enable Thread on the ZBT-2 in Home Assistant?</h3>
         <p>If you want to join an existing network, import its credentials and make it preferred first. Enable Thread on the ZBT-2, install the OpenThread Border Router app and verify the preferred network under Settings → Connectivity → Thread.</p>
         <h3>How do I add Matter-over-Thread devices?</h3>
-        <p>Sync the preferred Thread network’s credentials to your phone, then scan the device’s Matter QR code in the Companion app. The phone shares the credentials over Bluetooth so the device can join Thread.</p>
+        <p>First add the Matter integration under Settings → Devices &amp; services. On a standard Home Assistant OS installation, select Submit with the default option to install the Matter Server app. Sync the preferred Thread network’s credentials to your phone, then scan the device’s Matter QR code in the Companion app. The phone shares the credentials over Bluetooth so the device can join Thread.</p>
 
         <h3>Can I migrate my existing Zigbee or Thread network to the ZBT-2?</h3>
         <p>Yes. Home Assistant has migration wizards for both Zigbee and Thread networks, and Zigbee2MQTT documents migrating to the ZBT-2. Some third-party adapters, such as ConBee sticks, need extra steps.</p>
@@ -141,7 +157,7 @@
 
         <dl class="facts">
           <dt>Primary sources</dt>
-          <dd><a href="https://www.home-assistant.io/connect/zbt-2/">Home Assistant Connect ZBT-2 product page</a>; <a href="https://www.home-assistant.io/integrations/thread/">Home Assistant Thread integration</a>; <a href="https://blog.beguelin.com/2026/07/building-thread-network-home-assistant/">Building a Thread network for Home Assistant</a>; <a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a>; <a href="https://support.nabucasa.com/hc/sections/31260019451421">Nabu Casa support: ZBT-2 OTBR</a></dd>
+          <dd><a href="https://www.home-assistant.io/connect/zbt-2/">Home Assistant Connect ZBT-2 product page</a>; <a href="https://www.home-assistant.io/integrations/thread/">Home Assistant Thread integration</a>; <a href="https://www.home-assistant.io/integrations/matter/">Home Assistant Matter integration</a>; <a href="https://www.ikea.com/us/en/manuals/myggbett-door-window-sensor-smart__AA-2664591-3-100.pdf">IKEA MYGGBETT instructions (PDF, page 4)</a>; <a href="https://toolbox.openhomefoundation.org/home-assistant-connect-zbt-2/">ZBT-2 firmware options</a>; <a href="https://blog.beguelin.com/2026/07/building-thread-network-home-assistant/">Building a Thread network for Home Assistant</a>; <a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a>; <a href="https://support.nabucasa.com/hc/sections/31260019451421">Nabu Casa support: ZBT-2 OTBR</a></dd>
         </dl>
 
         <p class="affiliate-note"><small>As an Amazon Associate, HA News earns from qualifying purchases.</small></p>
