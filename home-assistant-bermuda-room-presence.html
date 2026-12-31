@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Room-level presence in Home Assistant with Bermuda, Bluetooth proxies and mmWave sensors — HA News</title>
+  <meta name="description" content="Set up ESPHome Bluetooth proxies, track a phone by room with Bermuda and tune an LD2410 mmWave sensor to detect someone sitting still.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Room-level presence in Home Assistant with Bermuda, Bluetooth proxies and mmWave sensors">
+  <meta property="og:description" content="Set up ESPHome Bluetooth proxies, track a phone by room with Bermuda and tune an LD2410 mmWave sensor to detect someone sitting still.">
+  <meta property="og:url" content="https://hanews.org/home-assistant-bermuda-room-presence">
+  <meta property="og:image" content="https://hanews.org/images/esp32-devkitc-v4.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://hanews.org/home-assistant-bermuda-room-presence">
+  <meta name="robots" content="index, follow">
+  <link rel="stylesheet" href="styles.css">
+  <script src="/ga.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Room-level presence in Home Assistant with Bermuda, Bluetooth proxies and mmWave sensors", "image": "https://hanews.org/images/esp32-devkitc-v4.webp", "datePublished": "2026-12-30", "dateModified": "2026-12-30", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/home-assistant-bermuda-room-presence"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can Bermuda tell if a room is empty?", "acceptedAnswer": {"@type": "Answer", "text": "No. A guest without a tracked device can be in the room, and a phone can stay there after its owner leaves. Use a room sensor to check occupancy."}}, {"@type": "Question", "name": "How could you use both signals for heating or cooling?", "acceptedAnswer": {"@type": "Answer", "text": "For example, use the Area of a carried tag to pick a preferred temperature when someone enters a room. Check the room's Presence sensor before switching back to an unoccupied setting, in case someone else stayed behind."}}]}]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="topbar" aria-hidden="true"></div>
+  <header class="masthead">
+    <div class="masthead__meta">
+      <span class="dateline">Wednesday, 30 December 2026</span>
+      <div class="masthead__aside">
+        <span class="masthead__edition">Home automation edition</span>
+        <button type="button" class="signup-trigger">Get the briefing</button>
+      </div>
+    </div>
+    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
+    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
+  </header>
+  <nav class="sectionnav" aria-label="Sections">
+    <div class="sectionnav__inner">
+      <a href="index.html" class="sectionnav__home">HOME</a>
+      <a href="ha.html" aria-current="page">HOME ASSISTANT</a>
+      <a href="matter.html">MATTER &amp; THREAD</a>
+      <a href="esphome.html">ESPHOME</a>
+      <a href="devices.html">DEVICES</a>
+      <a href="energy.html">ENERGY</a>
+      <a href="explainers.html">EXPLAINERS</a>
+      <a href="/feeds">FEEDS</a>
+      <a href="about.html">ABOUT</a>
+    </div>
+  </nav>
+
+    <main id="main" class="page">
+    <div class="sheet page-with-rail">
+      <div class="page-inner">
+        <p class="kicker">Guide · Home Assistant</p>
+        <h1>Room-level presence in Home Assistant with Bermuda, Bluetooth proxies and mmWave sensors</h1>
+        <p class="byline">HA News · 30 Dec 2026</p>
+
+        <p>Leave your phone charging in the kitchen and sit down to read in the living room. Which room should keep the lights on? Bluetooth can put the phone in the kitchen. A radar sensor can pick up someone sitting in the living room, even if they carry no device at all.</p>
+        <p>I use Bermuda with ESPHome Bluetooth proxies for room-level presence. I also use LD2410 presence sensors. Both are on the list in <a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a>.</p>
+
+        <h2>Which room is the device in?</h2>
+        <p>Home Assistant can know that a phone is home without knowing which room it's in. <a href="https://github.com/agittins/bermuda">Bermuda</a> is a custom integration that estimates the room from Bluetooth Low Energy (BLE) signals. A proxy listens for short broadcasts called advertisements and passes them to Home Assistant's Bluetooth integration. Bermuda compares how strongly the proxies hear the same device.</p>
+        <p>Start with one proxy in each room you want to distinguish. Put it near a spot where you spend time, such as a desk. Try <a href="https://github.com/agittins/bermuda/discussions/555">mounting the board vertically</a> with the USB port down. <a href="https://esphome.io/components/bluetooth_proxy/">ESPHome recommends</a> keeping it away from routers and network switches to reduce interference. If you already have a compatible Shelly Plus or later device, you can <a href="https://github.com/agittins/bermuda/wiki/Shelly-Device-configuration">configure it as a scanner</a> too.</p>
+
+        <figure class="figure">
+          <img decoding="async" src="images/esp32-devkitc-v4.webp" alt="ESP32-DevKitC V4 with the USB port, buttons and ESP32-WROOM-32 module labeled" width="960" height="540">
+          <figcaption>The ESP32-DevKitC V4 is one board you can use as a proxy. Board diagram from <a href="https://docs.espressif.com/projects/esp-idf/en/v4.4/esp32/hw-reference/esp32/get-started-devkitc.html">Espressif</a>.</figcaption>
+        </figure>
+
+        <h2>Set up the ESPHome Bluetooth proxies</h2>
+        <p>For an original ESP32, the relevant part of an <a href="https://esphome.io/components/bluetooth_proxy/">ESPHome Bluetooth proxy</a> configuration looks like this. Keep the node's existing name, network settings and Home Assistant API. If the file already has an <code>esp32</code> section, keep the settings for your board and add just the two Bluetooth components.</p>
+        <pre style="contain:inline-size;overflow-x:auto"><code>esp32:
+  variant: esp32
+  framework:
+    type: esp-idf
+
+esp32_ble_tracker:
+bluetooth_proxy:</code></pre>
+        <p>Install the configuration on the board and add the node through the ESPHome integration in Home Assistant. Home Assistant automatically collects Bluetooth data from the proxies. Open each proxy's device page, edit the device and assign it to its physical <strong>Area</strong>. If both proxies belong to the same Area, Bermuda has only one room name to report between them.</p>
+
+        <h2>Tell Bermuda what to track</h2>
+        <ol>
+          <li>Search HACS for <strong>Bermuda</strong>, download the integration and restart Home Assistant. Go to <strong>Settings → Devices &amp; services → Add integration</strong> and search for <strong>Bermuda BLE Trilateration</strong>.</li>
+          <li>Open <strong>Bermuda → Configure</strong>. Check the active scanner count and the last update for each proxy. The menu also includes Select Devices, Global Options and calibration tools.</li>
+        </ol>
+        <p>Start with one device. How you add it depends on how it identifies itself.</p>
+        <ul>
+          <li><strong>Phone with a rotating address.</strong> If the phone uses resolvable private addresses, add Home Assistant's <a href="https://www.home-assistant.io/integrations/private_ble_device/">Private BLE Device</a> integration and supply the phone's Identity Resolving Key (IRK). Keep the key private. Bermuda creates sensors for the phone automatically and leaves it out of the device picker.</li>
+          <li><strong>Fixed-address BLE device or iBeacon.</strong> Go to <strong>Bermuda → Configure → Select Devices</strong>, choose the tag or beacon and save. Keep the iBeacon's UUID, major and minor values fixed so Bermuda can recognize it even if its address changes. The Android Home Assistant Companion app can act as an iBeacon.</li>
+        </ul>
+        <p>Look at three entities for that device. <strong>Area</strong> gives the room assigned to the proxy Bermuda thinks is closest. <strong>Distance</strong> estimates how far the device is from that proxy. The <code>device_tracker</code> reports home or away. Use Area for a room change, even when the tracker stays home throughout the walk.</p>
+
+<aside class="rail-sub article-cta" aria-label="Newsletter">
+  <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Thread, ESPHome and local-first devices, sourced from the projects themselves.</p>
+  <button type="button" class="signup-trigger">Get the briefing</button>
+</aside>
+
+        <h2>Check the room estimate before using it</h2>
+        <p>Put the phone on the desk, check Area, then carry it to the next room and check again. Repeat with the phone in a pocket. A person's body, reflections and interference can change signal strength without a change in distance. Treat the distance as an estimate, especially near a shared wall.</p>
+        <p>If the adjacent room keeps winning, check the Area assignments and try moving the proxy closer to where you sit. If the estimates still disagree, follow <a href="https://github.com/agittins/bermuda/wiki/Calibration">Bermuda's calibration steps</a>. In <strong>Calibration 1: Global</strong>, choose a typical device and scanner as your reference pair to set the baseline. Leave that scanner’s signal strength (RSSI) offset at zero. Place the same device one meter from each scanner in turn. Under <strong>Calibration 2: Scanner RSSI Offsets</strong>, use a positive offset if another scanner reports the device too far away, or a negative offset if it reports the device too close.</p>
+
+        <h2>Is someone still in the room?</h2>
+        <p>The Hi-Link LD2410 uses millimeter-wave radar to detect moving and stationary targets. It can detect someone sitting still without a phone. It can't tell you who took the chair. For a ready-made option, see the <a href="/aqara-presence-sensor-home-assistant">guide to Aqara presence sensors</a>.</p>
+        <figure class="figure">
+          <img style="width:auto;margin:0 auto" decoding="async" src="images/ld2410.webp" alt="Narrow LD2410 radar module with two gold antenna patches" width="740" height="184" loading="lazy">
+          <figcaption>The LD2410 sends separate readings for moving and still targets. Module photo from <a href="https://hlktech.net/index.php?cateid=768&amp;id=988">Hi-Link</a>.</figcaption>
+        </figure>
+        <p>If your proxy already runs several components, consider a separate ESP32 for the radar. <a href="https://esphome.io/components/esp32_ble_tracker/">ESPHome warns</a> that the Bluetooth stack uses substantial RAM and adding too many components can cause crashes.</p>
+        <p>Use 5 V for the LD2410's VCC pin. <a href="https://hlktech.net/index.php?cateid=768&amp;id=988">Hi-Link</a> specifies a <a href="https://seengreat.com/upload/file/86/HLK%2BLD2410%2BLife%2BPresence%2BSensor%2BModule%2BManual%2BV1.03%28220629%29.pdf#page=8">3.3 V output level</a>, compatible with the ESP32's RX pin. Connect the module's TX to the ESP32's RX and its RX to the ESP32's TX, with a common ground.</p>
+        <p>ESPHome recommends a hardware UART for the default 256,000 baud. This example uses GPIO16 and GPIO17 on an ESP32-WROOM board. Substitute the free UART pins on your board.</p>
+        <pre style="contain:inline-size;overflow-x:auto"><code>uart:
+  rx_pin: GPIO16
+  tx_pin: GPIO17
+  baud_rate: 256000
+  parity: NONE
+  stop_bits: 1
+
+ld2410:
+
+binary_sensor:
+  - platform: ld2410
+    has_target:
+      name: Presence
+    has_moving_target:
+      name: Moving target
+    has_still_target:
+      name: Still target</code></pre>
+        <p>Walk in, sit down to read, then leave. Watch <strong>Moving target</strong> as you walk and <strong>Still target</strong> while seated. <strong>Presence</strong> covers either kind of detection. That's the one to check before switching off a reading light.</p>
+
+        <h3>Tune the radar for the chair and the doorway</h3>
+        <p>The example above creates only the three binary sensors. For tuning, add the optional <a href="https://esphome.io/components/sensor/ld2410/">ESPHome LD2410 entities</a> below to your configuration and reinstall it. Each block uses <code>platform: ld2410</code>.</p>
+        <ul>
+          <li>Under <code>number</code>, add <code>timeout</code> to check or adjust how long Presence stays on after you leave. Add <code>max_move_distance_gate</code> to shorten the moving range if people passing the doorway trigger the radar.</li>
+          <li>For a chair that drops out of detection, add <code>engineering_mode</code> under <code>switch</code>. For each distance band (gate) you want to test, add <code>still_energy</code> under that gate in <code>sensor</code> and <code>still_threshold</code> under the same gate in <code>number</code>.</li>
+        </ul>
+        <p>Turn on engineering mode and compare the gate readings with the chair empty and occupied. Adjust the chair's still threshold, repeat both tests and turn engineering mode off when done.</p>
+
+        <h2>FAQ</h2>
+        <h3>Can Bermuda tell if a room is empty?</h3>
+        <p>No. A guest without a tracked device can be in the room, and a phone can stay there after its owner leaves. Use a room sensor to check occupancy.</p>
+        <h3>How could you use both signals for heating or cooling?</h3>
+        <p>For example, use the Area of a carried tag to pick a preferred temperature when someone enters a room. Check the room's Presence sensor before switching back to an unoccupied setting, in case someone else stayed behind.</p>
+
+        <dl class="facts">
+          <dt>Primary sources</dt>
+          <dd><a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a> · <a href="https://github.com/agittins/bermuda">Bermuda installation</a> · <a href="https://github.com/agittins/bermuda/blob/main/custom_components/bermuda/config_flow.py">Bermuda configuration code</a> · <a href="https://github.com/agittins/bermuda/wiki">Bermuda wiki</a> · <a href="https://github.com/agittins/bermuda/discussions/555">Proxy placement</a> · <a href="https://github.com/agittins/bermuda/wiki/Calibration">Calibration</a> · <a href="https://www.home-assistant.io/integrations/private_ble_device/">Private BLE Device</a> · <a href="https://esphome.io/components/bluetooth_proxy/">ESPHome Bluetooth Proxy</a> · <a href="https://esphome.io/components/esp32_ble_tracker/">ESP32 BLE Tracker</a> · <a href="https://hlktech.net/index.php?cateid=768&amp;id=988">Hi-Link LD2410</a> · <a href="https://esphome.io/components/sensor/ld2410/">ESPHome LD2410</a> · <a href="https://esphome.io/components/uart/">ESPHome UART</a></dd>
+          <dt>Related guides</dt>
+          <dd><a href="/esp32-projects">ESP32 projects including Bluetooth proxies and mmWave presence detection</a> · <a href="/aqara-presence-sensor-home-assistant">Aqara presence sensors in Home Assistant</a></dd>
+        </dl>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="sheet foot-inner">
+      <span>HA News</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>Published weekdays · Review welcome</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <span>© 2026</span>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="advertise.html">Advertise</a>
+      <p class="host">Hosted target: Cloudflare Pages.</p>
+    </div>
+  </footer>
+  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
+    <form class="signup-modal__close" method="dialog">
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
+        <button type="submit" aria-label="Close">×</button>
+    </form>
+    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
+      <p class="signup-modal__kicker">The Briefing</p>
+      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
+      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
+      <label class="signup-modal__field">
+        <span>Name</span>
+        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
+      </label>
+      <label class="signup-modal__field">
+        <span>Email</span>
+        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
+      </label>
+      <label class="signup-modal__field">
+        <span>Phone</span>
+      </label>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
+        <button type="submit" class="signup-modal__submit">Subscribe</button>
+      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+      <p class="sub-status" role="status"></p>
+    </form>
+  </dialog>
+  <script src="subscribe.js"></script>
+</body>
+</html>
