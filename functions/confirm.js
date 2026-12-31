@@ -1,3 +1,5 @@
+import { subscriberLayout } from "./_subscriber-layout.js";
+
 const TOKEN_RE = /^[a-f0-9]{64}$/i;
 
 function randomHex(bytes) {
@@ -18,54 +20,8 @@ function htmlHeaders() {
   };
 }
 
-function escapeHtml(s) {
-  return String(s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function layout(title, heading, message) {
-  return (
-    "<!DOCTYPE html>\n" +
-    '<html lang="en">\n' +
-    "<head>\n" +
-    '  <meta charset="utf-8">\n' +
-    '  <meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-    "  <title>" +
-    escapeHtml(title) +
-    "</title>\n" +
-    '  <meta name="robots" content="noindex, nofollow">\n' +
-    '  <link rel="stylesheet" href="/styles.css">\n' +
-    "</head>\n" +
-    "<body>\n" +
-    '  <header class="mast confirm-head">\n' +
-    '    <div class="sheet">\n' +
-    '      <a class="brand" href="/"><span class="wordmark">HA News</span></a>\n' +
-    "    </div>\n" +
-    "  </header>\n" +
-    '  <main id="main" class="page">\n' +
-    '    <div class="sheet">\n' +
-    '      <div class="page-inner confirm-inner">\n' +
-    '        <p class="kicker">Subscribe</p>\n' +
-    "        <h1>" +
-    escapeHtml(heading) +
-    "</h1>\n" +
-    '        <p class="lede">' +
-    escapeHtml(message) +
-    "</p>\n" +
-    '        <p><a href="/">Back to the homepage</a></p>\n' +
-    "      </div>\n" +
-    "    </div>\n" +
-    "  </main>\n" +
-    "</body>\n" +
-    "</html>\n"
-  );
-}
-
 function page(status, title, heading, message) {
-  return new Response(layout(title, heading, message), {
+  return new Response(subscriberLayout(title, "Subscribe", heading, message), {
     status: status,
     headers: htmlHeaders(),
   });

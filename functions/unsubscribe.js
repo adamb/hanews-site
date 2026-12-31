@@ -1,3 +1,5 @@
+import { subscriberLayout } from "./_subscriber-layout.js";
+
 // One-click unsubscribe for the HA News weekday brief.
 //
 // GET /unsubscribe?e=<email>&s=<unsubToken>
@@ -18,52 +20,8 @@ function htmlHeaders() {
   };
 }
 
-function escapeHtml(s) {
-  return String(s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-function layout(heading, message) {
-  return (
-    "<!DOCTYPE html>\n" +
-    '<html lang="en">\n' +
-    "<head>\n" +
-    '  <meta charset="utf-8">\n' +
-    '  <meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-    "  <title>Unsubscribe — HA News</title>\n" +
-    '  <meta name="robots" content="noindex, nofollow">\n' +
-    '  <link rel="stylesheet" href="/styles.css">\n' +
-    "</head>\n" +
-    "<body>\n" +
-    '  <header class="mast confirm-head">\n' +
-    '    <div class="sheet">\n' +
-    '      <a class="brand" href="/"><span class="wordmark">HA News</span></a>\n' +
-    "    </div>\n" +
-    "  </header>\n" +
-    '  <main id="main" class="page">\n' +
-    '    <div class="sheet">\n' +
-    '      <div class="page-inner confirm-inner">\n' +
-    '        <p class="kicker">Unsubscribe</p>\n' +
-    "        <h1>" +
-    escapeHtml(heading) +
-    "</h1>\n" +
-    '        <p class="lede">' +
-    escapeHtml(message) +
-    "</p>\n" +
-    '        <p><a href="/">Back to the homepage</a></p>\n' +
-    "      </div>\n" +
-    "    </div>\n" +
-    "  </main>\n" +
-    "</body>\n" +
-    "</html>\n"
-  );
-}
-
 function page(status, heading, message) {
-  return new Response(layout(heading, message), {
+  return new Response(subscriberLayout("Unsubscribe — HA News", "Unsubscribe", heading, message), {
     status: status,
     headers: htmlHeaders(),
   });

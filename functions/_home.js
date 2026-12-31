@@ -1,6 +1,6 @@
-import { masthead, mastheadAssets } from "./_masthead.js";
+import { footer, masthead, mastheadAssets } from "./_masthead.js";
 import { industry, practical } from "./_editorial.js";
-import { signup } from "./_signup.js";
+import { signup, signupAssets } from "./_signup.js";
 import { featured, recentBriefs } from "../data/guides.mjs";
 import {
   SHORT_CACHE, esc, finish, formatAst, isLowPriority, methodNotAllowed,
@@ -194,14 +194,13 @@ export function renderHome(aggregate, filter = "", data = collect(aggregate)) {
 <meta name="description" content="Follow Home Assistant, Matter, home networking and DIY projects with practical guides, fixes and buying advice.">
 <link rel="canonical" href="https://hanews.org/">
 ${mastheadAssets}
-<script src="/subscribe.js" defer></script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+${signupAssets}
 </head><body class="magazine">
 <a class="skip" href="#main">Skip to stories</a>
 ${masthead()}
 <main id="main" class="wrap">${content}
 ${data.shelf.length ? `<details class="shelf"><summary>Release notes &amp; industry <small>${data.shelf.length}</small></summary>${data.shelf.map(i => card(i, "note")).join("")}</details>` : ""}
-</main><footer class="wrap"><a href="/">hanews.org</a>${updated}<a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
+</main>${footer(updated)}
 </body></html>`;
 }
 

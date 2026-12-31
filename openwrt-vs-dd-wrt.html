@@ -7,40 +7,31 @@
   <meta name="description" content="OpenWrt vs DD-WRT compared for home routers: package management vs single firmware, per-revision device support, how to check the Firmware Selector, and where OPNsense or pfSense fit instead.">
   <link rel="canonical" href="https://hanews.org/openwrt-vs-dd-wrt">
   <meta name="robots" content="index, follow">
-  <link rel="stylesheet" href="styles.css">
-  <script src="/ga.js" defer></script>
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "OpenWrt vs DD-WRT: which router firmware to run in 2026", "datePublished": "2026-11-05", "dateModified": "2026-11-05", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/openwrt-vs-dd-wrt", "description": "OpenWrt vs DD-WRT compared for home routers: package management versus single firmware, per-revision device support, and how to verify a build before flashing."}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is DD-WRT or OpenWrt better for an older router?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on whether your exact hardware revision still has a current image. OpenWrt publishes official builds per device revision and keeps two stable branches alive at once, so an older router can stay on the oldstable branch and still receive builds. DD-WRT's long device tail is its reputation, but this article does not quote a current DD-WRT build list because the project's site blocks automated fetches. Check both projects by exact model and revision before you flash."}}, {"@type": "Question", "name": "What is OpenWrt, in one paragraph?", "acceptedAnswer": {"@type": "Answer", "text": "OpenWrt is a Linux operating system for embedded devices. Instead of a fixed vendor firmware, it provides a fully writable filesystem with package management, so you can add or remove software after flashing rather than waiting for a vendor to ship a new image. Official project description at github.com/openwrt/openwrt."}}, {"@type": "Question", "name": "How do I know whether my exact router revision has an OpenWrt build?", "acceptedAnswer": {"@type": "Answer", "text": "Use the OpenWrt Firmware Selector at firmware-selector.openwrt.org and search the model name, then match the hardware revision exactly. OpenWrt support is per revision, not per model name: Linksys WRT1900ACS v1 and v2 are separate entries, and ASUS RT-AX1800HP and RT-AX1800HP V2 land on different targets."}}, {"@type": "Question", "name": "Can I run OpenWrt on the same hardware I used for DD-WRT?", "acceptedAnswer": {"@type": "Answer", "text": "Sometimes, but do not assume it. Check the OpenWrt build table by model and revision, confirm the install method on that device's page, and keep the vendor's stock firmware image on hand for recovery. A device that ran one third-party firmware is not automatically supported by the other."}}, {"@type": "Question", "name": "OpenWrt vs OPNsense: which should replace my router?", "acceptedAnswer": {"@type": "Answer", "text": "They are different jobs. OpenWrt is a router operating system for the Wi-Fi hardware you already own. OPNsense is a FreeBSD-based firewall and routing platform that runs on dedicated x86 hardware, with Community and Business editions and a plugin system. Pick OPNsense when you are building a separate firewall box, not when you want to reflash an all-in-one router."}}, {"@type": "Question", "name": "OpenWrt vs pfSense: what is the real difference?", "acceptedAnswer": {"@type": "Answer", "text": "pfSense is published by Netgate, and its documentation is organized around hardware, installing and upgrading, firewall and routing, VPN, services and packages, plus a separate licensing section. Like OPNsense it is an x86 firewall platform, so the comparison with OpenWrt is about appliance versus router firmware, not about two builds of the same thing."}}]}]}</script>
+<!-- Shared assets -->
+<link rel="stylesheet" href="/home.css?v=20261230b">
+<link rel="stylesheet" href="/guides.css?v=20261230b">
+<script src="/ga.js" defer></script>
+<script src="/home.js?v=20261230b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/subscribe.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="topbar" aria-hidden="true"></div>
-  <header class="masthead">
-    <div class="masthead__meta">
-      <span class="dateline">Thursday, 5 November 2026</span>
-      <div class="masthead__aside">
-        <span class="masthead__edition">Home automation edition</span>
-        <button type="button" class="signup-trigger">Get the briefing</button>
-      </div>
-    </div>
-    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
-    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
-  </header>
-  <nav class="sectionnav" aria-label="Sections">
-    <div class="sectionnav__inner">
-      <a href="index.html" class="sectionnav__home">HOME</a>
-      <a href="ha.html">HOME ASSISTANT</a>
-      <a href="matter.html">MATTER &amp; THREAD</a>
-      <a href="esphome.html">ESPHOME</a>
-      <a href="devices.html">DEVICES</a>
-      <a href="energy.html">ENERGY</a>
-      <a href="explainers.html">EXPLAINERS</a>
-      <a href="/feeds">FEEDS</a>
-      <a href="about.html">ABOUT</a>
-    </div>
-  </nav>
-
-  <main id="main" class="page">
+<body class="magazine">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<nav id="sections" aria-label="Main">
+<a href="/explainers">Guides</a>
+<a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
+</nav>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+</div></header>
+<main id="main" class="wrap">
+<div class="prose">
+<!-- Page content -->
     <div class="sheet page-with-rail">
       <div class="page-inner">
         <p class="kicker">Comparison · Networking</p>
@@ -76,7 +67,7 @@
 
         <p>The catch, and it is the one that burns people, is that <strong>OpenWrt support is per hardware revision, not per model name</strong>. "Linksys WRT1900ACS v1" and "Linksys WRT1900ACS v2" are separate entries in the build table. "ASUS RT-AX1800HP" sits on the ramips/mt7621 target while "RT-AX1800HP V2" sits on mediatek/filogic — different targets, different release sets, different images. Flashing the wrong revision's image is how a router becomes a paperweight.</p>
 
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Device</th><th>Target</th><th>Releases listed</th></tr></thead>
           <tbody>
             <tr><td>Linksys WRT3200ACM</td><td>mvebu/cortexa9</td><td>24.10.8, 25.12.6</td></tr>
@@ -85,7 +76,7 @@
             <tr><td>GL.iNet GL-MT2500</td><td>mediatek/filogic</td><td>24.10.8, 25.12.6</td></tr>
             <tr><td>TP-Link Archer AX23 v1</td><td>ramips/mt7621</td><td>24.10.8, 25.12.6</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Those five are drawn from the official build table, with the release columns exactly as listed. Two of them are consumer boxes from the last few years, one is a travel-sized router, one is a mid-range mesh node; the point is that the list is broad and current, not a museum. You can confirm each one in the <a href="https://firmware-selector.openwrt.org/">OpenWrt Firmware Selector</a>, and read the install notes on the device page — the pattern is openwrt.org/toh/&lt;vendor&gt;/&lt;model&gt;, for example the <a href="https://openwrt.org/toh/linksys/wrt3200acm">WRT3200ACM device page</a>.</p>
 
         <h2>How to check before you flash</h2>
@@ -121,7 +112,7 @@
         <p>The practical split: if you want to replace the router on your shelf, that is an OpenWrt question. If you want to put a firewall between the modem and everything else and keep a separate Wi-Fi access point, that is an OPNsense or pfSense question — and the hardware is a small computer, not a router. We do not quote prices for those boxes or for Business Edition licensing.</p>
 
         <h2>The short decision</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Your situation</th><th>Run this</th></tr></thead>
           <tbody>
             <tr><td>Current router has an OpenWrt build for your exact revision</td><td>OpenWrt, stable 25.12.6</td></tr>
@@ -130,11 +121,11 @@
             <tr><td>Replacing the router with a dedicated firewall box</td><td>OPNsense or pfSense, not either of the above</td></tr>
             <tr><td>You want local DNS, VLANs and readable firewall rules</td><td>Any of them, but OpenWrt is the cheapest path</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
 <aside class="rail-sub article-cta" aria-label="Newsletter">
   <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Zigbee, Z-Wave and ESPHome releases, sourced from the projects themselves.</p>
-  <button type="button" class="signup-trigger">Get the briefing</button>
+  <a class="primary" href="#subscribe">Get the briefing</a>
 </aside>
         <h2>FAQ</h2>
         <h3>Is DD-WRT or OpenWrt better for an older router?</h3>
@@ -158,48 +149,18 @@
         <p class="affiliate-note"><small>As an Amazon Associate, HA News earns from qualifying purchases.</small></p>
       </div>
     </div>
-  </main>
-
-  <footer class="foot">
-    <div class="sheet foot-inner">
-      <span>HA News</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>Published weekdays · Review welcome</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>© 2026</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="advertise.html">Advertise</a>
-      <p class="host">Hosted target: Cloudflare Pages.</p>
-    </div>
-  </footer>
-  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
-    <form class="signup-modal__close" method="dialog">
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" aria-label="Close">×</button>
-    </form>
-    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
-      <p class="signup-modal__kicker">The Briefing</p>
-      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
-      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
-      <label class="signup-modal__field">
-        <span>Name</span>
-        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
-      </label>
-      <label class="signup-modal__field">
-        <span>Email</span>
-        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-      </label>
-      <label class="signup-modal__field">
-        <span>Phone</span>
-      </label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" class="signup-modal__submit">Subscribe</button>
-      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+<!-- End page content -->
+</div>
+<section id="subscribe">
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <form action="/subscribe" method="post" class="sub-form">
+      <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
+      <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
+      <button type="submit" class="primary">Subscribe</button>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-size="flexible" data-appearance="interaction-only"></div>
       <p class="sub-status" role="status"></p>
-    </form>
-  </dialog>
-  <script src="subscribe.js"></script>
+    </form></section>
+</main>
+<footer class="wrap"><a href="/">hanews.org</a><a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
 </body>
 </html>

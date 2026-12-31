@@ -13,40 +13,31 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://hanews.org/best-home-energy-monitor">
   <meta name="robots" content="index, follow">
-  <link rel="stylesheet" href="styles.css">
-  <script src="/ga.js" defer></script>
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Best home energy monitor for Home Assistant (2027): why I switched from Sense to circuit-level clamps", "image": "https://hanews.org/images/refoss-em16p.webp", "datePublished": "2026-12-30", "dateModified": "2026-12-30", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/best-home-energy-monitor"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the best home energy monitor for Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "For seeing which circuits use power, my pick is the Refoss EM16P, with clamps on the two mains and up to 16 branch circuits, working locally with Home Assistant. The Emporia Vue 3 with 16 sensors is the closest alternative."}}, {"@type": "Question", "name": "Does the Refoss EM16P work with Home Assistant's built-in Refoss integration?", "acceptedAnswer": {"@type": "Answer", "text": "Not according to Home Assistant's documentation, which lists the EM16 but not the EM16P, and a Home Assistant issue reports the EM16P isn't recognized. Refoss's own Refoss RPC integration lists the EM16P as supported. It can also be read locally with RESTful sensors or MQTT."}}, {"@type": "Question", "name": "Is the Refoss EM16P cloud dependent?", "acceptedAnswer": {"@type": "Answer", "text": "No. Refoss says it can operate offline without cloud services, with local web access, an Open API and MQTT. My setup runs fully locally."}}, {"@type": "Question", "name": "Can I still buy a Sense monitor?", "acceptedAnswer": {"@type": "Answer", "text": "Sense says it stopped selling its home monitor by 31 December 2025 and continues to support monitors already installed."}}]}]}</script>
+<!-- Shared assets -->
+<link rel="stylesheet" href="/home.css?v=20261230b">
+<link rel="stylesheet" href="/guides.css?v=20261230b">
+<script src="/ga.js" defer></script>
+<script src="/home.js?v=20261230b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/subscribe.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="topbar" aria-hidden="true"></div>
-  <header class="masthead">
-    <div class="masthead__meta">
-      <span class="dateline">Wednesday, 30 December 2026</span>
-      <div class="masthead__aside">
-        <span class="masthead__edition">Home automation edition</span>
-        <button type="button" class="signup-trigger">Get the briefing</button>
-      </div>
-    </div>
-    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
-    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
-  </header>
-  <nav class="sectionnav" aria-label="Sections">
-    <div class="sectionnav__inner">
-      <a href="index.html" class="sectionnav__home">HOME</a>
-      <a href="ha.html">HOME ASSISTANT</a>
-      <a href="matter.html">MATTER &amp; THREAD</a>
-      <a href="esphome.html">ESPHOME</a>
-      <a href="devices.html">DEVICES</a>
-      <a href="energy.html" aria-current="page">ENERGY</a>
-      <a href="explainers.html">EXPLAINERS</a>
-      <a href="/feeds">FEEDS</a>
-      <a href="about.html">ABOUT</a>
-    </div>
-  </nav>
-
-    <main id="main" class="page">
+<body class="magazine">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<nav id="sections" aria-label="Main">
+<a href="/explainers">Guides</a>
+<a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
+</nav>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+</div></header>
+<main id="main" class="wrap">
+<div class="prose">
+<!-- Page content -->
     <div class="sheet page-with-rail">
       <div class="page-inner">
         <p class="kicker">Guide · Energy</p>
@@ -63,7 +54,7 @@
         </figure>
 
         <h2>The short list</h2>
-        <table>
+        <div class="table-scroll"><table>
           <caption>Circuit-level home energy monitors compared for Home Assistant</caption>
           <thead><tr><th>Monitor</th><th>Circuits measured</th><th>Home Assistant</th><th>Price checked 30 Dec 2026</th></tr></thead>
           <tbody>
@@ -74,7 +65,7 @@
             <tr><td>Shelly Pro EM-50</td><td>2 channels</td><td>Local, built-in Shelly integration</td><td>$119.99 at Shelly USA</td></tr>
             <tr><td>Sense, with optional Flex sensors</td><td>Whole home, plus up to 2 dedicated circuits with Flex</td><td>Cloud, built-in Sense integration</td><td>Sense stopped selling its monitor by 31 Dec 2025</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
         <h2>My pick: Refoss EM16P</h2>
         <p>Refoss sells the EM16P as the "Refoss Open API Smart Energy Monitor, EM16P". Its product page lists monitoring of up to 18 circuits, accuracy within ±2%, ETL certification to UL 61010, and local operation: the device "can operate offline without cloud services, app download, or registration", with local web access, the Refoss Open API and MQTT. Refoss also says it supports solar monitoring, tracking both consumption and power fed back to the grid.</p>
@@ -109,7 +100,7 @@
 
 <aside class="rail-sub article-cta" aria-label="Newsletter">
   <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Thread, ESPHome and local-first devices, sourced from the projects themselves.</p>
-  <button type="button" class="signup-trigger">Get the briefing</button>
+  <a class="primary" href="#subscribe">Get the briefing</a>
 </aside>
 
         <h2>Other circuit-level monitors worth comparing</h2>
@@ -148,48 +139,18 @@
         </dl>
       </div>
     </div>
-  </main>
-
-  <footer class="foot">
-    <div class="sheet foot-inner">
-      <span>HA News</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>Published weekdays · Review welcome</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>© 2026</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="advertise.html">Advertise</a>
-      <p class="host">Hosted target: Cloudflare Pages.</p>
-    </div>
-  </footer>
-  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
-    <form class="signup-modal__close" method="dialog">
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" aria-label="Close">×</button>
-    </form>
-    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
-      <p class="signup-modal__kicker">The Briefing</p>
-      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
-      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
-      <label class="signup-modal__field">
-        <span>Name</span>
-        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
-      </label>
-      <label class="signup-modal__field">
-        <span>Email</span>
-        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-      </label>
-      <label class="signup-modal__field">
-        <span>Phone</span>
-      </label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" class="signup-modal__submit">Subscribe</button>
-      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+<!-- End page content -->
+</div>
+<section id="subscribe">
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <form action="/subscribe" method="post" class="sub-form">
+      <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
+      <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
+      <button type="submit" class="primary">Subscribe</button>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-size="flexible" data-appearance="interaction-only"></div>
       <p class="sub-status" role="status"></p>
-    </form>
-  </dialog>
-  <script src="subscribe.js"></script>
+    </form></section>
+</main>
+<footer class="wrap"><a href="/">hanews.org</a><a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
 </body>
 </html>

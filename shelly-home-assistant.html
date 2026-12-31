@@ -7,40 +7,31 @@
   <meta name="description" content="How to add a Shelly relay to Home Assistant locally: the built-in Shelly integration, automatic discovery, Gen1 CoIoT fixes, and which Gen4 model to buy for a switch, a meter or a blind.">
   <link rel="canonical" href="https://hanews.org/shelly-home-assistant">
   <meta name="robots" content="index, follow">
-  <link rel="stylesheet" href="styles.css">
-  <script src="/ga.js" defer></script>
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Shelly relay with Home Assistant: setup, models and gotchas (2026)", "image": "https://hanews.org/images/shelly-1-gen4.jpg", "datePublished": "2026-11-04", "dateModified": "2026-11-04", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/shelly-home-assistant"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I add a Shelly relay to Home Assistant without the cloud?", "acceptedAnswer": {"@type": "Answer", "text": "Use the built-in Shelly integration. Put the relay on the same network as Home Assistant, wait for it to appear as Discovered under Settings, then Devices and services, or add the integration and enter its hostname or IP address and port. No Shelly account, add-on or HACS install is involved, and the integration talks to the device directly."}}, {"@type": "Question", "name": "Do Shelly relays work with Home Assistant if I block them from the internet?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Home Assistant's Shelly documentation states that the integration communicates directly with the device and no cloud connection is needed. Blocking outbound internet access leaves local switching, metering and automation working, but it also blocks Shelly firmware updates, so update the device first or allow updates deliberately."}}, {"@type": "Question", "name": "Why does my Gen1 Shelly stop updating in Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "Gen1 devices report state over CoIoT, which has to be switched on in the device's own web interface under Internet and Security, Advanced developer settings, Enable CoIoT. Set the CoIoT peer to unicast with the Home Assistant server IP and UDP port 5683, save, and restart the device by hand. Battery-powered Gen1 devices will not report state at all without it."}}, {"@type": "Question", "name": "What is the difference between Shelly 1, 1PM and 2PM?", "acceptedAnswer": {"@type": "Answer", "text": "Shelly 1 Gen4 is a single potential-free contact with no metering. Shelly 1PM Gen4 adds power measurement on one channel. Shelly 2PM Gen4 has two channels or one cover output, with metering, and can drive Venetian blinds. All three are 37 by 42 by 16 mm class devices that need a neutral wire."}}, {"@type": "Question", "name": "Do Shelly relays need a neutral wire?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Shelly's knowledge base lists neutral as required for the Shelly 1 Gen4 and Shelly 1PM Gen4, because the electronics are powered from the mains supply. Old switch loops that only carry live and switched live have nowhere to connect the neutral, so check the box before ordering."}}, {"@type": "Question", "name": "Can a Shelly relay act as a Bluetooth proxy for Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "Gen2 and newer devices can, except battery-powered models. The option lives in the integration settings with Auto, Active, Passive and Disabled modes. Shelly does not proxy active GATT connections, so it extends passive Bluetooth coverage rather than replacing a dedicated adapter for devices that need a connection."}}]}]}</script>
+<!-- Shared assets -->
+<link rel="stylesheet" href="/home.css?v=20261230b">
+<link rel="stylesheet" href="/guides.css?v=20261230b">
+<script src="/ga.js" defer></script>
+<script src="/home.js?v=20261230b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/subscribe.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="topbar" aria-hidden="true"></div>
-  <header class="masthead">
-    <div class="masthead__meta">
-      <span class="dateline">Wednesday, 4 November 2026</span>
-      <div class="masthead__aside">
-        <span class="masthead__edition">Home automation edition</span>
-        <button type="button" class="signup-trigger">Get the briefing</button>
-      </div>
-    </div>
-    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
-    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
-  </header>
-  <nav class="sectionnav" aria-label="Sections">
-    <div class="sectionnav__inner">
-      <a href="index.html" class="sectionnav__home">HOME</a>
-      <a href="ha.html">HOME ASSISTANT</a>
-      <a href="matter.html">MATTER &amp; THREAD</a>
-      <a href="esphome.html">ESPHOME</a>
-      <a href="devices.html" aria-current="page">DEVICES</a>
-      <a href="energy.html">ENERGY</a>
-      <a href="explainers.html">EXPLAINERS</a>
-      <a href="/feeds">FEEDS</a>
-      <a href="about.html">ABOUT</a>
-    </div>
-  </nav>
-
-  <main id="main" class="page">
+<body class="magazine">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<nav id="sections" aria-label="Main">
+<a href="/explainers">Guides</a>
+<a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
+</nav>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+</div></header>
+<main id="main" class="wrap">
+<div class="prose">
+<!-- Page content -->
     <div class="sheet page-with-rail">
       <div class="page-inner">
         <p class="kicker">Guide · Devices</p>
@@ -72,7 +63,7 @@
 
         <h2>Which Shelly relay to buy</h2>
         <p>The four models below cover most houses. Shelly publishes full specifications in its knowledge base; the table is built from those pages, not from a bench test.</p>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Model</th><th>What it is</th><th>Key numbers</th></tr></thead>
           <tbody>
             <tr><td>Shelly 1 Gen4</td><td>Single potential-free (dry) contact, no metering. Model S4SW-001X16EU.</td><td>110-240 V~ / 24-48 V⎓ / 12 V⎓, under 1 W standby; neutral required</td></tr>
@@ -80,7 +71,7 @@
             <tr><td>Shelly 2PM Gen4</td><td>Two channels or one cover output, with metering and Venetian blind support. 37 × 42 × 16 mm, 30 g.</td><td>110-240 V~ / 24 VDC ±10%, under 1.4 W; 10 A per channel, 16 A total, 18 A peak</td></tr>
             <tr><td>Shelly Pro 1</td><td>DIN-rail unit for panel installs, Gen2 firmware, Ethernet plus Wi-Fi.</td><td>Potential-free contacts; runs standalone on the local network</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Sources: Shelly Knowledge Base pages for the <a href="https://kb.shelly.cloud/knowledge-base/shelly-1-gen4">Shelly 1 Gen4</a>, <a href="https://kb.shelly.cloud/knowledge-base/shelly-1pm-gen4">Shelly 1PM Gen4</a>, <a href="https://kb.shelly.cloud/knowledge-base/shelly-2pm-gen4">Shelly 2PM Gen4</a> and <a href="https://kb.shelly.cloud/knowledge-base/shelly-pro-1">Shelly Pro 1</a>.</p>
 
         <h3>Shelly 1 Gen4: the dry-contact workhorse</h3>
@@ -119,7 +110,7 @@
 
         <aside class="rail-sub article-cta" aria-label="Newsletter">
           <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Zigbee, Z-Wave and ESPHome releases, sourced from the projects themselves.</p>
-          <button type="button" class="signup-trigger">Get the briefing</button>
+          <a class="primary" href="#subscribe">Get the briefing</a>
         </aside>
 
         <h2>FAQ</h2>
@@ -146,48 +137,18 @@
         <p class="affiliate-note"><small>As an Amazon Associate, HA News earns from qualifying purchases.</small></p>
       </div>
     </div>
-  </main>
-
-  <footer class="foot">
-    <div class="sheet foot-inner">
-      <span>HA News</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>Published weekdays · Review welcome</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>© 2026</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="advertise.html">Advertise</a>
-      <p class="host">Hosted target: Cloudflare Pages.</p>
-    </div>
-  </footer>
-  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
-    <form class="signup-modal__close" method="dialog">
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" aria-label="Close">×</button>
-    </form>
-    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
-      <p class="signup-modal__kicker">The Briefing</p>
-      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
-      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
-      <label class="signup-modal__field">
-        <span>Name</span>
-        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
-      </label>
-      <label class="signup-modal__field">
-        <span>Email</span>
-        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-      </label>
-      <label class="signup-modal__field">
-        <span>Phone</span>
-      </label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" class="signup-modal__submit">Subscribe</button>
-      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+<!-- End page content -->
+</div>
+<section id="subscribe">
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <form action="/subscribe" method="post" class="sub-form">
+      <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
+      <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
+      <button type="submit" class="primary">Subscribe</button>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-size="flexible" data-appearance="interaction-only"></div>
       <p class="sub-status" role="status"></p>
-    </form>
-  </dialog>
-  <script src="subscribe.js"></script>
+    </form></section>
+</main>
+<footer class="wrap"><a href="/">hanews.org</a><a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
 </body>
 </html>

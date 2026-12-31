@@ -7,40 +7,31 @@
   <meta name="description" content="Which mini PC to run Home Assistant on: HAOS on generic x86-64, Home Assistant Green, ODROID-H5, GMKtec and Beelink picks, the 4Kn SSD boot trap, and OpenWrt on the same box.">
   <link rel="canonical" href="https://hanews.org/best-mini-pc-home-assistant">
   <meta name="robots" content="index, follow">
-  <link rel="stylesheet" href="styles.css">
-  <script src="/ga.js" defer></script>
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "The best mini PC for Home Assistant (2026)", "image": "https://hanews.org/images/odroid-h5-h5cc.jpg", "datePublished": "2026-11-09", "dateModified": "2026-11-09", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/best-mini-pc-home-assistant"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What's the best mini PC to run Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "Any 64-bit x86-64 mini PC with UEFI boot and a 512-byte-sector boot drive, running Home Assistant OS. The ODROID-H5 is a strong current pick; a Beelink EQ14 or GMKtec G3S-class Intel N-series box works well on a budget."}}, {"@type": "Question", "name": "Do I need a mini PC for Home Assistant, or is HA Green enough?", "acceptedAnswer": {"@type": "Answer", "text": "For most homes Home Assistant Green is enough: it is the official pre-flashed hub, and you just plug in power and Ethernet. A mini PC makes sense when you want x86 software, more storage for recordings, or a second use for the box."}}, {"@type": "Question", "name": "Home Assistant Green vs Raspberry Pi 5: which should I buy?", "acceptedAnswer": {"@type": "Answer", "text": "Home Assistant Green is a purpose-built appliance with Home Assistant OS preinstalled and profits that support the Open Home Foundation. A Raspberry Pi 5 is a general single-board computer you install HAOS on yourself; check the Raspberry Pi product page for current specifications."}}, {"@type": "Question", "name": "Can I run OpenWrt on the same x86 mini PC that runs Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "Official OpenWrt x86/64 builds exist and boot on any UEFI x86 PC, and some people combine router and Home Assistant duties on one box through virtualization or containers. Most people are better served by separate boxes: keep the router simple so a Home Assistant reboot does not take the network down."}}, {"@type": "Question", "name": "Which x86 mini PC CPU (N95/N100/N150) is enough for Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "Home Assistant itself is light. Intel's low-power Alder Lake-N and Twin Lake parts listed by makers — the N95 in the GMKtec G3S, the N150 in the Beelink EQ14 — are in the class of hardware people run HAOS on comfortably, with headroom for add-ons depending on what else the box does."}}, {"@type": "Question", "name": "How do I install Home Assistant OS on a generic x86-64 mini PC?", "acceptedAnswer": {"@type": "Answer", "text": "Follow the official generic-x86 installation guide: write the HAOS image to a USB drive, boot the mini PC from it in UEFI mode, and let the installer take over. The boot medium must support 512-byte logical sectors, which rules out some NVMe SSDs that are 4Kn only."}}]}]}</script>
+<!-- Shared assets -->
+<link rel="stylesheet" href="/home.css?v=20261230b">
+<link rel="stylesheet" href="/guides.css?v=20261230b">
+<script src="/ga.js" defer></script>
+<script src="/home.js?v=20261230b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/subscribe.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="topbar" aria-hidden="true"></div>
-  <header class="masthead">
-    <div class="masthead__meta">
-      <span class="dateline">Monday, 9 November 2026</span>
-      <div class="masthead__aside">
-        <span class="masthead__edition">Home automation edition</span>
-        <button type="button" class="signup-trigger">Get the briefing</button>
-      </div>
-    </div>
-    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
-    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
-  </header>
-  <nav class="sectionnav" aria-label="Sections">
-    <div class="sectionnav__inner">
-      <a href="index.html" class="sectionnav__home">HOME</a>
-      <a href="ha.html" aria-current="page">HOME ASSISTANT</a>
-      <a href="matter.html">MATTER &amp; THREAD</a>
-      <a href="esphome.html">ESPHOME</a>
-      <a href="devices.html">DEVICES</a>
-      <a href="energy.html">ENERGY</a>
-      <a href="explainers.html">EXPLAINERS</a>
-      <a href="/feeds">FEEDS</a>
-      <a href="about.html">ABOUT</a>
-    </div>
-  </nav>
-
-  <main id="main" class="page">
+<body class="magazine">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<nav id="sections" aria-label="Main">
+<a href="/explainers">Guides</a>
+<a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
+</nav>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+</div></header>
+<main id="main" class="wrap">
+<div class="prose">
+<!-- Page content -->
     <div class="sheet page-with-rail">
       <div class="page-inner">
         <p class="kicker">Guide · Home Assistant hardware</p>
@@ -101,7 +92,7 @@
 
 <aside class="rail-sub article-cta" aria-label="Newsletter">
   <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Thread and ESPHome releases, sourced from the projects themselves.</p>
-  <button type="button" class="signup-trigger">Get the briefing</button>
+  <a class="primary" href="#subscribe">Get the briefing</a>
 </aside>
 
         <h2>FAQ</h2>
@@ -124,51 +115,18 @@
         </dl>
       </div>
     </div>
-  </main>
-
-  <footer class="foot">
-    <div class="sheet foot-inner">
-      <span>HA News</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>Published weekdays · Review welcome</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>© 2026</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="advertise.html">Advertise</a>
-      <p class="host">Hosted target: Cloudflare Pages.</p>
-    </div>
-  </footer>
-
-  <p class="affiliate-note"><small>As an Amazon Associate, HA News earns from qualifying purchases.</small></p>
-
-  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
-    <form class="signup-modal__close" method="dialog">
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" aria-label="Close">×</button>
-    </form>
-    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
-      <p class="signup-modal__kicker">The Briefing</p>
-      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
-      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
-      <label class="signup-modal__field">
-        <span>Name</span>
-        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
-      </label>
-      <label class="signup-modal__field">
-        <span>Email</span>
-        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-      </label>
-      <label class="signup-modal__field">
-        <span>Phone</span>
-      </label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" class="signup-modal__submit">Subscribe</button>
-      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+<!-- End page content -->
+</div>
+<section id="subscribe">
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <form action="/subscribe" method="post" class="sub-form">
+      <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
+      <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
+      <button type="submit" class="primary">Subscribe</button>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-size="flexible" data-appearance="interaction-only"></div>
       <p class="sub-status" role="status"></p>
-    </form>
-  </dialog>
-  <script src="subscribe.js"></script>
+    </form></section>
+</main>
+<footer class="wrap"><a href="/">hanews.org</a><a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
 </body>
 </html>

@@ -2,6 +2,19 @@
 
 Live static site + Pages Functions for [hanews.org](https://hanews.org) (Home Assistant News).
 
+## Editing guides, briefs and static pages
+
+Copy an existing content page when adding a new one. Edit the metadata above
+`<!-- Shared assets -->` and the markup between `<!-- Page content -->` and
+`<!-- End page content -->`. Keep all three comments intact. The build regenerates the surrounding layout
+and wraps tables for horizontal scrolling. See [the brief instructions](HANDOFF.md)
+for the story format.
+Link newsletter calls to action to `#subscribe`.
+
+Run `node scripts/build-guides.mjs` after changes to content or shared components.
+Commit the updated pages, guide catalog and archive together. Run
+`node --test scripts/*.mjs` to check that generated markup is current.
+
 ## Deploy
 
 - **Primary:** push / merge to `main` → GitHub Action `Deploy to Cloudflare Pages` runs `wrangler pages deploy` into the existing Pages project **`hanews`** (custom domains `hanews.org` / `www.hanews.org`, KV, and secrets stay on that project).

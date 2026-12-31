@@ -7,40 +7,31 @@
   <meta name="description" content="Home Assistant Green vs Raspberry Pi for running Home Assistant: specs from Home Assistant's own pages, setup effort, expandability, Zigbee/Thread radios, power draw, and when a mini PC or Yellow makes more sense.">
   <link rel="canonical" href="https://hanews.org/home-assistant-green-vs-raspberry-pi">
   <meta name="robots" content="index, follow">
-  <link rel="stylesheet" href="styles.css">
-  <script src="/ga.js" defer></script>
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Home Assistant Green vs Raspberry Pi: which should run your home?", "image": "https://hanews.org/images/ha-green-photo-front.jpg", "datePublished": "2026-11-09", "dateModified": "2026-11-09", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/home-assistant-green-vs-raspberry-pi"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Home Assistant Green better than a Raspberry Pi for running Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "For most people who want Home Assistant working with the least fuss, yes. Green is fully assembled, boots Home Assistant from built-in eMMC storage, and idles at about 1.7 W. A Raspberry Pi costs less on paper but needs a power supply, an A2-class SD card, an enclosure and manual flashing, and it runs the OS from the SD card by default."}}, {"@type": "Question", "name": "Do I need to build anything for Home Assistant Green, or is the Raspberry Pi route the DIY option?", "acceptedAnswer": {"@type": "Answer", "text": "Green is plug-and-play: power and Ethernet, then setup through the app. An internet connection is needed only for initial setup. The Raspberry Pi route is the DIY option: you buy the board, power supply and SD card, flash Home Assistant OS with Raspberry Pi Imager, and supply your own case."}}, {"@type": "Question", "name": "Can Home Assistant Green use an NVMe SSD or more storage like a Pi can?", "acceptedAnswer": {"@type": "Answer", "text": "No. Green is not expandable internally: there is no M.2 or NVMe slot, the SoC cannot be swapped, and the microSD slot is for recovery only. Expansion is via USB. A Pi can boot and store on a USB SSD, and Home Assistant Yellow has an M.2 M-key slot that takes NVMe SSDs."}}, {"@type": "Question", "name": "Does Home Assistant Green support Zigbee, Thread and Matter out of the box?", "acceptedAnswer": {"@type": "Answer", "text": "No. Green has no built-in radio, so you add a USB adapter such as Home Assistant Connect ZBT-1 or ZBT-2 for Zigbee and Thread, plus a USB stick for Z-Wave if you want it. Home Assistant Yellow has a Silicon Labs MGM210P radio for Zigbee, OpenThread and Matter built in."}}, {"@type": "Question", "name": "What happened to Home Assistant Yellow, and is it still worth buying instead?", "acceptedAnswer": {"@type": "Answer", "text": "Yellow is no longer in production but continues to receive software updates. Home Assistant recommends Green for a plug-and-play experience, plus a Connect ZBT-1 for Zigbee and Thread. Yellow is still interesting if you want its built-in radio and M.2 NVMe slot, but finding one is your problem."}}, {"@type": "Question", "name": "Can I run Home Assistant on a mini PC (x86-64) instead of either, and how does HAOS install there?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Home Assistant supports generic x86-64 hardware: install Home Assistant OS on a dedicated 64-bit, UEFI-bootable Intel or AMD PC, or run Home Assistant Container (Docker) instead of full HAOS. A mini PC is the step up when you want more headroom than Green or a Pi."}}]}]}</script>
+<!-- Shared assets -->
+<link rel="stylesheet" href="/home.css?v=20261230b">
+<link rel="stylesheet" href="/guides.css?v=20261230b">
+<script src="/ga.js" defer></script>
+<script src="/home.js?v=20261230b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/subscribe.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <div class="topbar" aria-hidden="true"></div>
-  <header class="masthead">
-    <div class="masthead__meta">
-      <span class="dateline">Monday, 9 November 2026</span>
-      <div class="masthead__aside">
-        <span class="masthead__edition">Home automation edition</span>
-        <button type="button" class="signup-trigger">Get the briefing</button>
-      </div>
-    </div>
-    <a class="masthead__brand" href="index.html" aria-label="Home Assistant News home">Home Assistant News</a>
-    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>
-  </header>
-  <nav class="sectionnav" aria-label="Sections">
-    <div class="sectionnav__inner">
-      <a href="index.html" aria-current="page" class="sectionnav__home">HOME</a>
-      <a href="ha.html">HOME ASSISTANT</a>
-      <a href="matter.html">MATTER &amp; THREAD</a>
-      <a href="esphome.html">ESPHOME</a>
-      <a href="devices.html">DEVICES</a>
-      <a href="energy.html">ENERGY</a>
-      <a href="explainers.html">EXPLAINERS</a>
-      <a href="/feeds">FEEDS</a>
-      <a href="about.html">ABOUT</a>
-    </div>
-  </nav>
-
-  <main id="main" class="page">
+<body class="magazine">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<nav id="sections" aria-label="Main">
+<a href="/explainers">Guides</a>
+<a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
+</nav>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+</div></header>
+<main id="main" class="wrap">
+<div class="prose">
+<!-- Page content -->
     <div class="sheet page-with-rail">
       <div class="page-inner">
         <p class="kicker">Guide · Hardware</p>
@@ -66,7 +57,7 @@
         <p>A Raspberry Pi setup is assembled from parts. The official <a href="https://www.home-assistant.io/installation/raspberrypi/">install path</a> is a Raspberry Pi 5 or Pi 4 with at least 2 GB of RAM, with Home Assistant OS written to a microSD card (an A2-labelled card of at least 32 GB is recommended) using Raspberry Pi Imager. Ethernet is required for the install itself; Wi-Fi can be configured afterwards. The docs add a warning worth repeating: use an appropriate power supply, not a random mobile charger. You also supply your own enclosure. The board alone looks cheap, but power supply, card and case close much of the gap with Green's all-in-one price.</p>
 
         <h2>Specs side by side</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Home Assistant Green</th><th>Raspberry Pi (HA install path)</th></tr></thead>
           <tbody>
             <tr><td>SoC</td><td>Rockchip RK3566, quad-core Cortex-A55 @ 1.8 GHz</td><td>Pi 5 or Pi 4, per HA's docs (raspberrypi.com spec pages were not reachable for this piece)</td></tr>
@@ -78,7 +69,7 @@
             <tr><td>Radio</td><td>None built in — add USB Connect ZBT-1/ZBT-2 for Zigbee/Thread</td><td>None built in — add a USB radio</td></tr>
             <tr><td>What you buy</td><td>One finished box (power supply included)</td><td>Board + PSU + card + case</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>The silicon difference is real but easy to overstate. Green's RK3566 uses four efficient Cortex-A55 cores; a Pi 5 uses four higher-performance Cortex-A76 cores. For typical Home Assistant loads — automations, a few hundred entities, an add-on or two — both are adequate per their makers' positioning. Nobody should pick between them on benchmark scores; pick on the shape of the machine.</p>
 
         <h2>The Raspberry Pi route, step by step</h2>
@@ -112,7 +103,7 @@
 
 <aside class="rail-sub article-cta" aria-label="Newsletter">
   <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Zigbee, Z-Wave and ESPHome releases, sourced from the projects themselves.</p>
-  <button type="button" class="signup-trigger">Get the briefing</button>
+  <a class="primary" href="#subscribe">Get the briefing</a>
 </aside>
 
         <h2>FAQ</h2>
@@ -138,48 +129,18 @@
         <p class="affiliate-note"><small>As an Amazon Associate, HA News earns from qualifying purchases.</small></p>
       </div>
     </div>
-  </main>
-
-  <footer class="foot">
-    <div class="sheet foot-inner">
-      <span>HA News</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>Published weekdays · Review welcome</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <span>© 2026</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <a href="advertise.html">Advertise</a>
-      <p class="host">Hosted target: Cloudflare Pages.</p>
-    </div>
-  </footer>
-  <dialog class="signup-modal" aria-labelledby="signup-modal-title">
-    <form class="signup-modal__close" method="dialog">
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" aria-label="Close">×</button>
-    </form>
-    <form class="signup-modal__body sub-form" action="/subscribe" method="post">
-      <p class="signup-modal__kicker">The Briefing</p>
-      <h2 id="signup-modal-title" class="signup-modal__title">Get the HA briefing in your inbox</h2>
-      <p class="signup-modal__text">Home Assistant, Matter, Thread, ESPHome and local-first devices — the daily brief, with signal and primary sources.</p>
-      <label class="signup-modal__field">
-        <span>Name</span>
-        <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="Name">
-      </label>
-      <label class="signup-modal__field">
-        <span>Email</span>
-        <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-      </label>
-      <label class="signup-modal__field">
-        <span>Phone</span>
-      </label>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-appearance="interaction-only"></div>
-        <button type="submit" class="signup-modal__submit">Subscribe</button>
-      <p class="signup-modal__fine">We'll email a confirm link. Unsubscribe anytime.</p>
+<!-- End page content -->
+</div>
+<section id="subscribe">
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <form action="/subscribe" method="post" class="sub-form">
+      <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
+      <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
+      <button type="submit" class="primary">Subscribe</button>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-size="flexible" data-appearance="interaction-only"></div>
       <p class="sub-status" role="status"></p>
-    </form>
-  </dialog>
-  <script src="subscribe.js"></script>
+    </form></section>
+</main>
+<footer class="wrap"><a href="/">hanews.org</a><a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
 </body>
 </html>

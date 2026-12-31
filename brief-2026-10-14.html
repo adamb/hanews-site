@@ -6,15 +6,30 @@
 <title>HA News brief — Wed 14 Oct 2026</title>
 <link rel="canonical" href="https://hanews.org/brief-2026-10-14">
 <meta name="robots" content="index, follow">
+<!-- Shared assets -->
+<link rel="stylesheet" href="/home.css?v=20261230b">
+<link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
-<style>
-body{font-family:Georgia,serif;max-width:720px;margin:0 auto;padding:1rem;line-height:1.5;color:#1a1a1a}
-h1{font-size:1.4rem} h2{font-size:1.1rem;margin-top:2rem} a{color:#0a57c2}
-.small{font-size:.85rem;color:#555} figure{margin:1rem 0} img{max-width:100%}
-.box{background:#f4f4f4;padding:.75rem 1rem}
-</style>
+<script src="/home.js?v=20261230b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/subscribe.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
-<body>
+<body class="magazine">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<nav id="sections" aria-label="Main">
+<a href="/explainers">Guides</a>
+<a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
+</nav>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+</div></header>
+<main id="main" class="wrap">
+<div class="prose">
+<!-- Page content -->
 <h1>The Watched Releases</h1>
 <p class="small">Wed 14 Oct 2026 · daily brief · <a href="/">HA News</a></p>
 
@@ -74,5 +89,18 @@ h1{font-size:1.4rem} h2{font-size:1.1rem;margin-top:2rem} a{color:#0a57c2}
 <p>No change since the 29 Sep brief. Still listed at the EU shop, no stock date. (We're watching this one.)</p>
 
 <p class="small">HA News &middot; Wed 14 Oct 2026 · Briefing &middot; <a href="/">home</a>. Prepared by HA News AI; edited by Adam Beguelin.</p>
+<!-- End page content -->
+</div>
+<section id="subscribe">
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <form action="/subscribe" method="post" class="sub-form">
+      <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
+      <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
+      <button type="submit" class="primary">Subscribe</button>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-size="flexible" data-appearance="interaction-only"></div>
+      <p class="sub-status" role="status"></p>
+    </form></section>
+</main>
+<footer class="wrap"><a href="/">hanews.org</a><a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
 </body>
 </html>
