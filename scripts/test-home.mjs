@@ -249,7 +249,10 @@ test("raw and prepared snapshots keep forum posts out of every story slot and to
     { name: "r/homeassistant", items: [{ title: "Reddit question", url: "https://www.reddit.com/r/homeassistant/comments/45/" }] },
   ];
   const old = { feeds, page: {
-    groups: [{ id: "diy", name: "DIY", items: feeds.flatMap(f => f.items.map(i => ({ ...i, source: f.name }))) }],
+    groups: [
+      { id: "diy", name: "DIY", items: feeds.flatMap(f => f.items.map(i => ({ ...i, source: f.name }))) },
+      { id: "community", items: [{ title: "Reddit question", url: "https://example.org/old" }] },
+    ],
     shelf: [{ title: "Home Assistant 2026.12 question", url: "https://community.home-assistant.io/t/46" }],
   } };
   for (const snapshot of [{ feeds }, prepareAggregate({ feeds }), old]) {

@@ -43,7 +43,7 @@ function collect(aggregate) {
   }
   if (Array.isArray(aggregate.page?.groups)) {
     for (const group of aggregate.page.groups) {
-      if (!group || !Array.isArray(group.items)) continue;
+      if (!group || group.id === "community" || !Array.isArray(group.items)) continue;
       for (const item of group.items) add(item, group.id);
     }
     if (Array.isArray(aggregate.page.shelf)) {

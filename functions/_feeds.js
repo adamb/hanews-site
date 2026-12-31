@@ -881,7 +881,8 @@ export function shelfItems(feeds) {
 // from KV so stale page groups can never act as evidence of engagement.
 export function forumItems(feeds) {
   const items = [];
-  for (const feed of feeds || []) {
+  if (!Array.isArray(feeds)) return items;
+  for (const feed of feeds) {
     const category = showcaseCategory(feed);
     if (!category || !feed.ok || feed.retained || !Array.isArray(feed.items)) continue;
     const prefix = new URL(feed.feed_url).origin + "/t/";
@@ -949,8 +950,13 @@ function legacyShelf(feeds) {
   return pool.slice(0, 18);
 }
 
+// A snapshot from before the catalog change can still list dropped sources.
+function visibleSource(feed) {
+  return !isForumPost(null, feed) || !!showcaseCategory(feed);
+}
+
 export function renderFeedsPage(catalog, aggregate) {
-  const feeds = (aggregate.feeds || []).filter(feed => !isForumPost(null, feed) || showcaseCategory(feed));
+  const feeds = (aggregate.feeds || []).filter(visibleSource);
   const categories = categoriesOf(catalog, feeds);
   const refreshed = formatAst(aggregate.refreshedAt, true);
   const staleNote = aggregate.stale
@@ -961,7 +967,9 @@ export function renderFeedsPage(catalog, aggregate) {
     : "Updated hourly. Last refresh: " + refreshed + "." + staleNote;
   const prepared = aggregate.page && Array.isArray(aggregate.page.groups);
   const grouped = prepared
-    ? aggregate.page.groups.map((group) => ({ group, items: (group.items || []).filter(item => !isForumPost(item)) }))
+    ? aggregate.page.groups
+        .filter(group => group.id !== "community")
+        .map(group => ({ group, items: (group.items || []).filter(item => !isForumPost(item)) }))
     : [];
   const tabs = grouped
     .filter((entry) => entry.items.length)
@@ -1225,7 +1233,7 @@ function sourceStatus(feed) {
 }
 
 export function renderFeedsJson(catalog, aggregate) {
-  const feeds = (aggregate.feeds || []).filter(feed => !isForumPost(null, feed) || showcaseCategory(feed));
+  const feeds = (aggregate.feeds || []).filter(visibleSource);
   return {
     refreshedAt: aggregate.refreshedAt,
     stale: !!aggregate.stale,

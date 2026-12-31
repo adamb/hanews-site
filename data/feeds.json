@@ -1124,7 +1124,7 @@
       "intake": "rss",
       "status": "deprioritize",
       "priority": "low",
-      "why": "Firmware tags. Prefer the new r/meshcore Arctic Shift intake for discussion; keep releases low.",
+      "why": "Firmware tags. Keep releases low.",
       "newest_item_title": "Companion Firmware v1.18.0",
       "newest_item_date": "2026-10-15T06:20:19-04:00",
       "newest_item_date_ast": "2026-10-15 6:20 AM AST",

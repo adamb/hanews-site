@@ -1125,7 +1125,7 @@ var feeds_default = {
       intake: "rss",
       status: "deprioritize",
       priority: "low",
-      why: "Firmware tags. Prefer the new r/meshcore Arctic Shift intake for discussion; keep releases low.",
+      why: "Firmware tags. Keep releases low.",
       newest_item_title: "Companion Firmware v1.18.0",
       newest_item_date: "2026-10-15T06:20:19-04:00",
       newest_item_date_ast: "2026-10-15 6:20 AM AST",
@@ -5781,7 +5781,8 @@ function shelfItems(feeds) {
 }
 function forumItems(feeds) {
   const items = [];
-  for (const feed of feeds || []) {
+  if (!Array.isArray(feeds)) return items;
+  for (const feed of feeds) {
     const category = showcaseCategory(feed);
     if (!category || !feed.ok || feed.retained || !Array.isArray(feed.items)) continue;
     const prefix = new URL(feed.feed_url).origin + "/t/";
@@ -5845,14 +5846,17 @@ function legacyShelf(feeds) {
   pool.sort(compareItems);
   return pool.slice(0, 18);
 }
+function visibleSource(feed) {
+  return !isForumPost(null, feed) || !!showcaseCategory(feed);
+}
 function renderFeedsPage(catalog, aggregate) {
-  const feeds = (aggregate.feeds || []).filter((feed) => !isForumPost(null, feed) || showcaseCategory(feed));
+  const feeds = (aggregate.feeds || []).filter(visibleSource);
   const categories = categoriesOf(catalog, feeds);
   const refreshed = formatAst(aggregate.refreshedAt, true);
   const staleNote = aggregate.stale ? " A newer check failed, so this is the last good copy." : "";
   const refreshLine = aggregate.updating ? "Updating. Headlines are stored hourly and this page does not fetch sources when you open it." : "Updated hourly. Last refresh: " + refreshed + "." + staleNote;
   const prepared = aggregate.page && Array.isArray(aggregate.page.groups);
-  const grouped = prepared ? aggregate.page.groups.map((group) => ({ group, items: (group.items || []).filter((item) => !isForumPost(item)) })) : [];
+  const grouped = prepared ? aggregate.page.groups.filter((group) => group.id !== "community").map((group) => ({ group, items: (group.items || []).filter((item) => !isForumPost(item)) })) : [];
   const tabs = grouped.filter((entry) => entry.items.length).map(
     (entry) => '<a href="#' + esc(entry.group.id) + '">' + esc(entry.group.name) + "</a>"
   ).join("");
