@@ -28,7 +28,8 @@ Do not change DNS or custom domains from this repo. Secrets (`ADMIN_PASSWORD`, `
 
 - Root HTML/CSS/JS — newspaper pages and weekday briefs
 - `functions/` — Pages Functions (`/subscribe`, `/confirm`, `/admin`, `/feeds`, GA)
-- `data/feeds.json` — vetted source list. `/feeds` only reads the aggregate in KV key `feeds:aggregate` (SUBSCRIBERS namespace). The `hanews-feeds-refresh` Worker (`workers/feeds-refresh/`) fetches the sources hourly (`0 * * * *`) and writes that key. Reddit subs are read through Arctic Shift, not reddit.com RSS.
+- `data/feeds.json` — vetted source list. The hourly `hanews-feeds-refresh` Worker (`workers/feeds-refresh/`) writes the aggregate to `feeds:aggregate` and the rendered feed page to `feeds:html:v2` in the SUBSCRIBERS KV namespace. Pages read KV only.
+- Four Discourse showcase categories supply the collapsed “From the forums” shelf on the front page and `/feeds`. The Worker checks one listing per category and keeps up to four unpinned posts with at least five likes, or at least three likes and 300 views. It skips obvious questions and support threads. Failed listings contribute nothing. Newsletter drafts exclude forum posts, including past picks.
 - `images/`, `shots/` — static assets
 - `wrangler.toml` — local/Pages config (KV binding `SUBSCRIBERS`)
 

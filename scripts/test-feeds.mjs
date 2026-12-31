@@ -12,6 +12,7 @@ import {
   categoriesOf,
   dedupeItems,
   fetchOne,
+  FEEDS_HTML_KEY,
   FEEDS_KV_KEY,
   formatAst,
   isLowPriority,
@@ -72,12 +73,23 @@ const ATOM = `<?xml version="1.0" encoding="utf-8"?>
   </entry>
 </feed>`;
 
-test("catalog keeps the 211 v3 feeds and drops the stale ones", () => {
+test("catalog keeps only showcase and official forums, with no unvetted Reddit feeds", () => {
   const feeds = activeFeeds(catalog);
-  assert.equal(feeds.length, 211);
+  assert.equal(feeds.length, 193);
+  assert.equal(feeds.length, catalog.total);
+  const forumFeeds = feeds.filter(f => /community\.home-assistant\.io|forum\.|\/forum\//i.test(f.feed_url));
+  assert.deepEqual(forumFeeds.map(f => f.name), [
+    "OpenWrt release and security announcements",
+    "Home Assistant Community: Community Guides",
+    "Home Assistant Community: Blueprints Exchange",
+    "Home Assistant Community: Dashboards & Frontend",
+    "OpenWrt Forum: Community Builds & Packages",
+    "Proxmox Forum: Announcements",
+  ]);
+  assert.equal(forumFeeds.filter(f => f.intake === "discourse" && isLowPriority(f)).length, 4);
   assert.equal(feeds.filter((feed) => feed.status === "dropped").length, 0);
-  assert.equal(feeds.filter((feed) => isLowPriority(feed)).length, 99);
-  assert.equal(feeds.filter((feed) => feed.intake === "arctic-shift").length, 9);
+  assert.equal(feeds.filter((feed) => isLowPriority(feed)).length, 103);
+  assert.equal(feeds.filter((feed) => feed.intake === "arctic-shift").length, 0);
   assert.deepEqual(categoriesOf(catalog, feeds), [
     "Home Assistant",
     "Matter & Thread",
@@ -98,14 +110,14 @@ test("catalog keeps the 211 v3 feeds and drops the stale ones", () => {
   );
   assert.equal(feeds.some((feed) => /https?:\/\/([^/]*\.)?reddit\.com/i.test(feed.feed_url)), false);
   const opml = renderOpml(catalog);
-  assert.equal((opml.match(/xmlUrl="/g) || []).length, 211);
+  assert.equal((opml.match(/xmlUrl="/g) || []).length, feeds.length);
   assert.equal(opml.includes("staceyoniot.com"), false);
   assert.equal(opml.includes("hackaday.com/tag/home-automation"), false);
   assert.equal(opml.includes("forum.openwrt.org/c/announcements/14.rss"), true);
   assert.equal(opml.includes("https://www.howtogeek.com/feed/category/smart-home/"), true);
   assert.equal(opml.includes("contributors.home-assistant.io/blog/rss.xml"), true);
-  assert.equal(opml.includes("https://www.reddit.com/r/homeassistant/.rss"), true);
-  assert.equal(opml.includes("Arctic Shift"), true);
+  assert.equal(opml.includes("https://www.reddit.com/r/homeassistant/.rss"), false);
+  assert.equal(opml.includes("Arctic Shift"), false);
   assert.equal(opml.includes("arctic-shift.photon-reddit.com"), false);
   const dropped = activeFeeds({
     categories: ["Home Assistant"],
@@ -644,7 +656,8 @@ test("a visitor read uses KV and does not fetch", async () => {
     const env = {
       SUBSCRIBERS: {
         async get(key, type) {
-          if (key === "feeds:html") return null;
+          if (key === "feeds:html") return "<html>Unvetted post</html>";
+          if (key === FEEDS_HTML_KEY) return null;
           assert.equal(key, FEEDS_KV_KEY);
           assert.equal(type, "json");
           return stored;
@@ -795,4 +808,50 @@ test("parseArctic applies min_score only after the age window", () => {
   );
   const url = arcticSearchUrl(ARCTIC_FEED, 60, nowSec);
   assert.equal(new URL(url).searchParams.get("fields").includes("permalink"), false);
+});
+
+const blueprints = catalog.feeds.find(f => f.name === "Home Assistant Community: Blueprints Exchange");
+
+test("showcase intake checks the exact category, title and engagement before limiting", async () => {
+  const topics = [
+    { title: "IKEA Somrig Remote Z2M Initial Press - Low Latency", like_count: 0 },
+    { like_count: 2, views: 5000 }, { like_count: 4, views: 299 }, { like_count: 3, views: null },
+    { category_id: 36 }, { category_id: null }, { pinned: true }, { pinned_globally: true },
+    { title: "About Blueprints" }, { title: "Which relay should I buy? " }, { title: "Need help wiring a relay" },
+    { like_count: "5" }, { like_count: null }, { id: null },
+    { title: "Automation failure alert", like_count: 5, views: 20 },
+    { title: "A timer on your phone", like_count: 3, views: 300 },
+  ].map((overrides, i) => ({
+    category_id: 53, id: i + 1, title: "Project " + i, like_count: 12, views: 900,
+    created_at: "2026-12-21T07:43:33Z", ...overrides,
+  }));
+  const result = await fetchOne(blueprints, {
+    fetch: async () => Response.json({ topic_list: { topics } }),
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.items.map(i => [i.title, i.category_id, i.like_count, i.views]), [
+    ["Automation failure alert", 53, 5, 20], ["A timer on your phone", 53, 3, 300],
+  ]);
+  assert.equal(result.items[0].url, "https://community.home-assistant.io/t/15");
+});
+
+test("failed or malformed category listings never retain old forum posts", async () => {
+  const old = { ...blueprints, ok: true, items: [
+    { title: "Legacy RSS item", url: "https://community.home-assistant.io/t/1" },
+    { title: "Previously vetted", url: "https://community.home-assistant.io/t/2", category_id: 53, like_count: 10 },
+  ] };
+  for (const fetch of [
+    async () => { throw new Error("offline"); },
+    async () => new Response(null, { status: 429 }),
+    async () => new Response("<html>blocked</html>"),
+    async () => Response.json({ topic_list: {} }),
+  ]) {
+    const fresh = await fetchOne(blueprints, { fetch });
+    assert.equal(fresh.ok, false);
+    const [merged] = mergeResults({ feeds: [old] }, [fresh]);
+    assert.equal(merged.retained, false);
+    assert.deepEqual(merged.items, []);
+  }
+  const html = renderFeedsPage(catalog, { feeds: [{ ...old, ok: false, retained: true }] });
+  assert.doesNotMatch(html, /Legacy RSS item|Previously vetted|From the forums/);
 });

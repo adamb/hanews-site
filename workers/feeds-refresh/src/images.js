@@ -22,7 +22,9 @@ export async function attachImages(env, feeds, fetchImpl = fetch) {
       if (item.topic === "shelf") continue;
       if (item.image && safeImageUrl(item.image)) continue;
       const cached = cache[item.url];
-      if (cached && cached.image) {
+      // Older image caches can contain logos and avatars. Let the lookup
+      // replace those entries with a usable image or a cached miss.
+      if (cached && safeImageUrl(cached.image)) {
         cached.seen = now;
         item.image = cached.image;
         continue;

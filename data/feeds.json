@@ -13,63 +13,25 @@
     "Smart home news"
   ],
   "counts": {
-    "Home Assistant": 84,
-    "Matter & Thread": 23,
-    "OpenWrt & networking": 27,
-    "ESPHome & DIY": 26,
-    "LoRaWAN & mesh radio": 23,
-    "Smart home news": 28
+    "Home Assistant": 80,
+    "Matter & Thread": 20,
+    "OpenWrt & networking": 23,
+    "ESPHome & DIY": 23,
+    "LoRaWAN & mesh radio": 20,
+    "Smart home news": 27
   },
   "counts_by_status": {
     "keep": 14,
     "deprioritize": 99,
-    "add": 93,
-    "replace": 5
+    "add": 80,
+    "replace": 0
   },
   "counts_by_priority": {
-    "high": 37,
-    "low": 99,
-    "normal": 75
+    "high": 34,
+    "low": 103,
+    "normal": 56
   },
-  "total": 211,
-  "arctic_shift": {
-    "endpoint": "https://arctic-shift.photon-reddit.com/api/posts/search",
-    "fields": "title,created_utc,score,id,selftext,subreddit",
-    "user_agent_ok": "HANewsBot/1.0 (+https://hanews.org/feeds)",
-    "score_lag_hours": 36,
-    "score_lag_evidence": "On 16 Nov 2026, 11:50 PM AST, the newest 40 r/homeassistant and r/HomeNetworking posts were almost all still score 1; quieter subs (r/openwrt, r/esphome) showed real scores sooner. Apply min_score only to posts older than 36 hours.",
-    "quirks": [
-      "HTTP 422 on some param combos; retry with epoch-seconds `after` and limit=25 (see hanews-site/scripts/topic-explore.py fetch_arctic).",
-      "Do not request fields=permalink (HTTP 400: not a valid field). Build links from id: https://www.reddit.com/r/{sub}/comments/{id}/.",
-      "HTTP 200 with an empty list means the sub is not carried, not that it is quiet.",
-      "subreddit names are case-insensitive for carried subs (esphome and Esphome returned the same posts)."
-    ],
-    "carried_relevant": [
-      "homeassistant",
-      "openwrt",
-      "esphome",
-      "meshtastic",
-      "MatterProtocol",
-      "homekit",
-      "HomeNetworking",
-      "homeautomation",
-      "meshcore"
-    ],
-    "carried_but_not_recommended": [
-      "smarthome",
-      "unifi",
-      "Ubiquiti",
-      "zigbee",
-      "SmartThings",
-      "tasmota"
-    ],
-    "not_carried": [
-      "MatterSmartHome",
-      "matter",
-      "zwave"
-    ],
-    "note_on_docs": "topic-explore.py comments said r/SmartThings was uncarried; on this probe it returned 16 posts. r/matter and r/zwave were still empty."
-  },
+  "total": 193,
   "feeds": [
     {
       "name": "Home Assistant blog",
@@ -527,36 +489,6 @@
       "medium": "youtube"
     },
     {
-      "name": "r/homeassistant",
-      "site_url": "https://www.reddit.com/r/homeassistant/",
-      "feed_url": "https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=homeassistant",
-      "category": "Home Assistant",
-      "format": "arctic-shift",
-      "intake": "arctic-shift",
-      "status": "replace",
-      "priority": "normal",
-      "why": "Replaces reddit.com/r/homeassistant/.rss, which 429s when several subs are fetched together. Arctic Shift carried 40 posts in a 7-day window from this host with HANewsBot. High volume and support-thread noise; min_score 15 after 36h is required or the river is 'how do I start' posts.",
-      "newest_item_title": null,
-      "newest_item_date": null,
-      "newest_item_date_ast": null,
-      "newest_item_date_utc": null,
-      "sample_titles": [],
-      "http_status": 200,
-      "notes": "Do not also poll reddit.com or old.reddit RSS for this sub. old.reddit .rss returned 403 with this UA. Intake is Arctic Shift, not reddit.com RSS. Scores lag ~36 hours, so apply min_score only to posts older than min_score_age_hours; newer posts will otherwise look like score 1. 422 on some param combos: retry with epoch-seconds `after` and limit=25. Construct permalinks from id. Do not request field=permalink (HTTP 400).",
-      "cors_browser_fetch": false,
-      "type": "arctic-shift",
-      "subreddit": "homeassistant",
-      "arctic": {
-        "endpoint": "https://arctic-shift.photon-reddit.com/api/posts/search",
-        "fields": "title,created_utc,score,id,selftext,subreddit",
-        "after": "168h",
-        "limit": 60,
-        "min_score": 15,
-        "min_score_age_hours": 36,
-        "link_template": "https://www.reddit.com/r/{subreddit}/comments/{id}/"
-      }
-    },
-    {
       "name": "Matter Alpha",
       "site_url": "https://www.matteralpha.com/",
       "feed_url": "https://www.matteralpha.com/feed",
@@ -682,66 +614,6 @@
       "cors_browser_fetch": false
     },
     {
-      "name": "r/MatterProtocol",
-      "site_url": "https://www.reddit.com/r/MatterProtocol/",
-      "feed_url": "https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=MatterProtocol",
-      "category": "Matter & Thread",
-      "format": "arctic-shift",
-      "intake": "arctic-shift",
-      "status": "replace",
-      "priority": "normal",
-      "why": "Replaces the reddit.com RSS entry. Arctic Shift carries this sub (12 posts in 7 days). Quieter than r/homeassistant; min_score 5 is enough. r/matter and r/MatterSmartHome return 200 with an empty list and are not carried.",
-      "newest_item_title": null,
-      "newest_item_date": null,
-      "newest_item_date_ast": null,
-      "newest_item_date_utc": null,
-      "sample_titles": [],
-      "http_status": 200,
-      "notes": " Intake is Arctic Shift, not reddit.com RSS. Scores lag ~36 hours, so apply min_score only to posts older than min_score_age_hours; newer posts will otherwise look like score 1. 422 on some param combos: retry with epoch-seconds `after` and limit=25. Construct permalinks from id. Do not request field=permalink (HTTP 400).",
-      "cors_browser_fetch": false,
-      "type": "arctic-shift",
-      "subreddit": "MatterProtocol",
-      "arctic": {
-        "endpoint": "https://arctic-shift.photon-reddit.com/api/posts/search",
-        "fields": "title,created_utc,score,id,selftext,subreddit",
-        "after": "168h",
-        "limit": 60,
-        "min_score": 5,
-        "min_score_age_hours": 36,
-        "link_template": "https://www.reddit.com/r/{subreddit}/comments/{id}/"
-      }
-    },
-    {
-      "name": "r/homekit",
-      "site_url": "https://www.reddit.com/r/homekit/",
-      "feed_url": "https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=homekit",
-      "category": "Matter & Thread",
-      "format": "arctic-shift",
-      "intake": "arctic-shift",
-      "status": "add",
-      "priority": "normal",
-      "why": "Arctic Shift carries r/homekit. Relevant to Matter/Thread Apple homes (HomeView, locks, cameras). Busy; use min_score 15 after 36h or it is support questions.",
-      "newest_item_title": null,
-      "newest_item_date": null,
-      "newest_item_date_ast": null,
-      "newest_item_date_utc": null,
-      "sample_titles": [],
-      "http_status": 200,
-      "notes": " Intake is Arctic Shift, not reddit.com RSS. Scores lag ~36 hours, so apply min_score only to posts older than min_score_age_hours; newer posts will otherwise look like score 1. 422 on some param combos: retry with epoch-seconds `after` and limit=25. Construct permalinks from id. Do not request field=permalink (HTTP 400).",
-      "cors_browser_fetch": null,
-      "type": "arctic-shift",
-      "subreddit": "homekit",
-      "arctic": {
-        "endpoint": "https://arctic-shift.photon-reddit.com/api/posts/search",
-        "fields": "title,created_utc,score,id,selftext,subreddit",
-        "after": "168h",
-        "limit": 60,
-        "min_score": 15,
-        "min_score_age_hours": 36,
-        "link_template": "https://www.reddit.com/r/{subreddit}/comments/{id}/"
-      }
-    },
-    {
       "name": "OpenWrt release and security announcements",
       "site_url": "https://forum.openwrt.org/c/announcements/14",
       "feed_url": "https://forum.openwrt.org/c/announcements/14.rss",
@@ -865,66 +737,6 @@
       "http_status": 200,
       "notes": "Do not use /blog/tag/.../feed/ (comments). Skip the untagged Hackaday site feed (too broad).",
       "cors_browser_fetch": false
-    },
-    {
-      "name": "r/openwrt",
-      "site_url": "https://www.reddit.com/r/openwrt/",
-      "feed_url": "https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=openwrt",
-      "category": "OpenWrt & networking",
-      "format": "arctic-shift",
-      "intake": "arctic-shift",
-      "status": "replace",
-      "priority": "normal",
-      "why": "Replaces reddit.com RSS (429-prone). Arctic Shift carried 33 posts in 7 days. Quieter than HA; min_score 8 after 36h.",
-      "newest_item_title": null,
-      "newest_item_date": null,
-      "newest_item_date_ast": null,
-      "newest_item_date_utc": null,
-      "sample_titles": [],
-      "http_status": 200,
-      "notes": " Intake is Arctic Shift, not reddit.com RSS. Scores lag ~36 hours, so apply min_score only to posts older than min_score_age_hours; newer posts will otherwise look like score 1. 422 on some param combos: retry with epoch-seconds `after` and limit=25. Construct permalinks from id. Do not request field=permalink (HTTP 400).",
-      "cors_browser_fetch": false,
-      "type": "arctic-shift",
-      "subreddit": "openwrt",
-      "arctic": {
-        "endpoint": "https://arctic-shift.photon-reddit.com/api/posts/search",
-        "fields": "title,created_utc,score,id,selftext,subreddit",
-        "after": "168h",
-        "limit": 60,
-        "min_score": 8,
-        "min_score_age_hours": 36,
-        "link_template": "https://www.reddit.com/r/{subreddit}/comments/{id}/"
-      }
-    },
-    {
-      "name": "r/HomeNetworking",
-      "site_url": "https://www.reddit.com/r/HomeNetworking/",
-      "feed_url": "https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=HomeNetworking",
-      "category": "OpenWrt & networking",
-      "format": "arctic-shift",
-      "intake": "arctic-shift",
-      "status": "add",
-      "priority": "normal",
-      "why": "New. Practical home-network questions (Ethernet, mesh, multi-WAN) that overlap Adam's Wi-Fi / dual-ISP interest. Very busy support forum; min_score 15 after 36h is mandatory. Newest 40 posts on this probe were almost all still score 1.",
-      "newest_item_title": null,
-      "newest_item_date": null,
-      "newest_item_date_ast": null,
-      "newest_item_date_utc": null,
-      "sample_titles": [],
-      "http_status": 200,
-      "notes": " Intake is Arctic Shift, not reddit.com RSS. Scores lag ~36 hours, so apply min_score only to posts older than min_score_age_hours; newer posts will otherwise look like score 1. 422 on some param combos: retry with epoch-seconds `after` and limit=25. Construct permalinks from id. Do not request field=permalink (HTTP 400).",
-      "cors_browser_fetch": null,
-      "type": "arctic-shift",
-      "subreddit": "HomeNetworking",
-      "arctic": {
-        "endpoint": "https://arctic-shift.photon-reddit.com/api/posts/search",
-        "fields": "title,created_utc,score,id,selftext,subreddit",
-        "after": "168h",
-        "limit": 60,
-        "min_score": 15,
-        "min_score_age_hours": 36,
-        "link_template": "https://www.reddit.com/r/{subreddit}/comments/{id}/"
-      }
     },
     {
       "name": "ESPHome blog",
@@ -1126,36 +938,6 @@
       "notes": null,
       "cors_browser_fetch": null,
       "medium": "youtube"
-    },
-    {
-      "name": "r/esphome",
-      "site_url": "https://www.reddit.com/r/esphome/",
-      "feed_url": "https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=esphome",
-      "category": "ESPHome & DIY",
-      "format": "arctic-shift",
-      "intake": "arctic-shift",
-      "status": "replace",
-      "priority": "normal",
-      "why": "Replaces reddit.com RSS. Arctic Shift carries r/esphome and r/Esphome as the same list (24 posts in 7 days). min_score 8 after 36h.",
-      "newest_item_title": null,
-      "newest_item_date": null,
-      "newest_item_date_ast": null,
-      "newest_item_date_utc": null,
-      "sample_titles": [],
-      "http_status": 200,
-      "notes": " Intake is Arctic Shift, not reddit.com RSS. Scores lag ~36 hours, so apply min_score only to posts older than min_score_age_hours; newer posts will otherwise look like score 1. 422 on some param combos: retry with epoch-seconds `after` and limit=25. Construct permalinks from id. Do not request field=permalink (HTTP 400).",
-      "cors_browser_fetch": false,
-      "type": "arctic-shift",
-      "subreddit": "esphome",
-      "arctic": {
-        "endpoint": "https://arctic-shift.photon-reddit.com/api/posts/search",
-        "fields": "title,created_utc,score,id,selftext,subreddit",
-        "after": "168h",
-        "limit": 60,
-        "min_score": 8,
-        "min_score_age_hours": 36,
-        "link_template": "https://www.reddit.com/r/{subreddit}/comments/{id}/"
-      }
     },
     {
       "name": "Meshtastic blog",
@@ -1382,66 +1164,6 @@
       "http_status": 200,
       "notes": "Alpha/revoked tags appear in the feed; consider preferring non-revoked titles when rendering.",
       "cors_browser_fetch": false
-    },
-    {
-      "name": "r/meshtastic",
-      "site_url": "https://www.reddit.com/r/meshtastic/",
-      "feed_url": "https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=meshtastic",
-      "category": "LoRaWAN & mesh radio",
-      "format": "arctic-shift",
-      "intake": "arctic-shift",
-      "status": "replace",
-      "priority": "normal",
-      "why": "Replaces reddit.com RSS. Arctic Shift carries it (busy; lots of 'anyone in my city?' posts). min_score 15 after 36h.",
-      "newest_item_title": null,
-      "newest_item_date": null,
-      "newest_item_date_ast": null,
-      "newest_item_date_utc": null,
-      "sample_titles": [],
-      "http_status": 200,
-      "notes": " Intake is Arctic Shift, not reddit.com RSS. Scores lag ~36 hours, so apply min_score only to posts older than min_score_age_hours; newer posts will otherwise look like score 1. 422 on some param combos: retry with epoch-seconds `after` and limit=25. Construct permalinks from id. Do not request field=permalink (HTTP 400).",
-      "cors_browser_fetch": false,
-      "type": "arctic-shift",
-      "subreddit": "meshtastic",
-      "arctic": {
-        "endpoint": "https://arctic-shift.photon-reddit.com/api/posts/search",
-        "fields": "title,created_utc,score,id,selftext,subreddit",
-        "after": "168h",
-        "limit": 60,
-        "min_score": 15,
-        "min_score_age_hours": 36,
-        "link_template": "https://www.reddit.com/r/{subreddit}/comments/{id}/"
-      }
-    },
-    {
-      "name": "r/meshcore",
-      "site_url": "https://www.reddit.com/r/meshcore/",
-      "feed_url": "https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=meshcore",
-      "category": "LoRaWAN & mesh radio",
-      "format": "arctic-shift",
-      "intake": "arctic-shift",
-      "status": "add",
-      "priority": "normal",
-      "why": "Previously dropped because reddit.com RSS 429'd and was not reconfirmed. Arctic Shift carries it (40 posts in 7 days). min_score 10 after 36h.",
-      "newest_item_title": null,
-      "newest_item_date": null,
-      "newest_item_date_ast": null,
-      "newest_item_date_utc": null,
-      "sample_titles": [],
-      "http_status": 200,
-      "notes": " Intake is Arctic Shift, not reddit.com RSS. Scores lag ~36 hours, so apply min_score only to posts older than min_score_age_hours; newer posts will otherwise look like score 1. 422 on some param combos: retry with epoch-seconds `after` and limit=25. Construct permalinks from id. Do not request field=permalink (HTTP 400).",
-      "cors_browser_fetch": null,
-      "type": "arctic-shift",
-      "subreddit": "meshcore",
-      "arctic": {
-        "endpoint": "https://arctic-shift.photon-reddit.com/api/posts/search",
-        "fields": "title,created_utc,score,id,selftext,subreddit",
-        "after": "168h",
-        "limit": 60,
-        "min_score": 10,
-        "min_score_age_hours": 36,
-        "link_template": "https://www.reddit.com/r/{subreddit}/comments/{id}/"
-      }
     },
     {
       "name": "The Ambient",
@@ -1847,36 +1569,6 @@
       "medium": "youtube"
     },
     {
-      "name": "r/homeautomation",
-      "site_url": "https://www.reddit.com/r/homeautomation/",
-      "feed_url": "https://arctic-shift.photon-reddit.com/api/posts/search?subreddit=homeautomation",
-      "category": "Smart home news",
-      "format": "arctic-shift",
-      "intake": "arctic-shift",
-      "status": "add",
-      "priority": "normal",
-      "why": "Arctic Shift carries it. Broader than r/homeassistant (Shelly, garage doors, thermostats) without the r/smarthome spam. Overlaps other subs; min_score 10 after 36h.",
-      "newest_item_title": null,
-      "newest_item_date": null,
-      "newest_item_date_ast": null,
-      "newest_item_date_utc": null,
-      "sample_titles": [],
-      "http_status": 200,
-      "notes": " Intake is Arctic Shift, not reddit.com RSS. Scores lag ~36 hours, so apply min_score only to posts older than min_score_age_hours; newer posts will otherwise look like score 1. 422 on some param combos: retry with epoch-seconds `after` and limit=25. Construct permalinks from id. Do not request field=permalink (HTTP 400).",
-      "cors_browser_fetch": null,
-      "type": "arctic-shift",
-      "subreddit": "homeautomation",
-      "arctic": {
-        "endpoint": "https://arctic-shift.photon-reddit.com/api/posts/search",
-        "fields": "title,created_utc,score,id,selftext,subreddit",
-        "after": "168h",
-        "limit": 60,
-        "min_score": 10,
-        "min_score_age_hours": 36,
-        "link_template": "https://www.reddit.com/r/{subreddit}/comments/{id}/"
-      }
-    },
-    {
       "name": "The Smart Home Newsletter",
       "site_url": "https://smarthomenewsletter.com/",
       "feed_url": "https://smarthomenewsletter.com/rss.xml",
@@ -2265,9 +1957,9 @@
       "feed_url": "https://community.home-assistant.io/c/community-guides/51.rss",
       "category": "Home Assistant",
       "format": "rss",
-      "intake": "rss",
+      "intake": "discourse",
       "status": "add",
-      "priority": "high",
+      "priority": "low",
       "why": "Curated, high-signal troubleshooting guides and step-by-step fixes written by experienced Home Assistant community members.",
       "newest_item_title": "SmartWings (DUCTECH) Matter shades ignoring commands: diagnosis and a retry automation",
       "newest_item_date": "2026-12-20T18:03:11-04:00",
@@ -2281,7 +1973,7 @@
         "Relay, SSR, transistor or MOSFET? Choosing outputs for ESPHome loads (pumps, valves, locks, LED strips, heaters)"
       ],
       "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
+      "notes": "Use the Discourse category listing to vet engagement for the collapsed forum shelf. Keep RSS for feed readers.",
       "cors_browser_fetch": false
     },
     {
@@ -2290,9 +1982,9 @@
       "feed_url": "https://community.home-assistant.io/c/blueprints-exchange/53.rss",
       "category": "Home Assistant",
       "format": "rss",
-      "intake": "rss",
+      "intake": "discourse",
       "status": "add",
-      "priority": "high",
+      "priority": "low",
       "why": "Ready-to-import Home Assistant automation and script blueprints shared by the community.",
       "newest_item_title": "Script blueprint: open or play a Jellyfin title on a Google TV (Wholphin app)",
       "newest_item_date": "2026-12-30T01:40:02-04:00",
@@ -2306,57 +1998,7 @@
         "Auto-install an update with Activity logging"
       ],
       "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
-      "cors_browser_fetch": false
-    },
-    {
-      "name": "Home Assistant Community: Voice Assistant",
-      "site_url": "https://community.home-assistant.io/c/configuration/voice-assistant/49",
-      "feed_url": "https://community.home-assistant.io/c/configuration/voice-assistant/49.rss",
-      "category": "Home Assistant",
-      "format": "rss",
-      "intake": "rss",
-      "status": "add",
-      "priority": "normal",
-      "why": "Active community discussions on configuring local Assist pipelines, wake words, voice satellites, and LLM agents.",
-      "newest_item_title": "How do you manage your ESP32-S3-Box-3 Voice Satellite Software",
-      "newest_item_date": "2026-12-29T17:20:41-04:00",
-      "newest_item_date_ast": "2026-12-29 5:20 PM AST",
-      "newest_item_date_utc": "2026-12-29T21:20:41+00:00",
-      "sample_titles": [
-        "How do you manage your ESP32-S3-Box-3 Voice Satellite Software",
-        "Voice System Changeover",
-        "Alexa Media Player – Music requests with selectable Echo devices and multiroom audio from a custom dashboard",
-        "What LLM are people using these days for their voice assistant?",
-        "Help! HA Voice PE won't respond to my daughter"
-      ],
-      "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
-      "cors_browser_fetch": false
-    },
-    {
-      "name": "Home Assistant Community: Energy",
-      "site_url": "https://community.home-assistant.io/c/energy/57",
-      "feed_url": "https://community.home-assistant.io/c/energy/57.rss",
-      "category": "Home Assistant",
-      "format": "rss",
-      "intake": "rss",
-      "status": "add",
-      "priority": "normal",
-      "why": "Practical help and configurations for Home Assistant's Energy Dashboard, smart meters, solar inverters, and power monitoring.",
-      "newest_item_title": "Fridge is showing more consumed energy than obtained from the grid",
-      "newest_item_date": "2026-12-26T17:50:44-04:00",
-      "newest_item_date_ast": "2026-12-26 5:50 PM AST",
-      "newest_item_date_utc": "2026-12-26T21:50:44+00:00",
-      "sample_titles": [
-        "Fridge is showing more consumed energy than obtained from the grid",
-        "Question: How to tell how much power the grid is curtailing?",
-        "Home consumption with Homewizard P1 and Envoy Gateway",
-        "Refoss EM16P and EM06P Review - awesome!",
-        "Energy Overview merges forecast and measured grid data – feature request #6047"
-      ],
-      "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
+      "notes": "Use the Discourse category listing to vet engagement for the collapsed forum shelf. Keep RSS for feed readers.",
       "cors_browser_fetch": false
     },
     {
@@ -2365,9 +2007,9 @@
       "feed_url": "https://community.home-assistant.io/c/projects/frontend/34.rss",
       "category": "Home Assistant",
       "format": "rss",
-      "intake": "rss",
+      "intake": "discourse",
       "status": "add",
-      "priority": "normal",
+      "priority": "low",
       "why": "Community-built Home Assistant dashboard layouts, tablet kiosk setups, and custom frontend cards.",
       "newest_item_title": "X-Sense Smoke Alarm Mushroom Status Cards",
       "newest_item_date": "2026-12-28T19:08:31-04:00",
@@ -2381,32 +2023,7 @@
         "Stationglass Weather Card"
       ],
       "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
-      "cors_browser_fetch": false
-    },
-    {
-      "name": "Home Assistant Community: Hardware",
-      "site_url": "https://community.home-assistant.io/c/hardware/22",
-      "feed_url": "https://community.home-assistant.io/c/hardware/22.rss",
-      "category": "Home Assistant",
-      "format": "rss",
-      "intake": "rss",
-      "status": "add",
-      "priority": "normal",
-      "why": "Community recommendations and compatibility reports for smart switches, mini PCs, voice hardware, and sensors.",
-      "newest_item_title": "Home Assistant Connect Zigbee ZBT-2 & Z-Wave ZWA-2 with 90 degree joint?",
-      "newest_item_date": "2026-12-29T11:01:38-04:00",
-      "newest_item_date_ast": "2026-12-29 11:01 AM AST",
-      "newest_item_date_utc": "2026-12-29T15:01:38+00:00",
-      "sample_titles": [
-        "Home Assistant Connect Zigbee ZBT-2 & Z-Wave ZWA-2 with 90 degree joint?",
-        "Replacing Alexa with Home Assistant Voice or Atom",
-        "I could use a Smart light switch recommendation (uk) 2026/2027",
-        "Google Nest Cam Indoor (wired, 3rd gen) – Compatible with Home Assistant?",
-        "Tablet (wall mount) advice needed"
-      ],
-      "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
+      "notes": "Use the Discourse category listing to vet engagement for the collapsed forum shelf. Keep RSS for feed readers.",
       "cors_browser_fetch": false
     },
     {
@@ -3110,31 +2727,6 @@
       "cors_browser_fetch": true
     },
     {
-      "name": "Home Assistant Community: Matter/Thread",
-      "site_url": "https://community.home-assistant.io/c/configuration/matter-thread/59",
-      "feed_url": "https://community.home-assistant.io/c/configuration/matter-thread/59.rss",
-      "category": "Matter & Thread",
-      "format": "rss",
-      "intake": "rss",
-      "status": "add",
-      "priority": "high",
-      "why": "Real-world troubleshooting for pairing Matter devices, Thread border routers, and multi-admin setups in Home Assistant.",
-      "newest_item_title": "Matter device Aqara P2 door contact keeps going unavailable",
-      "newest_item_date": "2026-12-28T08:22:15-04:00",
-      "newest_item_date_ast": "2026-12-28 8:22 AM AST",
-      "newest_item_date_utc": "2026-12-28T12:22:15+00:00",
-      "sample_titles": [
-        "Matter device Aqara P2 door contact keeps going unavailable",
-        "Is there a use case for the Unifi Thread Integration?",
-        "Ultraloq Thread Over Matter",
-        "Newbie SMLight Ultima 3 thread set-up issue",
-        "HomeKit Devices and Matter devices unaviable"
-      ],
-      "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
-      "cors_browser_fetch": false
-    },
-    {
       "name": "YouTube: Shane Whatley",
       "site_url": "https://www.youtube.com/@ShaneCreates",
       "feed_url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCVYd9HVKN-LeYNM_wc1P2HA",
@@ -3486,56 +3078,6 @@
       ],
       "http_status": 200,
       "notes": null,
-      "cors_browser_fetch": false
-    },
-    {
-      "name": "Home Assistant Community: ESPHome",
-      "site_url": "https://community.home-assistant.io/c/esphome/36",
-      "feed_url": "https://community.home-assistant.io/c/esphome/36.rss",
-      "category": "ESPHome & DIY",
-      "format": "rss",
-      "intake": "rss",
-      "status": "add",
-      "priority": "normal",
-      "why": "Active forum feed for ESPHome YAML solutions, LVGL wall panels, alarm retrofits, and DIY sensor wiring.",
-      "newest_item_title": "A wall touchscreen for Honeywell Vista-20P alarm panels with ESPHome, LVGL and an ESP32-P4",
-      "newest_item_date": "2026-12-29T16:42:33-04:00",
-      "newest_item_date_ast": "2026-12-29 4:42 PM AST",
-      "newest_item_date_utc": "2026-12-29T20:42:33+00:00",
-      "sample_titles": [
-        "A wall touchscreen for Honeywell Vista-20P alarm panels with ESPHome, LVGL and an ESP32-P4",
-        "Latching relays in ESPHome: keeping the saved state and the contacts in agreement (IoTextra Octal3 and Relay)",
-        "ADC Issues on a D1 Mini",
-        "Bestway, 4 Wire v01/v02, ESPHome Local Control",
-        "What ready made component can I use to dim 31V Christmas lights?"
-      ],
-      "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
-      "cors_browser_fetch": false
-    },
-    {
-      "name": "Apollo Automation Forum",
-      "site_url": "https://forum.apolloautomation.com/",
-      "feed_url": "https://forum.apolloautomation.com/latest.rss",
-      "category": "ESPHome & DIY",
-      "format": "rss",
-      "intake": "rss",
-      "status": "add",
-      "priority": "normal",
-      "why": "Community support and firmware tweaks for Apollo's popular Made-for-ESPHome mmWave, air-quality, and multisensor modules.",
-      "newest_item_title": "In my AIR-1 gas sensor don't send gas values anymore",
-      "newest_item_date": "2026-11-10T17:51:31-04:00",
-      "newest_item_date_ast": "2026-11-10 5:51 PM AST",
-      "newest_item_date_utc": "2026-11-10T21:51:31+00:00",
-      "sample_titles": [
-        "In my AIR-1 gas sensor don't send gas values anymore",
-        "Turning my dumb mistake into a learning opportunity",
-        "[request] enable mailing list mode",
-        "Connection from Home Assistant keeps failing",
-        "ESPHome Starter Kit LED Module Showcase"
-      ],
-      "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
       "cors_browser_fetch": false
     },
     {
@@ -3918,39 +3460,14 @@
       "cors_browser_fetch": false
     },
     {
-      "name": "OpenWrt Forum: Hardware Questions",
-      "site_url": "https://forum.openwrt.org/c/hardware-questions-and-recommendations/13",
-      "feed_url": "https://forum.openwrt.org/c/hardware-questions-and-recommendations/13.rss",
-      "category": "OpenWrt & networking",
-      "format": "rss",
-      "intake": "rss",
-      "status": "add",
-      "priority": "normal",
-      "why": "Community router buying recommendations and OpenWrt hardware compatibility discussions.",
-      "newest_item_title": "Update for Xfinity?",
-      "newest_item_date": "2026-12-29T17:32:20-04:00",
-      "newest_item_date_ast": "2026-12-29 5:32 PM AST",
-      "newest_item_date_utc": "2026-12-29T21:32:20+00:00",
-      "sample_titles": [
-        "Update for Xfinity?",
-        "GL-MT3600BE what is currently available to replace Glinet stock firmware?",
-        "Possibility for obtaining regulatory certifications in other regions for OpenWrt One",
-        "Looking for a clean .qcn backup for Quectel EG18-EA (SDX20)",
-        "RBR750 Stable Release Firmware when?"
-      ],
-      "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
-      "cors_browser_fetch": false
-    },
-    {
       "name": "OpenWrt Forum: Community Builds & Packages",
       "site_url": "https://forum.openwrt.org/c/community-builds-projects-packages/11",
       "feed_url": "https://forum.openwrt.org/c/community-builds-projects-packages/11.rss",
       "category": "OpenWrt & networking",
       "format": "rss",
-      "intake": "rss",
+      "intake": "discourse",
       "status": "add",
-      "priority": "normal",
+      "priority": "low",
       "why": "Custom OpenWrt builds, mDNS cross-VLAN tools, and community GUI packages for home routers.",
       "newest_item_title": "TP-Link TL-WR1502X v1 (Roam 6) — Experimental RTL8197F Linux 6.18.36 Forward-Port — La Vuelta Project",
       "newest_item_date": "2026-12-30T04:44:07-04:00",
@@ -3964,32 +3481,7 @@
         "[Experimental] TP-Link Archer AX53 (EU) v1 - OpenWrt with Qualcomm NSS offload"
       ],
       "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
-      "cors_browser_fetch": false
-    },
-    {
-      "name": "OpenWrt Forum: Installing and Using OpenWrt",
-      "site_url": "https://forum.openwrt.org/c/general/6",
-      "feed_url": "https://forum.openwrt.org/c/general/6.rss",
-      "category": "OpenWrt & networking",
-      "format": "rss",
-      "intake": "rss",
-      "status": "add",
-      "priority": "normal",
-      "why": "High-volume community troubleshooting for OpenWrt Wi-Fi fixes, flashing, and router configurations.",
-      "newest_item_title": "Wifi devices cannot connect after reboot",
-      "newest_item_date": "2026-12-30T01:29:59-04:00",
-      "newest_item_date_ast": "2026-12-30 1:29 AM AST",
-      "newest_item_date_utc": "2026-12-30T05:29:59+00:00",
-      "sample_titles": [
-        "Wifi devices cannot connect after reboot",
-        "Cudy WBR3000UAX EAEU v1.0: supported first install from stock 2.4.30?",
-        "Linksys E5600 boots to OEM firmware whenever I reboot",
-        "DoH/DoH3, DoT, DoQ and DNSCrypt with Dnsmasq and dnsproxy - ipv6",
-        "I'm confused about roaming: dawn vs usteer vs usteer-ng vs none of them"
-      ],
-      "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
+      "notes": "Use the Discourse category listing to vet engagement for the collapsed forum shelf. Keep RSS for feed readers.",
       "cors_browser_fetch": false
     },
     {
@@ -4347,31 +3839,6 @@
       ],
       "http_status": 200,
       "notes": "Hack and project write-ups; deprioritized.",
-      "cors_browser_fetch": false
-    },
-    {
-      "name": "The Things Network Forum",
-      "site_url": "https://www.thethingsnetwork.org/forum/",
-      "feed_url": "https://www.thethingsnetwork.org/forum/latest.rss",
-      "category": "LoRaWAN & mesh radio",
-      "format": "rss",
-      "intake": "rss",
-      "status": "add",
-      "priority": "normal",
-      "why": "Community discussions on LoRaWAN gateways, solar sensors, and long-range home/property telemetry.",
-      "newest_item_title": "BACnet over LoRaWAN, unchanged: a BACnet data link layer (proof of concept)",
-      "newest_item_date": "2026-12-29T12:32:02-04:00",
-      "newest_item_date_ast": "2026-12-29 12:32 PM AST",
-      "newest_item_date_utc": "2026-12-29T16:32:02+00:00",
-      "sample_titles": [
-        "BACnet over LoRaWAN, unchanged: a BACnet data link layer (proof of concept)",
-        "Ready-to-flash Basics Station image with Cockpit web UI for RAK7248 (SX1302)",
-        "RFPlot: LoRaWAN tender planning with per-gateway limits and N-1 checks",
-        "Updating a Dragino LHT52 on Linux and verifying firmware v1.2 on TTN (EU868)",
-        "Exploring LoRaWAN for a camp in Stayner, Ontario"
-      ],
-      "http_status": 200,
-      "notes": "Forum feed; includes support discussions.",
       "cors_browser_fetch": false
     },
     {

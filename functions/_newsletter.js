@@ -1,4 +1,5 @@
 import { featured } from "../data/guides.mjs";
+import { isForumPost } from "./_forums.js";
 import { industry, practical } from "./_editorial.js";
 import { esc, formatDateline, isLowPriority, readFeedsKv, safeImageUrl } from "./_feeds.js";
 import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
@@ -87,7 +88,7 @@ function feedStories(aggregate, now, previous, week) {
     if (!Array.isArray(group?.items)) continue;
     for (const item of group.items) {
       const title = typeof item?.title === "string" ? item.title.trim() : "";
-      if (!title || excludedRadio.test(title) || /#shorts\b/i.test(title) ||
+      if (!title || isForumPost(item) || excludedRadio.test(title) || /#shorts\b/i.test(title) ||
           securityNews.test(title) || announcements.test(title) || industry.test(title) ||
           low.has(item.source) || isLowPriority(item) || item.topic === "shelf") continue;
       const url = storyUrl(item.url);
@@ -107,7 +108,7 @@ function feedStories(aggregate, now, previous, week) {
       const bonus = timestamp >= cutoff ? (practical.test(title) ? 48 : 0) + (image ? 12 : 0) : 0;
       stories.push({
         ...item, id, title, url, image, score: timestamp + bonus * 3600000,
-        link, headline, forum: /forum/i.test(item.source),
+        link, headline,
       });
     }
   }
@@ -115,7 +116,7 @@ function feedStories(aggregate, now, previous, week) {
 }
 
 function dailySections(stories) {
-  stories.sort((a, b) => a.forum - b.forum || b.score - a.score);
+  stories.sort((a, b) => b.score - a.score);
   const seen = new Set();
   const counts = new Map();
   function pick(pool, limit, perSource, perTopic = Infinity, picks = []) {
@@ -136,13 +137,10 @@ function dailySections(stories) {
   }
 
   const top = [];
-  for (const forum of [false, true]) {
-    const pool = stories.filter(item => item.forum === forum);
-    // Relax diversity only when there are too few distinct topics or sources.
-    for (const [sourceLimit, topicLimit] of [[1, 2], [1, Infinity], [2, Infinity]]) {
-      if (top.length === 4) break;
-      pick(pool, 4, sourceLimit, topicLimit, top);
-    }
+  // Relax diversity only when there are too few distinct topics or sources.
+  for (const [sourceLimit, topicLimit] of [[1, 2], [1, Infinity], [2, Infinity]]) {
+    if (top.length === 4) break;
+    pick(stories, 4, sourceLimit, topicLimit, top);
   }
   return [
     { name: "Top stories", items: top, featured: true },
@@ -174,15 +172,15 @@ function weeklySections(stories, history, week) {
   const candidates = [];
   function add(item, day, sent) {
     const quality = (practical.test(item.title) ? 4 : 0) + (item.image ? 2 : 0)
-      + (item.top ? 2 : 0) + (sent ? 1 : 0) - (/forum/i.test(item.source) ? 3 : 0);
+      + (item.top ? 2 : 0) + (sent ? 1 : 0);
     candidates.push({ ...item, quality, day });
   }
   for (const [day, entries] of Object.entries(history)) {
     // A second Sunday preview or manual send can still show today's picks.
     if (day !== week.sunday && (day < week.start || day > week.end || new Date(day).getUTCDay() === 0)) continue;
     for (const entry of entries) {
-      if (!entry.title || !topics.some(topic => topic.id === entry.topic)) continue;
-      add({ ...entry, id: entry.topic, link: urlKey(entry.url), headline: titleKey(entry.title) }, day, true);
+      if (!entry.title || isForumPost(entry) || !topics.some(topic => topic.id === entry.topic)) continue;
+      add({ ...entry, image: leadImage(entry.image), id: entry.topic, link: urlKey(entry.url), headline: titleKey(entry.title) }, day, true);
     }
   }
   for (const item of stories) add(item, new Date(item.date).toLocaleDateString("sv-SE", { timeZone }), false);

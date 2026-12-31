@@ -576,7 +576,7 @@ test("skip shorts, Zigbee aliases, security stories and industry announcements",
   assert.deepEqual(draft.urls, [item("How to install a security camera").url]);
 });
 
-test("practical articles outrank generic news and forum posts fill remaining topic slots", () => {
+test("practical articles outrank generic news and forum posts never fill spare slots", () => {
   const forum = item("Main snapshot status", { source: "OpenWrt Forum" });
   const draft = sampleDraft([forum, item("Routers"), item("Switches"), item("Wireless"),
     item("Ethernet"), item("Networks"), item("How to fix Wi-Fi", {
@@ -585,7 +585,7 @@ test("practical articles outrank generic news and forum posts fill remaining top
   assert.match(draft.text, /Top stories\n\nHow to fix Wi-Fi/);
   assert.doesNotMatch(draft.text, /snapshot/);
   const fallback = sampleDraft([forum, item("A"), item("B"), item("C"), item("D")]);
-  assert.match(fallback.text, /Networking & Wi-Fi\n\nMain snapshot status/);
+  assert.doesNotMatch(fallback.text, /Main snapshot status/);
 });
 
 test("omit promo excerpts and generic art while preserving useful prose", () => {
@@ -649,4 +649,24 @@ test("provider failures return JSON and only allowlisted error categories reach 
   const unknown = await call();
   assert.equal(unknown.status, 500);
   assert.deepEqual(await unknown.json(), { sent: null, reason: "unexpected-error" });
+});
+
+test("daily and Sunday picks exclude discussions from both old page groups and daily history", () => {
+  const discussion = [
+    item("Blueprint project", { source: "Home Assistant Community: Blueprints Exchange", like_count: 20 }),
+    item("Divide string and delay or interrupt", { url: "https://community.home-assistant.io/t/123" }),
+    item("Router question", { source: "OpenWrt Forum: Hardware Questions" }),
+    item("Arduino question", { url: "https://www.thethingsnetwork.org/forum/t/hardware/7" }),
+    item("Sensor question", { url: "https://forum.apolloautomation.com/t/help/12" }),
+    item("Dashboard post", { url: "https://www.reddit.com/r/homeassistant/comments/abc/" }),
+  ];
+  const official = item("OpenWrt stable update", {
+    source: "OpenWrt release and security announcements", url: "https://forum.openwrt.org/t/stable/5",
+  });
+  const snapshot = { page: { groups: [{ id: "networking", items: [...discussion, official] }] } };
+  const history = { "2026-12-30": discussion.map(entry => ({ ...entry, topic: "networking", top: true })) };
+  const sunday = new Date("2027-01-03T12:00:00Z");
+  assert.deepEqual(buildDraft(snapshot, now).urls, [official.url]);
+  assert.deepEqual(buildDraft(snapshot, sunday).urls, [official.url]);
+  assert.deepEqual(buildDraft({}, sunday, new Set(), history).urls, []);
 });
