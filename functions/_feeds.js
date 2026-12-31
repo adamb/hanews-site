@@ -190,11 +190,11 @@ export async function loadFeeds(env, catalog) {
   };
 }
 
-export function fallbackFeedsResponse(request, catalog) {
+export function fallbackFeedsResponse(request, catalog, render = renderFeedsPage) {
   try {
     return finish(
       request,
-      renderFeedsPage(catalog, placeholderAggregate(catalog)),
+      render(catalog, placeholderAggregate(catalog)),
       "text/html; charset=utf-8",
       SHORT_CACHE,
       "empty"

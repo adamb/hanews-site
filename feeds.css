@@ -1,0 +1,26 @@
+.kicker { padding-top: 28px; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .095em; text-transform: uppercase }
+.feeds-page .library-title { padding-top: 4px }
+.feed-refresh,.feed-note,.sources { font-size: 14px; color: var(--sub); margin-top: 8px }
+.feed-refresh a,.sources a { color: var(--accent); font-weight: 600 }
+.feed-refresh a:hover,.sources a:hover { text-decoration: underline }
+.topic-sec,.sources-block,.feed-empty { margin-top: 32px }
+.topic-head { display: flex; align-items: baseline; gap: 12px; border-top: 2px solid }
+.topic-head .rule { border: none }
+.topic-count { color: var(--sub); font: 14px var(--mono); flex: none }
+.card-body { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; padding-top: 14px }
+.lead h3 { font-size: 26px }
+.story-card:hover h3 { color: var(--accent) }
+.card-excerpt { color: var(--sub); font-size: 15px }
+.lead .ph { font-size: 2em }
+.brief { padding-bottom: 16px; border-top: 1px solid var(--line) }
+.source-cat { margin: 24px 0 8px; font-size: 22px }
+.sources { list-style: none; padding: 0; columns: 2 26rem; column-gap: 28px }
+.sources li { padding: 9px 0; border-top: 1px solid var(--line); break-inside: avoid }
+
+/* Keep the sticky bar opaque as stories scroll underneath its edge fade. */
+.feeds-page .topic-tabs a { padding-inline: 10px }
+.topic-tabs.more-right { mask-image: none }
+.topic-tabs.more-right::after {
+  content: ""; position: sticky; right: 0; flex: none; width: 32px; margin-left: -32px;
+  align-self: stretch; background: linear-gradient(to right,transparent,var(--paper)); pointer-events: none;
+}
