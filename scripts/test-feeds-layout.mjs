@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { fallbackFeedsResponse, loadFeeds, renderFeedsPage } from "../functions/_feeds.js";
-import { renderFeedsLayout } from "../functions/_feeds-layout.js";
-import { footer, mastheadAssets } from "../functions/_masthead.js";
+import { loadFeeds, renderFeedsPage } from "../functions/_feeds.js";
+import { fallbackFeedsLayout, renderFeedsLayout } from "../functions/_feeds-layout.js";
+import { assetRevision, footer, mastheadAssets } from "../functions/_masthead.js";
 import { signup, signupAssets } from "../functions/_signup.js";
 
 const catalog = JSON.parse(readFileSync(new URL("../data/feeds.json", import.meta.url)));
@@ -21,7 +21,7 @@ const aggregate = {
 
 function checkShell(html) {
   for (const part of [mastheadAssets, signupAssets, signup(), footer(), 'id="menu"', 'id="theme"',
-    'href="/feeds" aria-current="page"', 'href="#subscribe"', 'href="/feeds.css"']) {
+    'href="/feeds" aria-current="page"', 'href="#subscribe"', `href="/feeds.css?v=${assetRevision}"`, '<h1>Feeds</h1>']) {
     assert.equal(html.split(part).length, 2, part);
   }
   assert.doesNotMatch(html, /\/styles\.css|signup-trigger|<dialog|sectionnav|<script>/);
@@ -53,9 +53,31 @@ test("missing or incomplete HTML uses the stored aggregate with the same layout"
 
 test("empty KV and the error response use the same signup and controls", async () => {
   const loaded = await loadFeeds({}, catalog);
-  const response = fallbackFeedsResponse(new Request("https://hanews.org/feeds"), catalog, renderFeedsLayout);
+  const response = fallbackFeedsLayout(new Request("https://hanews.org/feeds"), catalog);
   for (const html of [renderFeedsLayout(catalog, loaded.aggregate, loaded.html), await response.text()]) {
     checkShell(html);
     assert.match(html, /Updating\. Headlines are stored hourly/);
   }
+});
+
+test("generated topic, card and directory markup uses the shared styles", () => {
+  const html = renderFeedsLayout(catalog, aggregate);
+  for (const classes of ["topic-tabs filters", "grid topic-grid", "picture photo",
+    "card-meta meta", "feed-shelf shelf"]) {
+    assert.ok(html.includes(`class="${classes}"`), classes);
+  }
+  assert.match(html, /<h2 class="rule" id="diy-h">DIY<\/h2>/);
+  assert.match(html, /<h2 class="rule" id="sources-h">Sources<\/h2>/);
+  assert.match(html, /<\/details>\s*<section id="subscribe">[\s\S]*?<\/section>\s*<section class="sources-block"/);
+});
+
+test("stored structured data and existing heading classes survive wrapping", () => {
+  const data = '<script type="application/ld+json">{"@type":"CollectionPage"}</script>';
+  const stored = renderFeedsPage(catalog, aggregate)
+    .replace("</head>", data + "<script>legacy()</script></head>")
+    .replace('<h2 id="diy-h"', '<h2 class="topic-title" id="diy-h"');
+  const html = renderFeedsLayout(catalog, aggregate, stored);
+  assert.ok(html.includes(data));
+  assert.doesNotMatch(html, /legacy\(\)|<[^>]*\sclass=[^>]*\sclass=/);
+  assert.match(html, /<h2 class="topic-title rule" id="diy-h">/);
 });

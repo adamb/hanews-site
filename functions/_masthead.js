@@ -1,5 +1,5 @@
 // Bump when changing the shared header assets and run node scripts/build-guides.mjs.
-const assetRevision = "20261230b";
+export const assetRevision = "20261230b";
 const styles = `<link rel="stylesheet" href="/home.css?v=${assetRevision}">
 <link rel="stylesheet" href="/guides.css?v=${assetRevision}">`;
 const controls = `<script src="/home.js?v=${assetRevision}" defer></script>`;

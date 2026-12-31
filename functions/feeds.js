@@ -1,6 +1,6 @@
 import catalog from "../data/feeds.json";
-import { fallbackFeedsResponse, finish, loadFeeds, methodNotAllowed } from "./_feeds.js";
-import { renderFeedsLayout } from "./_feeds-layout.js";
+import { finish, loadFeeds, methodNotAllowed } from "./_feeds.js";
+import { fallbackFeedsLayout, renderFeedsLayout } from "./_feeds-layout.js";
 
 export async function onRequest(context) {
   const request = context.request;
@@ -17,6 +17,6 @@ export async function onRequest(context) {
     );
   } catch (err) {
     console.log("feeds handler failed");
-    return fallbackFeedsResponse(request, catalog, renderFeedsLayout);
+    return fallbackFeedsLayout(request, catalog);
   }
 }
