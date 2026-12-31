@@ -25,7 +25,7 @@ function wrapFeeds(html) {
     .replaceAll('class="picture"', 'class="picture photo"')
     .replaceAll('class="card-meta"', 'class="card-meta meta"')
     .replace(/(<div class="topic-head">\s*)(<h2\b[^>]*>)/g, (_, start, tag) => start + addRule(tag))
-    .replace('class="feed-shelf"', 'class="feed-shelf shelf"')
+    .replaceAll('class="feed-shelf"', 'class="feed-shelf shelf"')
     .replace('class="kicker" id="sources-h"', 'class="rule" id="sources-h"');
 
   const sources = content.indexOf('<section class="sources-block"');
