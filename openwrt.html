@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -70,7 +70,7 @@
         <h2>Six routers that make sense for a smart home</h2>
         <p>Every device below has official images for both 24.10.8 and 25.12.6 in the cached build index, so you are not choosing between "works" and "might work". They differ in flash, radios and how much router you actually need.</p>
 
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Model</th><th>Target / profile</th><th>Notes</th></tr></thead>
           <tbody>
             <tr><td>GL.iNet GL-MT3000 (Beryl AX)</td><td>mediatek/filogic, <code>glinet_gl-mt3000</code></td><td>Wi-Fi 6 travel-size router, USB-C powered, under 8 W</td></tr>
@@ -80,7 +80,7 @@
             <tr><td>TP-Link Archer AX23 v1</td><td>ramips/mt7621, <code>tplink_archer-ax23-v1</code></td><td>Budget Wi-Fi 6; the v1 matters, other revisions differ</td></tr>
             <tr><td>Ubiquiti EdgeRouter X</td><td>ramips/mt7621, <code>ubnt_edgerouter-x</code></td><td>No Wi-Fi at all — pair it with an access point</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
         <p>Two of these are worth a longer look. The <strong>GL.iNet GL-MT3000</strong> is the easiest way to try OpenWrt without touching the house network: MediaTek MT7981B dual-core at 1.3 GHz, 512 MB DDR4 and 256 MB NAND, Wi-Fi 6 at 574 Mbps on 2.4 GHz and 2402 Mbps on 5 GHz, one 2.5 GbE WAN and one 1 GbE LAN port, USB 3.0, powered from 5 V/3 A over USB-C and drawing under 8 W per GL.iNet's specification. Its official profile is <a href="https://firmware-selector.openwrt.org/?version=25.12.6&amp;target=mediatek/filogic&amp;id=glinet_gl-mt3000">glinet_gl-mt3000 in the firmware selector</a>; the device page is <a href="https://openwrt.org/toh/glinet/gl-mt3000">openwrt.org/toh/glinet/gl-mt3000</a>. Check <a href="https://www.amazon.com/s?k=GL.iNet+GL-MT3000+Beryl+AX&amp;tag=hanews01-20" rel="sponsored nofollow">GL.iNet GL-MT3000 on Amazon</a>.</p>
         <p>The <strong>Linksys E8450 / Belkin RT3200</strong> is the value pick if you want a full-size router rather than a travel box, and it has been in the tree for years, which means the community documentation is deep. Confirm whether your unit is the standard or UBI layout before downloading: there are two profiles, <code>linksys_e8450</code> and <code>linksys_e8450-ubi</code>, and flashing the wrong one is how people end up with a serial cable. Check <a href="https://www.amazon.com/s?k=Linksys+E8450+WiFi+6+router&amp;tag=hanews01-20" rel="sponsored nofollow">Linksys E8450 on Amazon</a>; the <a href="https://firmware-selector.openwrt.org/?version=25.12.6&amp;target=mediatek/mt7622&amp;id=linksys_e8450">selector entry</a> and the <a href="https://openwrt.org/toh/linksys/e8450">device page</a> are the sources to read first.</p>

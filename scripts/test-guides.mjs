@@ -1,3 +1,5 @@
+import { onRequestGet as confirm } from "../functions/confirm.js";
+import { onRequestGet as unsubscribe } from "../functions/unsubscribe.js";
 import { masthead, mastheadAssets, footer } from "../functions/_masthead.js";
 import { signup, signupAssets } from "../functions/_signup.js";
 import assert from "node:assert/strict";
@@ -140,7 +142,28 @@ test("every public content page shares the editorial masthead and inline signup"
     assert.equal(html.split('id="subscribe"').length, 2, name);
     assert.doesNotMatch(html, /signup-trigger|signup-modal|sectionnav|href="\/?styles\.css"/, name);
     if (!isArchive) assert.ok(html.includes(footer()), name);
+    if (name !== "/" && !isArchive) {
+      const revision = html.match(/home\.css\?v=([^"]+)/)[1];
+      assert.ok(html.includes(`href="/content.css?v=${revision}"`), name);
+      assert.equal(html.match(/<table\b/g)?.length, html.match(/class="table-scroll"/g)?.length, name);
+    }
     const calls = html.match(/class="rail-sub\b/g) || [];
     assert.equal((html.match(/href="#subscribe">Get the briefing<\/a>/g) || []).length, calls.length, name);
+  }
+});
+
+test("subscriber responses share the layout without analytics on personal URLs", async () => {
+  for (const handler of [confirm, unsubscribe]) {
+    const response = await handler({ request: new Request("https://hanews.org/") });
+    assert.equal(response.status, 400);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+    const html = await response.text();
+    assert.ok(html.includes(masthead(false, "/")));
+    assert.ok(html.includes(footer()));
+    assert.match(html, /href="\/#subscribe"/);
+    assert.match(html, /src="\/home\.js\?v=/);
+    assert.match(html, /href="\/content\.css\?v=/);
+    assert.doesNotMatch(html, /ga\.js|styles\.css/);
   }
 });

@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -41,13 +41,13 @@
         <p>MCP, the Model Context Protocol, is the common standard that lets AI applications call tools. Home Assistant speaks it in both directions, which is why "Home Assistant MCP" is suddenly a search term. Two integrations look similar and do opposite things. The <strong>Model Context Protocol</strong> integration (<code>mcp_server</code>) makes Home Assistant an MCP server: an outside AI application such as Claude or ChatGPT connects in and controls your home. The <strong>Model Context Protocol Client</strong> integration (<code>mcp</code>) does the reverse: your Home Assistant conversation agent picks up tools from an external MCP server. Both are built in; neither needs a custom add-on. This guide covers what each one does, how to set up the server side, which agents connect and how, what the AI can actually see and touch, and the gotchas that trip people up — per the Home Assistant documentation, not guesswork.</p>
 
         <h2>The two integrations, in one table</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Integration</th><th>Direction</th><th>What it gives you</th></tr></thead>
           <tbody>
             <tr><td>Model Context Protocol (<code>mcp_server</code>)</td><td>Outside AI → Home Assistant</td><td>A URL you paste into Claude, ChatGPT, Codex or OpenCode so the agent can control Home Assistant</td></tr>
             <tr><td>Model Context Protocol Client (<code>mcp</code>)</td><td>External MCP server → Home Assistant</td><td>Tools from any external MCP server, usable by your HA conversation agent</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Most people searching for Home Assistant MCP want the first one: an AI assistant that can flip scenes, check sensor values and — the real prize — write and debug automations with full context of the house. The rest of this guide focuses on the server side, then comes back to the client.</p>
 
         <h2>Tool sets: how much the AI gets</h2>

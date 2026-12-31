@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -57,7 +57,7 @@
         <p>These sensors make sense if you already have a Zigbee coordinator running ZHA or Zigbee2MQTT, or a Z-Wave adapter running Z-Wave JS, and you already have mains-powered devices that carry the mesh to the rooms where leaks happen. Battery sensors don't repeat signals for other devices, so a leak sensor at the far end of the house depends on a powered plug, bulb or switch nearby to relay its messages. If you're starting from scratch, a Thread sensor is the simpler path today.</p>
 
         <h2>The short list</h2>
-        <table>
+        <div class="table-scroll"><table>
           <caption>Leak sensors for existing Zigbee and Z-Wave networks</caption>
           <thead><tr><th>Sensor</th><th>Radio</th><th>Price checked 30 Dec 2026</th><th>Best for</th></tr></thead>
           <tbody>
@@ -68,7 +68,7 @@
             <tr><td>Aeotec Water Sensor 7 Pro</td><td>Z-Wave</td><td>See Aeotec or retailers</td><td>A probe on a 1.5 m cable, plus temperature</td></tr>
             <tr><td>Ecolink Z-Wave Plus Flood/Freeze Sensor</td><td>Z-Wave Plus</td><td>See Ecolink or retailers</td><td>Leak plus freeze warnings, with a probe</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
         <h2>Zigbee: Aqara Water Leak Sensor T1</h2>
         <p>The Aqara Water Leak Sensor T1 is a small Zigbee puck that detects water through contacts on its base. It doesn't need an Aqara hub to work with Home Assistant: ZHA and Zigbee2MQTT talk to your own Zigbee coordinator. Aqara's hub only matters if you use the Aqara Home app. Aqara's product page loads its specifications in the browser, so check the manual for battery life before planning replacements. <a href="https://www.amazon.com/s?k=Aqara+Water+Leak+Sensor+T1&amp;tag=hanews01-20" rel="sponsored nofollow">Aqara Water Leak Sensor T1 on Amazon</a>.</p>

@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -55,7 +55,7 @@
         <p>The other obvious route is HomeKit. Aqara supports HomeKit Secure Video on several cameras, so it is reasonable to assume Home Assistant's HomeKit Device integration would pick one up. It does not. The <a href="https://www.home-assistant.io/integrations/homekit_controller/">HomeKit Device integration</a> documents pairing over Ethernet, Wi-Fi, Bluetooth and Thread, and its supported-device material is about switches and sensors; there is no camera support documentation on that page. The practical consequence is blunt: a HomeKit-paired Aqara camera does not arrive in Home Assistant as a camera entity. It arrives in Apple Home, and Home Assistant stays outside.</p>
 
         <h2>What you actually get, and what you don't</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Capability</th><th>In Home Assistant via RTSP</th></tr></thead>
           <tbody>
             <tr><td>Live video on a dashboard</td><td>Yes, through a generic camera entity pointed at the stream URL</td></tr>
@@ -65,12 +65,12 @@
             <tr><td>Motion or person triggers for automations</td><td>No, not from the camera. Needs an external NVR such as Frigate reading the stream</td></tr>
             <tr><td>Pan, tilt and zoom control</td><td>No. Move the camera in the Aqara app</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>If that table disappoints you, the honest alternative is to treat the camera as a plain video source and let Home Assistant do the thinking. A stream into Frigate or another NVR gives you detections as events you can automate on, at the cost of running a second piece of software and a machine with enough CPU or a Coral-class accelerator. The camera becomes a lens; the intelligence moves to your server.</p>
 
         <h2>The Camera Hub G350, per the spec sheet</h2>
         <p>The G350 (model CH-C14E, or CH-C14DE depending on region) is the model Aqara is pushing now, and it is the most interesting one for a Home Assistant house because it is also a hub. Aqara markets it as "the world's first Matter-certified camera" — a marketing claim, and worth reading alongside the note above that no camera appears on Aqara's Home Assistant compatibility list.</p>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Aqara Camera Hub G350</th></tr></thead>
           <tbody>
             <tr><td>Lenses</td><td>Dual: wide plus telephoto, 360° pan and zoom</td></tr>
@@ -85,7 +85,7 @@
             <tr><td>Size</td><td>123 × 85 × 68 mm</td></tr>
             <tr><td>Environment</td><td>-10 °C to 45 °C, 0–95 % RH non-condensing</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Two things in that table matter more than the numbers. The first is the radio list: 802.15.4 for Zigbee and Thread plus Bluetooth, which is why Aqara calls it a Camera Hub. It can act as the hub for Aqara's own Zigbee accessories, and it can serve as a Thread border router for a Matter network. The second is card storage: 24/7 recording to a microSD card, with an optional backup to a NAS, is genuinely local recording. Nothing in that path needs a subscription. Aqara's <a href="https://www.aqara.com/en/product/camera-hub-g350/">product page</a> is the source for every line above.</p>
 
         <h3>The Apple Home caveat, in Aqara's own footnote</h3>

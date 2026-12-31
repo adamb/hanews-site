@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -52,7 +52,7 @@
 <p>"I believe in open source," Adam says. "I like that the code can be reviewed, so I feel more secure about it. Open source has changed the world in very positive ways, and I want to support that."</p>
 <h3>From first commit to fiber</h3>
 <p>Six milestones stand out in the commit log:</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>When</th>
@@ -85,13 +85,13 @@
 <td>Fiber becomes the primary internet link.</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <h2>How the OpenWrt mesh network works</h2>
 <p>At the center sits the gateway, an OpenWrt One (<a rel="sponsored nofollow" href="https://www.amazon.com/s?k=OpenWrt+One+router&amp;tag=hanews01-20">check price on Amazon</a>) running the firewall and the three separate networks. It manages the internet connections too: fiber is the main line, with <a rel="sponsored nofollow" href="https://starlink.com/?referral=RC-DF-6221277-95858-60">Starlink Residential Lite</a> and T-Mobile as automatic backups. When the fiber goes down, the house fails over without anyone noticing.</p>
 <p>Around it are the mesh nodes: GL.iNet GL-MT3000 travel routers, sold as the Beryl AX (<a rel="sponsored nofollow" href="https://www.amazon.com/s?k=GL.iNet+GL-MT3000+Beryl+AX&amp;tag=hanews01-20">check price on Amazon</a>), plus a few Cudy single-port access points. Devices connect on each node's 2.4 GHz radio, with Wi-Fi 6.</p>
 <p>The 5 GHz radio in each node is reserved for the backhaul — the link nodes use to pass traffic to each other and back to the gateway, separate from the Wi-Fi devices use. It's a hidden, WPA3-protected network with every node on one channel.</p>
 <p>Three networks ride across the mesh:</p>
-<table>
+<div class="table-scroll"><table>
 <thead>
 <tr>
 <th>Network</th>
@@ -116,7 +116,7 @@
 <td>Fully isolated</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The firewall gives smart devices internet access and lets them answer connections started from the main network, but they can never start connections themselves — with one narrow exception for the Home Assistant host.</p>
 <p>The glue is the firmware: WRTflasher generates each node's settings from a template and builds custom firmware around one principle — "configure once, flash many APs." A newly flashed node joins the mesh by itself on first boot.</p>
 <h2>Getting wires into a concrete house (wired backhaul)</h2>

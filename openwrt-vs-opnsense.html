@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -50,7 +50,7 @@
         <p>Wi-Fi is the giveaway. OPNsense's own <a href="https://docs.opnsense.org/manual/wireless.html">wireless page</a> says results "may vary", that wireless-ac isn't supported, and that most companies use separate access points. Believe them.</p>
 
         <h2>Side by side</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th></th><th>OpenWrt</th><th>OPNsense</th></tr></thead>
           <tbody>
             <tr><td>Base</td><td>Linux</td><td>FreeBSD</td></tr>
@@ -59,7 +59,7 @@
             <tr><td>Extras</td><td>Packages (apk): WireGuard, mosquitto, AdGuard Home…</td><td>Plugins from the web UI</td></tr>
             <tr><td>Install</td><td>Per-model image from the <a href="openwrt-firmware-selector.html">Firmware Selector</a></td><td>Embedded image (runs from a RAM disk, easy on storage) or Full image (writes to local disk)</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
         <h2>Which one for a smart home?</h2>
         <p><strong>Pick OpenWrt</strong> if you want one box that routes and does Wi-Fi, or you want handy tools running next to the router. It's also the cheaper path: you may be able to flash a router you already own.</p>

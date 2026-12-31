@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -54,14 +54,14 @@
 
         <h2>The plan, in numbers</h2>
         <p>Pick your addressing before you create anything. A simple scheme that stays readable:</p>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Segment</th><th>VLAN ID</th><th>Example subnet</th><th>Holds</th></tr></thead>
           <tbody>
             <tr><td>Main LAN</td><td>1 (untagged)</td><td>192.168.1.0/24</td><td>Laptops, phones, Home Assistant</td></tr>
             <tr><td>IoT</td><td>20</td><td>192.168.20.0/24</td><td>Plugs, bulbs, cameras, ESPHome nodes</td></tr>
             <tr><td>Guest</td><td>30</td><td>192.168.30.0/24</td><td>Visitors, internet only</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Keep Home Assistant on the main LAN and treat the IoT segment as the far side of a firewall. The alternative — moving Home Assistant onto the IoT VLAN — removes the routing problem for discovery but exposes the server to every compromised device on that segment, which is the thing you were trying to avoid.</p>
 
         <h2>Step 1: create the VLAN on the bridge</h2>

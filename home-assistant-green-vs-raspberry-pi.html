@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -57,7 +57,7 @@
         <p>A Raspberry Pi setup is assembled from parts. The official <a href="https://www.home-assistant.io/installation/raspberrypi/">install path</a> is a Raspberry Pi 5 or Pi 4 with at least 2 GB of RAM, with Home Assistant OS written to a microSD card (an A2-labelled card of at least 32 GB is recommended) using Raspberry Pi Imager. Ethernet is required for the install itself; Wi-Fi can be configured afterwards. The docs add a warning worth repeating: use an appropriate power supply, not a random mobile charger. You also supply your own enclosure. The board alone looks cheap, but power supply, card and case close much of the gap with Green's all-in-one price.</p>
 
         <h2>Specs side by side</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Home Assistant Green</th><th>Raspberry Pi (HA install path)</th></tr></thead>
           <tbody>
             <tr><td>SoC</td><td>Rockchip RK3566, quad-core Cortex-A55 @ 1.8 GHz</td><td>Pi 5 or Pi 4, per HA's docs (raspberrypi.com spec pages were not reachable for this piece)</td></tr>
@@ -69,7 +69,7 @@
             <tr><td>Radio</td><td>None built in — add USB Connect ZBT-1/ZBT-2 for Zigbee/Thread</td><td>None built in — add a USB radio</td></tr>
             <tr><td>What you buy</td><td>One finished box (power supply included)</td><td>Board + PSU + card + case</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>The silicon difference is real but easy to overstate. Green's RK3566 uses four efficient Cortex-A55 cores; a Pi 5 uses four higher-performance Cortex-A76 cores. For typical Home Assistant loads — automations, a few hundred entities, an add-on or two — both are adequate per their makers' positioning. Nobody should pick between them on benchmark scores; pick on the shape of the machine.</p>
 
         <h2>The Raspberry Pi route, step by step</h2>

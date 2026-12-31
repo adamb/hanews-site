@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -83,7 +83,7 @@
         </figure>
 
         <p>Specs from Dragino's page and the <a href="http://wiki.dragino.com/xwiki/bin/view/Main/User%20Manual%20for%20LoRaWAN%20End%20Nodes/DDS20-LB_LoRaWAN_Ultrasonic_Liquid_Level_Sensor_User_Manual">DDS20-LB user manual</a>:</p>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Dragino LDDS20</th></tr></thead>
           <tbody>
             <tr><td>Method</td><td>Ultrasonic, non-contact, through the container wall (mounts below the tank)</td></tr>
@@ -94,7 +94,7 @@
             <tr><td>Install notes</td><td>Coupling paste and epoxy required for mounting; often not included in the box</td></tr>
             <tr><td>Variants</td><td>Newer DDS20-LB/LS models, default uplink every 20 minutes with ACK and store-and-forward</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Two practical notes from the manufacturer documentation. First, the mounting is not peel-and-stick: you need coupling paste for the acoustic bond to the tank wall and epoxy to hold the unit, and both are commonly omitted from the box — order them with the sensor. Second, a LoRaWAN sensor needs a gateway within radio range; if you are setting one up for a property with a single remote tank, our <a href="lorawan-gateway">LoRaWAN gateway</a> guide covers the gateway side, including public network options. Retail listings appear under a <a href="https://www.amazon.com/s?k=Dragino+LDDS20+ultrasonic+liquid+level+sensor&amp;tag=hanews01-20" rel="sponsored nofollow">Dragino LDDS20 search on Amazon</a>.</p>
         <p>How did the DIY probe compare in the field? Adam's post describes the mechanical gauges failing quickly and the ultrasonic replacement holding up — one data point, from one property, but it matches what the sensor physics suggest: fewer moving parts in the water means less to fail.</p>
 

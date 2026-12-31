@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -41,7 +41,7 @@
         <p>ESP32-C6 vs ESP32-S3 comes down to one question: does your build need a Thread or Zigbee radio, or does it need muscle? <strong>The ESP32-C6 is the chip with the 802.15.4 radio</strong> — Thread and Zigbee 3.0 alongside Wi-Fi 6 — so it is the ESP32 to pick for Matter-over-Thread end devices, connected lights and switches. <strong>The ESP32-S3 is the faster, camera-and-voice chip</strong>: dual cores up to 240 MHz, a camera interface and AI vector instructions, but no Thread or Zigbee radio at all. Both are first-class ESPHome platforms, so the choice is about hardware, not software support.</p>
 
         <h2>The short answer per use case</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>If you are building…</th><th>Pick</th><th>Why</th></tr></thead>
           <tbody>
             <tr><td>A Matter device on a Thread network (sensor, bulb, switch)</td><td>C6</td><td>Native 802.15.4 radio for Thread and Zigbee; Espressif lists Matter among supported stacks</td></tr>
@@ -51,7 +51,7 @@
             <tr><td>A voice assistant or audio device</td><td>S3</td><td>Dual-core LX7 at up to 240 MHz plus vector instructions; ESPHome Voice Assistant-class hardware uses S3-class audio pipelines</td></tr>
             <tr><td>A Bluetooth proxy (ESPHome)</td><td>S3 (or C6)</td><td>Both have Bluetooth 5 LE; the S3 has the CPU headroom for busier proxies</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
         <h2>Radio differences: this is the whole ballgame</h2>
         <p>Per the <a href="https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf">ESP32-C6 datasheet</a>, the C6 carries a 2.4 GHz Wi-Fi 6 (802.11ax) radio, Bluetooth 5 (LE), and a native 802.15.4 radio for Zigbee and Thread. That is three radios on one chip, with datasheet-documented transmit and receive characteristics for the 802.15.4 side. It also means a single ESP32-C6 board can be a Wi-Fi sensor today and a Thread device tomorrow, with only a firmware change.</p>

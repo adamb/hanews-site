@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -55,7 +55,7 @@
         <h2>What the U400 is</h2>
         <p>The U400 is a full deadbolt replacement with a fingerprint reader, keypad, NFC and ultra-wideband hands-free unlock. Aqara's spec sheet makes it one of the better-equipped Matter locks on paper.</p>
 
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Aqara Smart Lock U400</th></tr></thead>
           <tbody>
             <tr><td>Protocol</td><td>Matter over Thread</td></tr>
@@ -66,7 +66,7 @@
             <tr><td>Auto-lock</td><td>Gyro sensor locks on close; no door contact sensor needed</td></tr>
             <tr><td>Modes</td><td>Night Latch Mode (admin-only unlock from outside, free exit from inside); Do Not Disturb mutes routine alerts, keeps forced-entry, door-ajar and critical alerts</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
         <p>Two lines in that table matter more than the rest for a Home Assistant house. The first is <em>Matter over Thread</em>: that is the whole integration story, and it is why the U400 needs a border router rather than a hub. The second is the gyro-based auto-lock, which means you do not have to buy or wire a separate door sensor to get "lock when the door shuts".</p>
 
@@ -75,7 +75,7 @@
         <h2>What the U100 is</h2>
         <p>The U100 is the keypad-plus-fingerprint deadbolt that made Aqara's name in locks. It is a straightforward, well-specified Zigbee lock with a matte anti-peep keypad and locally stored fingerprints.</p>
 
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Aqara Smart Lock U100</th></tr></thead>
           <tbody>
             <tr><td>Protocol</td><td>Zigbee; Matter exposure requires a Matter-supported Aqara hub plus a Matter controller</td></tr>
@@ -87,7 +87,7 @@
             <tr><td>Emergency entry</td><td>Mechanical key plus USB-C emergency charging port</td></tr>
             <tr><td>Security</td><td>End-to-end encryption with 128-bit AES; fingerprints stored locally</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
         <p>That "outer panel only" note on the IP65 rating is the kind of detail that gets lost in a product listing. It means the exterior half is rated for weather; the interior half is an indoor part. If your door is exposed to driven rain, plan the installation with that in mind rather than assuming the whole lock is sealed.</p>
 

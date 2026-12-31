@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -54,13 +54,13 @@
 
         <h2>Step 3: factory or sysupgrade?</h2>
         <p>This is where people brick routers. The rule is simple:</p>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Your router runs…</th><th>Download</th><th>Flash it with</th></tr></thead>
           <tbody>
             <tr><td>The vendor's own firmware</td><td><strong>factory</strong> image</td><td>Usually the vendor's firmware-update page (check the device page)</td></tr>
             <tr><td>OpenWrt already</td><td><strong>sysupgrade</strong> image</td><td>LuCI (System → Backup/Flash) or the <a href="https://openwrt.org/docs/guide-user/install/sysupgrade.cli">sysupgrade command</a></td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Why two files? The factory image is wrapped in whatever format the vendor's updater expects. For the GL-A1300 on 25.12.6, that is <code>glinet_gl-a1300-squashfs-factory.ubi</code>. The upgrade file for a router already on OpenWrt is <code>glinet_gl-a1300-squashfs-sysupgrade.bin</code>.</p>
         <p>Some devices have no factory image at all and are installed another way (a bootloader, TFTP or a vendor tool). The device page tells you. The project's <a href="https://openwrt.org/docs/guide-quick-start/factory_and_sysupgrade">factory vs sysupgrade guide</a> has the full story.</p>
 

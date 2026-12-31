@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -50,7 +50,7 @@
         <p>Z-Wave devices form a mesh on a sub-GHz radio, away from the 2.4 GHz band that Wi-Fi, Bluetooth, Zigbee and Thread share. Every network needs one controller. In Home Assistant that controller is a USB adapter, and the Z-Wave JS software talks to it, either through the Z-Wave JS app on Home Assistant OS or through Z-Wave JS UI if you run things yourself. Devices then show up in Home Assistant like any other integration. If you're still choosing a radio, read <a href="zigbee-vs-z-wave">Zigbee vs Z-Wave</a> first.</p>
 
         <h2>Our pick: Home Assistant Connect ZWA-2</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Connect ZWA-2</th></tr></thead>
           <tbody>
             <tr><td>Z-Wave chip</td><td>Silicon Labs ZG23, Z-Wave 800 series, certified</td></tr>
@@ -61,7 +61,7 @@
             <tr><td>Regions</td><td>US 908.42/916 MHz mesh and 912/920 MHz LR; EU 868.4/869.85 MHz mesh and 864.0/866.0 MHz LR; AU 919.8/921.4 MHz</td></tr>
             <tr><td>Use</td><td>Indoors, 0-65 °C, non-condensing humidity</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>The ZWA-2 is big on purpose. Nabu Casa says the antenna and base are tuned to Z-Wave's wavelength, while typical USB sticks use tiny antennas that limit range. In its own tests it reached 1.5 km (0.9 mile) with clear line of sight, and Long Range devices connected through several concrete floors. It runs a regular Z-Wave mesh and a Long Range star network at the same time, and when you add a Long Range-capable device the setup wizard asks which network it should join. Firmware updates are one click from Home Assistant, and Nabu Casa says you can migrate automatically from most modern Z-Wave sticks.</p>
         <p>Buying one also funds the project: Nabu Casa, which builds official Home Assistant hardware, contributes most of its profits to the Open Home Foundation. Check <a href="https://www.amazon.com/s?k=Home+Assistant+Connect+ZWA-2&amp;tag=hanews01-20" rel="sponsored nofollow">Home Assistant Connect ZWA-2 on Amazon</a> for current price and stock.</p>
 

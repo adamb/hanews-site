@@ -60,20 +60,23 @@
 .prose code, .prose pre { font-family: var(--mono); background: var(--soft) }
 .prose code { font-size: .91em }
 .prose pre { padding: 16px; overflow-x: auto; font-size: 16px }
+.table-scroll { overflow-x: auto; margin: 24px 0 }
 .prose table {
-  display: block;
-  overflow-x: auto;
-  margin: 24px 0;
+  width: 100%;
   border-collapse: collapse;
   font-size: 15px;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
 }
 .prose :is(th, td, caption) {
   text-align: left;
   vertical-align: top;
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
-  min-width: 9em;
+}
+.prose :is(th, td) { min-width: 6em }
+@media (max-width: 600px) {
+  .prose table { font-size: 14px }
+  .prose :is(th, td, caption) { padding: 8px 5px }
 }
 .prose th { background: var(--soft) }
 .prose caption { font-weight: bold }

@@ -6,7 +6,9 @@ Live static site + Pages Functions for [hanews.org](https://hanews.org) (Home As
 
 Copy an existing content page when adding a new one. Edit the metadata above
 `<!-- Shared assets -->` and the markup between `<!-- Page content -->` and
-`<!-- End page content -->`. The build replaces the rest of the layout.
+`<!-- End page content -->`. Keep all three comments intact. The build regenerates the surrounding layout
+and wraps tables for horizontal scrolling. See [the brief instructions](HANDOFF.md)
+for the story format.
 Link newsletter calls to action to `#subscribe`.
 
 Run `node scripts/build-guides.mjs` after changes to content or shared components.

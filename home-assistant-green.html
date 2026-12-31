@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -54,7 +54,7 @@
 
         <h2>Specifications</h2>
         <p>All figures below are from the official product page.</p>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Home Assistant Green</th></tr></thead>
           <tbody>
             <tr><td>SoC</td><td>Rockchip RK3566, quad-core Arm Cortex-A55 at 1.8 GHz</td></tr>
@@ -70,7 +70,7 @@
             <tr><td>Environment</td><td>0-40 °C, non-condensing, indoor use</td></tr>
             <tr><td>Battery</td><td>Optional CR2032 for the RTC — not included</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Read that table with two things in mind. First, 4 GB of RAM and 32 GB of eMMC is a comfortable baseline for a normal house: a few dozen to a few hundred entities, a handful of add-ons, a year of recorder history. It is not a machine for running Frigate with several camera streams plus a local LLM; that workload wants x86 and a real SSD. Second, the 3 W load figure and the absence of a fan are the practical reasons people put Green in a closet or on a shelf and forget it — there is no noise and very little heat.</p>
 
         <h2>Setup: power, Ethernet, wizard</h2>

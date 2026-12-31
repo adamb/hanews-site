@@ -1,5 +1,5 @@
 // Run node scripts/build-guides.mjs after adding a guide or daily brief.
-import { footer, masthead, mastheadAssets } from "../functions/_masthead.js";
+import { contentStyle, footer, masthead, mastheadAssets } from "../functions/_masthead.js";
 import { guideMetadata, briefHeadline } from "./guide-metadata.mjs";
 import { statSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { signup, signupAssets } from "../functions/_signup.js";
@@ -119,11 +119,14 @@ function contentPage(slug) {
   const head = html.match(/^.*?<!-- Shared assets -->/s)?.[0];
   const content = html.match(/<!-- Page content -->.*?<!-- End page content -->/s)?.[0];
   if (!head || !content || !head.includes("<title>") || !content.includes("<h1")) {
-    throw new Error(file + ": expected metadata and page content markers. Copy an existing guide as a template.");
+    throw new Error(file + ": copy a current page template (see HANDOFF.md). Put <title> before <!-- Shared assets --> and the article including <h1> between <!-- Page content --> and <!-- End page content -->.");
   }
+  // Keep native table layout and give each comparison its own scroll area.
+  const article = content.replace(/(?<!<div class="table-scroll">)(<table\b.*?<\/table>)/gs,
+    '<div class="table-scroll">$1</div>');
   return `${head}
 ${mastheadAssets}
-<link rel="stylesheet" href="/content.css">
+${contentStyle}
 ${signupAssets}
 </head>
 <body class="magazine">
@@ -131,7 +134,7 @@ ${signupAssets}
 ${masthead()}
 <main id="main" class="wrap">
 <div class="prose">
-${content}
+${article}
 </div>
 ${signup()}
 </main>

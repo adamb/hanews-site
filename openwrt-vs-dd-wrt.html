@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -67,7 +67,7 @@
 
         <p>The catch, and it is the one that burns people, is that <strong>OpenWrt support is per hardware revision, not per model name</strong>. "Linksys WRT1900ACS v1" and "Linksys WRT1900ACS v2" are separate entries in the build table. "ASUS RT-AX1800HP" sits on the ramips/mt7621 target while "RT-AX1800HP V2" sits on mediatek/filogic — different targets, different release sets, different images. Flashing the wrong revision's image is how a router becomes a paperweight.</p>
 
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Device</th><th>Target</th><th>Releases listed</th></tr></thead>
           <tbody>
             <tr><td>Linksys WRT3200ACM</td><td>mvebu/cortexa9</td><td>24.10.8, 25.12.6</td></tr>
@@ -76,7 +76,7 @@
             <tr><td>GL.iNet GL-MT2500</td><td>mediatek/filogic</td><td>24.10.8, 25.12.6</td></tr>
             <tr><td>TP-Link Archer AX23 v1</td><td>ramips/mt7621</td><td>24.10.8, 25.12.6</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Those five are drawn from the official build table, with the release columns exactly as listed. Two of them are consumer boxes from the last few years, one is a travel-sized router, one is a mid-range mesh node; the point is that the list is broad and current, not a museum. You can confirm each one in the <a href="https://firmware-selector.openwrt.org/">OpenWrt Firmware Selector</a>, and read the install notes on the device page — the pattern is openwrt.org/toh/&lt;vendor&gt;/&lt;model&gt;, for example the <a href="https://openwrt.org/toh/linksys/wrt3200acm">WRT3200ACM device page</a>.</p>
 
         <h2>How to check before you flash</h2>
@@ -112,7 +112,7 @@
         <p>The practical split: if you want to replace the router on your shelf, that is an OpenWrt question. If you want to put a firewall between the modem and everything else and keep a separate Wi-Fi access point, that is an OPNsense or pfSense question — and the hardware is a small computer, not a router. We do not quote prices for those boxes or for Business Edition licensing.</p>
 
         <h2>The short decision</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Your situation</th><th>Run this</th></tr></thead>
           <tbody>
             <tr><td>Current router has an OpenWrt build for your exact revision</td><td>OpenWrt, stable 25.12.6</td></tr>
@@ -121,7 +121,7 @@
             <tr><td>Replacing the router with a dedicated firewall box</td><td>OPNsense or pfSense, not either of the above</td></tr>
             <tr><td>You want local DNS, VLANs and readable firewall rules</td><td>Any of them, but OpenWrt is the cheapest path</td></tr>
           </tbody>
-        </table>
+        </table></div>
 
 <aside class="rail-sub article-cta" aria-label="Newsletter">
   <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Zigbee, Z-Wave and ESPHome releases, sourced from the projects themselves.</p>

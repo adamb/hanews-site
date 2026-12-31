@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -52,7 +52,7 @@
         <p>The practical effect is that "turn the lights off when the room is empty" becomes reliable. With PIR you learn to wave at the ceiling. With radar the light stays on while you read and drops a configurable period after you leave.</p>
 
         <h2>FP2 vs FP300, side by side</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Presence Sensor FP2</th><th>Presence Multi-Sensor FP300</th></tr></thead>
           <tbody>
             <tr><td>Radio</td><td>Wi-Fi</td><td>Thread, Zigbee, Bluetooth</td></tr>
@@ -65,7 +65,7 @@
             <tr><td>Mounting</td><td>Magnetic stand, ceiling or vertical, IPX5</td><td>42 × 42 × 50 mm, indoor, −10 to 50 °C</td></tr>
             <tr><td>Home Assistant path</td><td>HomeKit Device integration</td><td>Matter, over Thread</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Sources for every row are the two Aqara product pages, linked at the bottom of this article.</p>
 
         <h2>FP2 in Home Assistant: the HomeKit Device route</h2>

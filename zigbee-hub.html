@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -50,7 +50,7 @@
         <p>A Zigbee network has exactly one coordinator. Mains-powered devices such as plugs and bulbs act as routers and extend the mesh; battery devices such as remotes and motion sensors are end devices. Every Zigbee device joins one network only. Because the coordinator is just a radio, you can pair devices from many brands, including Hue and IKEA, directly to Home Assistant and drop their separate bridges. Still deciding on a radio? Read <a href="zigbee-vs-z-wave">Zigbee vs Z-Wave</a>.</p>
 
         <h2>Our pick: Home Assistant Connect ZBT-2</h2>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Connect ZBT-2</th></tr></thead>
           <tbody>
             <tr><td>Radio chip</td><td>Silicon Labs MG24</td></tr>
@@ -62,7 +62,7 @@
             <tr><td>Size and weight</td><td>83 × 83 × 179 mm, 157 g</td></tr>
             <tr><td>Use</td><td>Indoors, 0-65 °C, non-condensing humidity</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>The ZBT-2 replaces the discontinued Connect ZBT-1 (formerly SkyConnect). Nabu Casa moved to the MG24 chip, a tuned external antenna and a four-times faster serial link, which it says makes devices more responsive. The Zigbee firmware is maintained by the Home Assistant team responsible for ZHA and can be updated from inside Home Assistant, and a setup wizard migrates most existing Zigbee or Thread networks. It also works with Zigbee2MQTT. Nabu Casa contributes most of its profits to the Open Home Foundation. Check <a href="https://www.amazon.com/s?k=Home+Assistant+Connect+ZBT-2&amp;tag=hanews01-20" rel="sponsored nofollow">Home Assistant Connect ZBT-2 on Amazon</a> for current price and stock.</p>
 
         <h2>Zigbee or Thread, not both</h2>

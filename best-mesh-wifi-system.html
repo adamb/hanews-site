@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="/guides.css?v=20261230b">
 <script src="/ga.js" defer></script>
 <script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css">
+<link rel="stylesheet" href="/content.css?v=20261230b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
@@ -56,7 +56,7 @@
 
         <h2>Our pick: TP-Link Deco XE75</h2>
         <p>The Deco XE75 is a Wi-Fi 6E tri-band kit sold as a 1-, 2- or 3-pack. From TP-Link's US product page, per the spec sheet:</p>
-        <table>
+        <div class="table-scroll"><table>
           <thead><tr><th>Spec</th><th>Deco XE75</th></tr></thead>
           <tbody>
             <tr><td>Class</td><td>AXE5400 tri-band Wi-Fi 6E</td></tr>
@@ -69,7 +69,7 @@
             <tr><td>Security</td><td>WPA3-Personal/WPA2; HomeShield suite with real-time IoT protection and IoT device isolation; separate guest SSIDs on 2.4/5/6 GHz</td></tr>
             <tr><td>VPN</td><td>OpenVPN, PPTP, L2TP/IPSec client and server built in</td></tr>
           </tbody>
-        </table>
+        </table></div>
         <p>Four things make it the default pick for an automation-heavy house. First, Access Point Mode means it can sit behind your existing router or gateway — your Home Assistant box and any wired VLAN router stay in place. Second, the IoT device isolation feature means you can wall sensors off from cameras and NAS boxes without building the VLAN yourself. Third, guest SSIDs are separate per band, which helps when you hand out credentials to devices that will only ever speak 2.4 GHz. Fourth, OpenWrt official builds exist for several Deco models, which is your escape hatch if the cloud management path annoys you later — see below.</p>
         <p>The catch, and it deserves plain words: setup and management run through the Deco app and a TP-Link ID, with firmware updating over TP-Link cloud. The client traffic itself stays on your LAN, but the management path is a cloud one. If you want nothing in the house to phone home, the DIY option at the end of this page is the fit. Check <a href="https://www.amazon.com/s?k=TP-Link+Deco+XE75&amp;tag=hanews01-20" rel="sponsored nofollow">TP-Link Deco XE75 on Amazon</a> for current pack options and stock.</p>
 
