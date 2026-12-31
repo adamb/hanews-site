@@ -111,8 +111,8 @@ function output(file, content) {
     if (readFileSync(url, "utf8") !== content) throw new Error("Regenerate " + file);
   } else writeFileSync(url, content);
 }
-// Keep authored metadata and page content in the published HTML. Regenerate
-// only the surrounding layout, without parsing or reserializing article markup.
+// Preserve authored metadata and content while refreshing the shared layout
+// and wrapping any new tables in their own scroll areas.
 function contentPage(slug) {
   const file = slug + ".html";
   const html = readFileSync(new URL(file, root), "utf8");
@@ -122,7 +122,7 @@ function contentPage(slug) {
     throw new Error(file + ": copy a current page template (see HANDOFF.md). Put <title> before <!-- Shared assets --> and the article including <h1> between <!-- Page content --> and <!-- End page content -->.");
   }
   // Keep native table layout and give each comparison its own scroll area.
-  const article = content.replace(/(?<!<div class="table-scroll">)(<table\b.*?<\/table>)/gs,
+  const article = content.replace(/(?<!<div class="table-scroll">\s*)(<table\b.*?<\/table>)/gs,
     '<div class="table-scroll">$1</div>');
   return `${head}
 ${mastheadAssets}

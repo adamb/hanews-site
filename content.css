@@ -60,12 +60,21 @@
 .prose code, .prose pre { font-family: var(--mono); background: var(--soft) }
 .prose code { font-size: .91em }
 .prose pre { padding: 16px; overflow-x: auto; font-size: 16px }
-.table-scroll { overflow-x: auto; margin: 24px 0 }
+.table-scroll {
+  overflow-x: auto;
+  margin: 24px 0;
+  /* The paper layers scroll away to reveal a shadow at each hidden edge. */
+  background:
+    linear-gradient(var(--paper), var(--paper)) left / 24px 100% local no-repeat,
+    linear-gradient(var(--paper), var(--paper)) right / 24px 100% local no-repeat,
+    linear-gradient(to right, var(--line), transparent) left / 12px 100% scroll no-repeat,
+    linear-gradient(to left, var(--line), transparent) right / 12px 100% scroll no-repeat;
+}
 .prose table {
   width: 100%;
   border-collapse: collapse;
   font-size: 15px;
-  overflow-wrap: anywhere;
+  overflow-wrap: normal;
 }
 .prose :is(th, td, caption) {
   text-align: left;
