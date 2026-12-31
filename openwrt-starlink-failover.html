@@ -54,7 +54,7 @@
         <p class="byline">HA News · 30 Dec 2026</p>
 
         <p>When the fiber goes down at my house, the internet usually keeps working. That's the point of having a backup. It also makes it easy to miss the fact that the main line is out.</p>
-        <p>My OpenWrt One handles routing and failover. Fiber is my main connection, with Starlink Residential Lite and T-Mobile as automatic backups. I use SmokePing to track latency. As I described in <a href="/openwrt-mesh-network">my mesh network guide</a>, a script feeds internet link status and Starlink throughput to my dashboards.</p>
+        <p>My OpenWrt One handles routing and failover. Fiber is my main connection, with Starlink Residential Lite and T-Mobile as automatic backups. I use SmokePing to track latency. As the <a href="/openwrt-mesh-network">guide to my mesh network</a> describes, a script feeds internet link status and Starlink throughput to my dashboards.</p>
         <p>On <a href="https://grid.dev.pr">grid.dev.pr</a>, my public page for local power, water and internet status, the internet reading is for <strong>fiber</strong>. That reading can show an outage while the house is online. I listed the rest of the equipment in <a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a>.</p>
 
         <h2>Give OpenWrt two ways out</h2>
@@ -63,9 +63,9 @@
           <img style="max-height:520px;width:auto;margin:0 auto" src="images/openwrt-one.webp" alt="Front and rear views of the blue OpenWrt One with two Ethernet ports on the back" width="800" height="295">
           <figcaption>The OpenWrt One has one WAN port and one LAN port. Plan where the second internet connection will plug in before changing the LAN. Photo by <a href="https://docs.banana-pi.org/en/OpenWRT-One/BananaPi_OpenWRT-One">Banana Pi</a>.</figcaption>
         </figure>
-        <p>On a router with a spare Ethernet port, take that port out of the LAN bridge before assigning it to the second WAN. With only two ports, one option is a managed switch with a separate VLAN for the Starlink feed. Carry that VLAN tagged to the router and keep it separate from the home LAN. The <a href="/openwrt-iot-vlan">OpenWrt VLAN guide</a> explains tagged and untagged ports.</p>
-        <p>If you want OpenWrt to do the routing for Starlink, check <a href="https://starlink.com/support/article/a0fe8d51-32f7-d2b9-d74a-801e31ad9f6a">Starlink's bypass instructions</a> for your kit. Bypass turns off the Starlink router's Wi-Fi and routing. Router 2 needs an Ethernet adapter, and leaving bypass mode on that model requires a factory reset.</p>
-        <p>Back up the router settings and work from the LAN. In <strong>Network → Interfaces</strong>, keep the provider settings for fiber, configure the Starlink handoff as a DHCP client and put both uplinks in the WAN firewall zone. Under advanced settings, give each default route a different gateway metric, for example 10 for fiber and 20 for Starlink. Test each line with the other disconnected before adding failover.</p>
+        <p>On a router with a spare Ethernet port, take that port out of the LAN bridge before assigning it to the second WAN. On the OpenWrt One, you can add a second WAN with a USB Ethernet adapter and the <a href="https://github.com/openwrt/openwrt/blob/master/package/kernel/linux/modules/usb.mk">OpenWrt driver for its chipset</a>. Another option is a managed switch with a separate VLAN for the Starlink feed. Carry that VLAN tagged to the router and keep it separate from the home LAN. The <a href="/openwrt-iot-vlan">OpenWrt VLAN guide</a> explains tagged and untagged ports.</p>
+        <p>If you want OpenWrt to do the routing for Starlink, check <a href="https://starlink.com/support/article/a0fe8d51-32f7-d2b9-d74a-801e31ad9f6a">Starlink's bypass instructions</a> for your kit. Bypass turns off the Starlink router's Wi-Fi and routing. Router 2 needs an Ethernet adapter. On Router 2, Router 3 and Mini, leaving bypass mode requires a factory reset.</p>
+        <p>Back up the router settings and work from the LAN. In <strong>Network → Interfaces</strong>, keep the provider settings for fiber, configure the Starlink handoff as a DHCP client and put both uplinks in the WAN firewall zone. Under <strong>Advanced Settings → Use gateway metric</strong>, give each WAN a unique value, for example 10 for fiber and 20 for Starlink. Test each line with the other disconnected before adding failover.</p>
 
         <h2>Set mwan3 to prefer fiber</h2>
         <p>Install <code>mwan3</code> and its web interface, <code>luci-app-mwan3</code>, from your release's package feed. Compare your settings with the <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/etc/config/mwan3">upstream sample</a> before making changes. The sample already has a fiber-first policy if you use the interface names above.</p>
@@ -73,16 +73,18 @@
           <li><strong>Interfaces.</strong> Enable tracking for both <code>wan</code> and <code>wanb</code> in mwan3. The sample leaves <code>wanb</code> disabled. Each tracker pings public DNS resolvers through its own line. That catches a failure upstream even if the Ethernet link stays up. The <code>reliability</code> setting is the number of targets that must answer in a round. The sample requires two on <code>wan</code> and one on <code>wanb</code>. The down and up thresholds control how many failed or successful rounds change the link state.</li>
           <li><strong>Members.</strong> A member pairs an interface with a priority and weight. Use <code>wan_m1_w3</code> for fiber and <code>wanb_m2_w2</code> for Starlink. Their member metrics are 1 and 2. These are separate from the gateway metrics you set earlier.</li>
           <li><strong>Policy.</strong> Select <code>wan_wanb</code>. It uses the available member with the lowest metric first. Weights divide traffic only among members tied at the same metric, so the weights here won't send a share of normal traffic to Starlink.</li>
-          <li><strong>Rules.</strong> Rules run from top to bottom and the first match wins. The sample sends both the earlier <code>https</code> rule and <code>default_rule_v4</code> to <code>balanced</code>. Change both to <code>wan_wanb</code>. Changing only the default leaves TCP traffic on port 443 eligible for balancing.</li>
+          <li><strong>Rules.</strong> Rules run from top to bottom and the first match wins. Delete the sample's sticky <code>https</code> rule. If fiber fails upstream while Ethernet stays up, that rule can keep sending a client's new HTTPS connections down the dead line. Set <code>default_rule_v4</code> to <code>wan_wanb</code> so it covers TCP port 443 along with other IPv4 traffic.</li>
         </ol>
-        <p>For a fresh copy of the sample with those exact names, the changes on the router are short. Check for any other pending mwan3 edits before committing.</p>
+        <p><strong>Leave IPv6 on normal routing for this example.</strong> The sample disables both IPv6 interfaces in mwan3 but sends IPv6 traffic to a balanced policy. With no active IPv6 member, that policy can return “unreachable” even when fiber works. Set <code>default_rule_v6</code> to <code>default</code>. The HTTPS rule you removed also matched IPv6.</p>
+        <p>These commands assume a fresh copy of the sample with those exact names. Review the pending changes before committing.</p>
         <pre style="contain:inline-size;overflow-x:auto"><code>uci set mwan3.wanb.enabled='1'
-uci set mwan3.https.use_policy='wan_wanb'
+uci delete mwan3.https
 uci set mwan3.default_rule_v4.use_policy='wan_wanb'
+uci set mwan3.default_rule_v6.use_policy='default'
 uci changes mwan3
 uci commit mwan3
 /etc/init.d/mwan3 restart</code></pre>
-        <p>If clients also use IPv6, check that separately. The sample disables both IPv6 trackers and gives IPv6 its own default rule. Verify IPv6 service on each provider before relying on it during an outage.</p>
+        <p>This gives you IPv4 failover only. For IPv6 failover, configure and test both IPv6 uplinks, enable their trackers and select a failover policy for IPv6.</p>
 
 <aside class="rail-sub article-cta" aria-label="Newsletter">
   <p><strong>Get the HA News brief.</strong> One short weekday email on Home Assistant, Matter, Thread, ESPHome and local-first devices, sourced from the projects themselves.</p>
@@ -99,21 +101,24 @@ logread | grep mwan3</code></pre>
           <li><strong>Reconnect fiber.</strong> Check that the policy returns to <code>wan</code> and look for the offline and online entries in the log. If both lines were down, the fiber outage alone tells you nothing about whether Starlink took over.</li>
         </ol>
 
+        <p>If the results are confusing, temporarily turn off flow offloading and test again. Packets in an <a href="https://docs.kernel.org/networking/nf_flowtable.html">offloaded connection</a> can skip the firewall rules mwan3 uses to mark traffic.</p>
+
         <h2>Get a Home Assistant notification when fiber drops</h2>
         <p>One option is to have the gateway tell Home Assistant when the fiber tracker changes state. A general internet check from Home Assistant can stay green through the entire outage.</p>
         <ol>
           <li>Create an automation in Home Assistant with a <a href="https://www.home-assistant.io/triggers/webhook/">Webhook trigger</a>. Keep it local only, allow POST and use a unique, secret webhook ID. Copy the webhook URL that the router can reach over the LAN.</li>
-          <li>Add the <a href="https://www.home-assistant.io/integrations/persistent_notification/">Create persistent notification</a> action. Use a message such as “Fiber tracking failed. Check the active WAN policy.” This shows up in Home Assistant even if neither provider works.</li>
+          <li>Add the <a href="https://www.home-assistant.io/integrations/persistent_notification/">Create persistent notification</a> action. Use a message such as “Fiber tracking failed. Check the active WAN policy.” This appears in the Home Assistant sidebar even if both lines are down. To alert your phone too, add the <a href="https://companion.home-assistant.io/docs/notifications/notifications-basic/">Companion App notification action</a> named <code>notify.mobile_app_…</code> for your device.</li>
           <li>With <code>curl</code> installed on OpenWrt, add the following to <code>/etc/mwan3.user</code> below the existing shell header. Replace the placeholder with the local webhook URL. Keep any existing event handlers.</li>
         </ol>
         <pre style="contain:inline-size;overflow-x:auto"><code>if [ "$INTERFACE" = wan ] &amp;&amp; [ "$ACTION" = disconnected ]; then
-  curl -fsS --max-time 5 -X POST 'LOCAL_WEBHOOK_URL'
+  curl -fsS --max-time 5 -X POST 'LOCAL_WEBHOOK_URL' &amp;
 fi</code></pre>
-        <p>Test the POST from the router and check for the notification itself. Home Assistant can return a successful HTTP response even for an unknown webhook ID. For a recovery notice, use a second webhook and match <code>connected</code>. These are tracker events. Test with a cable disconnect as well. The separate <code>ifdown</code> event can also occur during a restart, so listening for both events may give you duplicate notices.</p>
+        <p>Test the POST from the router and check for the notification itself. Home Assistant can return a successful HTTP response even for an unknown webhook ID. For a recovery notice, use a second webhook and match <code>connected</code>. The trailing <code>&amp;</code> lets the router finish handling the event without waiting for Home Assistant.</p>
+        <p><strong>A disconnect notice can also mean maintenance.</strong> Stopping or restarting mwan3 can send <code>disconnected</code> for an online line, including during a reboot. Check the policy before assuming an outage. Unplugging the cable can trigger <code>ifdown</code> followed by <code>disconnected</code>, so matching both can give you two alerts.</p>
 
         <h2>Two things to check after a reboot or recovery</h2>
         <p><strong>The tracker can get stuck.</strong> On my gateway, <code>mwan3track</code> can stay offline after a reboot. I have a boot-time fix for that. If a line works on its own but still shows offline, check its route and tracking targets, read the log, then restart mwan3 and check the policy again.</p>
-        <p><strong>Old connections can stay on Starlink.</strong> OpenWrt's connection tracking table (conntrack) remembers the routing mark for each connection. When fiber returns, mwan3 can prefer it for new connections while packets in an existing session still follow the saved mark. Try closing and reopening the affected application. If the HTTPS rule has stickiness enabled, it can also keep new matching connections from the same client on the previous line until the sticky entry expires.</p>
+        <p><strong>Old connections can stay on Starlink.</strong> OpenWrt's connection tracking table (conntrack) remembers the routing mark for each connection. When fiber returns, mwan3 can prefer it for new connections while packets in an existing session still follow the saved mark. Try closing and reopening the affected application.</p>
         <p>LuCI offers a global conntrack flush on interface events. Clearing the whole table can interrupt unrelated sessions across the house. Start by letting old connections finish or reconnecting just the affected client.</p>
 
         <h2>FAQ</h2>
@@ -128,7 +133,7 @@ fi</code></pre>
           <dt>Primary sources</dt>
           <dd><a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a> · <a href="https://grid.dev.pr">Local power, water and fiber status</a> · <a href="https://docs.banana-pi.org/en/OpenWRT-One/BananaPi_OpenWRT-One">OpenWrt One hardware</a> · <a href="https://starlink.com/support/article/a0fe8d51-32f7-d2b9-d74a-801e31ad9f6a">Starlink bypass mode</a></dd>
           <dt>Configuration references</dt>
-          <dd><a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/etc/config/mwan3">mwan3 defaults</a> · <a href="https://github.com/openwrt/luci/tree/master/applications/luci-app-mwan3/htdocs/luci-static/resources/view/mwan3/network">LuCI configuration help</a> · <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/usr/sbin/mwan3track">Interface tracker</a> · <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/lib/mwan3/mwan3.sh">Policy and connection marks</a> · <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/etc/mwan3.user">Event hook</a> · <a href="https://www.home-assistant.io/triggers/webhook/">Home Assistant webhooks</a> · <a href="https://www.home-assistant.io/integrations/persistent_notification/">Persistent notifications</a></dd>
+          <dd><a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/etc/config/mwan3">mwan3 defaults</a> · <a href="https://github.com/openwrt/luci/tree/master/applications/luci-app-mwan3/htdocs/luci-static/resources/view/mwan3/network">LuCI configuration help</a> · <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/usr/sbin/mwan3track">Interface tracker</a> · <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/lib/mwan3/mwan3.sh">Policy and connection marks</a> · <a href="https://github.com/openwrt/packages/blob/master/net/mwan3/files/etc/mwan3.user">Event hook</a> · <a href="https://github.com/openwrt/packages/tree/master/net/mwan3/files/etc/hotplug.d/iface">Interface event handlers</a> · <a href="https://www.home-assistant.io/triggers/webhook/">Home Assistant webhooks</a> · <a href="https://www.home-assistant.io/integrations/persistent_notification/">Persistent notifications</a></dd>
           <dt>Related guides</dt>
           <dd><a href="/openwrt-mesh-network">My OpenWrt mesh network</a> · <a href="/openwrt-iot-vlan">Separate IoT devices with an OpenWrt VLAN</a></dd>
         </dl>
