@@ -27,12 +27,24 @@ export function isForumPost(item, feed) {
 }
 
 // Popular support threads can also be listed in a project category.
-const helpOrMeta = /^\s*(?:about\b|(?:need|seeking|please) help\b|help (?:with|needed)\b|how (?:can|do) I\b)|\bsupport thread\b|[?？]\s*$/i;
+const helpOrMeta = /^\s*(?:about\b|(?:need|seeking|please) help\b|help(?:!| (?:with|needed)\b)|how (?:can|do) I\b|issues?\b|problems?\b|\[request\]|looking for\b)|\bsupport thread\b|[?？]\s*$/i;
+const MAX_FORUM_AGE_MS = 30 * 86400000;
 
-export function qualifiesForForum(topic, category) {
-  return !!category && topic?.category_id === category &&
-    typeof topic.title === "string" && !!topic.title.trim() &&
-    !topic.pinned && !topic.pinned_globally && !helpOrMeta.test(topic.title) &&
-    Number.isSafeInteger(topic.like_count) && (topic.like_count >= 5 ||
-      (topic.like_count >= 3 && Number.isSafeInteger(topic.views) && topic.views >= 300));
+export function qualifiesForForum(topic, category, now = Date.now()) {
+  if (!category || topic?.category_id !== category ||
+      typeof topic.title !== "string" || !topic.title.trim() || helpOrMeta.test(topic.title) ||
+      topic.pinned || topic.pinned_globally || topic.archived || topic.visible === false ||
+      (topic.archetype !== undefined && topic.archetype !== "regular")) return false;
+
+  const date = topic.created_at ?? topic.date;
+  if (typeof date !== "string") return false;
+  const created = Date.parse(date);
+  if (!Number.isFinite(created) || created > now || now - created > MAX_FORUM_AGE_MS) return false;
+
+  // Zero likes on the original post is meaningful even on an active thread.
+  const highViews = Number.isSafeInteger(topic.views) && topic.views >= 300;
+  if (topic.op_like_count !== undefined) {
+    return Number.isSafeInteger(topic.op_like_count) && topic.op_like_count >= (highViews ? 2 : 3);
+  }
+  return Number.isSafeInteger(topic.like_count) && topic.like_count >= (highViews ? 3 : 5);
 }

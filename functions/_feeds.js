@@ -34,6 +34,7 @@ const HOST_LIMIT = {
   "www.reddit.com": 1,
   "reddit.com": 1,
   "forum.openwrt.org": 1,
+  "community.home-assistant.io": 1,
   "arctic-shift.photon-reddit.com": 1,
   "github.com": 2,
   "www.youtube.com": 2,
@@ -178,9 +179,12 @@ export async function readFeedsHtml(env) {
 }
 
 export async function loadFeeds(env, catalog) {
-  const html = await readFeedsHtml(env);
+  let html = await readFeedsHtml(env);
   const stored = await readFeedsKv(env);
   if (stored && Array.isArray(stored.feeds) && stored.feeds.length) {
+    // An old cached page may outlive a project’s 30-day window.
+    if (html && stored.feeds.some(feed => showcaseCategory(feed) && feed.items?.length &&
+        storedShowcaseItems(feed).length !== feed.items.length)) html = "";
     return { aggregate: stored, html, cacheControl: cacheControlFor(stored), cache: html ? "html" : "kv" };
   }
   return {
@@ -219,15 +223,18 @@ export function mergeResults(previous, current) {
   }
   return current.map((feed) => {
     if (feed.ok) return { ...feed, retained: false, lastOkAt: feed.fetchedAt };
-    // A failed forum listing cannot confirm engagement or category membership.
-    if (isForumPost(null, feed)) return { ...feed, items: [], retained: false, lastOkAt: null };
     const prev = prevBy.get(feed.feed_url);
-    if (prev && prev.items && prev.items.length && (prev.ok || prev.lastOkAt)) {
+    let items = prev?.items;
+    if (isForumPost(null, feed)) {
+      const transient = /^(?:timeout|network error|HTTP (?:408|429|5\d\d))$/.test(feed.error);
+      items = transient && feed.intake === "discourse" ? storedShowcaseItems(prev) : [];
+    }
+    if (items?.length && (prev.ok || prev.lastOkAt)) {
       const lastOkAt = prev.lastOkAt || prev.fetchedAt;
       const age = Date.now() - Date.parse(lastOkAt || "");
       return {
         ...feed,
-        items: prev.items,
+        items,
         lastOkAt,
         retained: true,
         stale: Number.isFinite(age) && age > STALE_MS,
@@ -274,7 +281,7 @@ async function runPool(rows, concurrency, opts) {
         let pause = opts.staggerMs;
         if (pause == null) {
           if (isRedditHost(host)) pause = 1200;
-          else if (host === "forum.openwrt.org") pause = 250;
+          else if (host === "forum.openwrt.org" || host === "community.home-assistant.io") pause = 250;
           else if (host === "arctic-shift.photon-reddit.com") pause = 700;
           else pause = 0;
         }
@@ -334,12 +341,18 @@ export async function fetchOne(feed, opts = {}) {
 // reply on an old thread cannot make it the newest project on the shelf.
 async function fetchShowcase(feed, base, opts) {
   const category = showcaseCategory(feed);
-  const url = feed.feed_url.replace(/\.rss$/, ".json?order=created");
+  const url = feed.feed_url.replace(/\.rss$/, "/l/top.json?period=monthly");
   try {
-    const res = await (opts.fetch || fetch)(url, {
+    const request = () => (opts.fetch || fetch)(url, {
       headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
       signal: AbortSignal.timeout(opts.timeoutMs || 8000),
     });
+    let res = await request();
+    if (res.status === 429) {
+      await cancelBody(res);
+      await sleep(opts.retryDelayMs ?? 600);
+      res = await request();
+    }
     if (!res.ok) {
       await cancelBody(res);
       return { ...base, error: "HTTP " + res.status };
@@ -348,19 +361,24 @@ async function fetchShowcase(feed, base, opts) {
     if (!Array.isArray(topics)) return { ...base, error: "invalid topic listing" };
     const items = [];
     for (const topic of topics) {
-      if (!qualifiesForForum(topic, category) || !Number.isSafeInteger(topic.id) || topic.id <= 0) continue;
-      const created = Date.parse(topic.created_at);
+      // Require explicit visibility and status before storing a compact item.
+      if (topic?.visible !== true || topic.archived !== false || topic.archetype !== "regular" ||
+          !Number.isSafeInteger(topic.id) || topic.id <= 0 || !Number.isSafeInteger(topic.like_count) ||
+          !topic.created_at || !qualifiesForForum(topic, category)) continue;
       items.push({
         title: clip(cleanText(topic.title), 240),
         url: new URL("/t/" + topic.id, url).href,
-        date: Number.isFinite(created) ? new Date(created).toISOString() : null,
+        date: new Date(topic.created_at).toISOString(),
         topic: "forums",
         category_id: category,
         like_count: topic.like_count,
+        op_like_count: topic.op_like_count,
         views: topic.views,
       });
+      // Keep the monthly ranking for selection, then display newest first.
+      if (items.length === KEEP_ITEMS_LOW) break;
     }
-    return { ...base, ok: true, lastOkAt: base.fetchedAt, items: items.sort(compareItems).slice(0, KEEP_ITEMS_LOW) };
+    return { ...base, ok: true, lastOkAt: base.fetchedAt, items: items.sort(compareItems) };
   } catch (err) {
     return { ...base, error: err instanceof SyntaxError ? "invalid topic listing" : fetchError(err) };
   }
@@ -661,11 +679,19 @@ const genericArt = /avatars\d*\.githubusercontent|opengraph\.githubassets|\/(?:u
 // Discourse keeps the same upload hash in resized versions of these site logos.
 const forumLogo = /\/(?:50e585faea85010ebb16d3d466f071ef90ec1393|c6b150b91322bbf7137c5124594bff3f5de0a3e4|2965b316403db302c535cae40139e8c49bbad6e3)[_.]/i;
 
+const siteArt = new Set([
+  "https://www.home-assistant.io/images/default-social.png",
+  "https://contributors.home-assistant.io/og/blog.png",
+  "https://esphome.io/images/og.webp",
+]);
+const proxmoxLogo = /^https:\/\/forum\.proxmox\.com\/styles\/(?:[^/?#]+\/)*proxmox-logo[.-]/i;
+
 export function safeImageUrl(value, base) {
   const url = safeUrl(decodeXml(String(value || "")), base);
   if (!url || !/^https:\/\//i.test(url)) return "";
   if (/\.(svg|mp4|webm|m3u8)(\?|$)/i.test(url)) return "";
-  if (genericArt.test(url) || forumLogo.test(url)) return "";
+  if (genericArt.test(url) || forumLogo.test(url) || proxmoxLogo.test(url)) return "";
+  if (siteArt.has(url.split(/[?#]/, 1)[0])) return "";
   return url;
 }
 
@@ -877,19 +903,22 @@ export function shelfItems(feeds) {
   return dedupeItems(pool).slice(0, 18);
 }
 
-// Only four feeds, each capped at four posts. Read the vetted items directly
-// from KV so stale page groups can never act as evidence of engagement.
+// Recheck both retained and successful snapshots. Legacy RSS has no verified
+// category or engagement, even when it used the same feed URL.
+function storedShowcaseItems(feed) {
+  const category = showcaseCategory(feed);
+  if (!category || feed.intake !== "discourse" || !Array.isArray(feed.items) ||
+      !(feed.ok || (feed.retained && feed.lastOkAt))) return [];
+  const prefix = new URL(feed.feed_url).origin + "/t/";
+  return feed.items.filter(item => Number.isSafeInteger(item?.like_count) &&
+    typeof item.url === "string" && item.url.startsWith(prefix) && qualifiesForForum(item, category));
+}
+
 export function forumItems(feeds) {
   const items = [];
   if (!Array.isArray(feeds)) return items;
   for (const feed of feeds) {
-    const category = showcaseCategory(feed);
-    if (!category || !feed.ok || feed.retained || !Array.isArray(feed.items)) continue;
-    const prefix = new URL(feed.feed_url).origin + "/t/";
-    for (const item of feed.items) {
-      if (!qualifiesForForum(item, category) || typeof item.url !== "string" || !item.url.startsWith(prefix)) continue;
-      items.push({ ...item, source: feed.name });
-    }
+    for (const item of storedShowcaseItems(feed)) items.push({ ...item, source: feed.name });
   }
   return dedupeItems(items.sort(compareItems));
 }
@@ -968,7 +997,7 @@ export function renderFeedsPage(catalog, aggregate) {
   const prepared = aggregate.page && Array.isArray(aggregate.page.groups);
   const grouped = prepared
     ? aggregate.page.groups
-        .filter(group => group.id !== "community")
+        .filter(group => group && group.id !== "community")
         .map(group => ({ group, items: (group.items || []).filter(item => !isForumPost(item)) }))
     : [];
   const tabs = grouped

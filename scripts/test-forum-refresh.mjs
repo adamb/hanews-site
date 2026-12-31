@@ -26,7 +26,7 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
   } };
   const calls = [];
   const listings = new Map(catalog.feeds.filter(f => f.intake === "discourse").map(f =>
-    [f.feed_url.replace(/\.rss$/, ".json?order=created"), Number(f.site_url.split("/").at(-1))]));
+    [f.site_url + "/l/top.json?period=monthly", Number(f.site_url.split("/").at(-1))]));
   assert.equal(listings.size, 4);
   t.mock.method(globalThis, "setTimeout", fn => setImmediate(fn));
   t.mock.method(globalThis, "fetch", async url => {
@@ -42,7 +42,8 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
     if (!category_id) return new Response("<rss><channel></channel></rss>");
     const topic = {
       title: "Showcase project " + category_id, id: 1000 + category_id, slug: "project",
-      category_id, like_count: 5, views: 200, pinned: false, created_at: "2026-12-29T15:00:00Z",
+      category_id, like_count: 5, views: 200, pinned: false, created_at: new Date().toISOString(),
+      visible: true, archived: false, archetype: "regular",
     };
     return Response.json({ topic_list: { topics: [
       topic, { ...topic, title: "No engagement", id: topic.id + 100, like_count: 0 },
@@ -52,7 +53,7 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
 
   await runRefresh(env);
   const expected = catalog.feeds.map(f => f.intake === "discourse"
-    ? f.feed_url.replace(/\.rss$/, ".json?order=created") : f.feed_url);
+    ? f.site_url + "/l/top.json?period=monthly" : f.feed_url);
   expected.push(article);
   assert.deepEqual(calls.slice().sort(), expected.sort());
   const { aggregate, html } = await loadFeeds(env, catalog);

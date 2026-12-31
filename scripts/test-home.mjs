@@ -215,9 +215,13 @@ test("forum logos and avatars get initials and cannot outrank article photos", (
     "https://community-assets.home-assistant.io/original/4X/c/6/b/c6b150b91322bbf7137c5124594bff3f5de0a3e4.png",
     "https://forum.openwrt.org/uploads/default/original/3X/2/9/2965b316403db302c535cae40139e8c49bbad6e3.png?v=2",
     "https://example.org/user_avatar/person/96/4.png",
+    "https://www.home-assistant.io/images/default-social.png",
+    "https://contributors.home-assistant.io/og/blog.png",
+    "https://esphome.io/images/og.webp?v=1",
+    "https://forum.proxmox.com/styles/uix/images/Proxmox-logo-stacked-white-background-1200.png",
   ];
   const items = [...placeholders, ...Array(5).fill("https://example.org/photo.jpg")].map((image, i) => ({
-    title: i < 4 ? "How to fix " + i : "Article " + i, image, url: "https://example.org/" + i,
+    title: i < placeholders.length ? "How to fix " + i : "Article " + i, image, url: "https://example.org/" + i,
     source: "Author " + i, date: "2026-12-30",
   }));
   const snapshot = { page: { groups: [{ id: "diy", name: "DIY", items }] } };
@@ -233,10 +237,10 @@ test("forum logos and avatars get initials and cannot outrank article photos", (
 
 test("raw and prepared snapshots keep forum posts out of every story slot and topic view", () => {
   const forum = {
-    name: "Home Assistant Community: Blueprints Exchange", ok: true,
+    name: "Home Assistant Community: Blueprints Exchange", ok: true, intake: "discourse",
     feed_url: "https://community.home-assistant.io/c/blueprints-exchange/53.rss",
     items: [
-      { title: "Vetted blueprint", category_id: 53, like_count: 8, url: "https://community.home-assistant.io/t/42" },
+      { title: "Vetted blueprint", date: new Date().toISOString(), category_id: 53, like_count: 8, url: "https://community.home-assistant.io/t/42" },
       { title: "Unvetted blueprint", url: "https://community.home-assistant.io/t/43" },
     ],
   };
@@ -250,6 +254,7 @@ test("raw and prepared snapshots keep forum posts out of every story slot and to
   ];
   const old = { feeds, page: {
     groups: [
+      null,
       { id: "diy", name: "DIY", items: feeds.flatMap(f => f.items.map(i => ({ ...i, source: f.name }))) },
       { id: "community", items: [{ title: "Reddit question", url: "https://example.org/old" }] },
     ],

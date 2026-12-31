@@ -17,9 +17,9 @@ export async function attachImages(env, feeds, fetchImpl = fetch) {
   const now = Date.now();
   const missing = [];
   for (const feed of feeds || []) {
-    if (isRedditFeed(feed) || isLowPriorityFeed(feed)) continue;
+    if (feed.intake === "discourse" || isRedditFeed(feed) || isLowPriorityFeed(feed)) continue;
     for (const item of feed.items || []) {
-      if (item.topic === "shelf") continue;
+      if (item.topic === "shelf" || item.topic === "forums") continue;
       if (item.image && safeImageUrl(item.image)) continue;
       const cached = cache[item.url];
       // Older image caches can contain logos and avatars. Let the lookup
