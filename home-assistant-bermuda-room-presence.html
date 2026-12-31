@@ -58,10 +58,10 @@
 
         <h2>Which room is the device in?</h2>
         <p>Home Assistant can know that a phone is home without knowing which room it's in. <a href="https://github.com/agittins/bermuda">Bermuda</a> is a custom integration that estimates the room from Bluetooth Low Energy (BLE) signals. A proxy listens for short broadcasts called advertisements and passes them to Home Assistant's Bluetooth integration. Bermuda compares how strongly the proxies hear the same device.</p>
-        <p>Start with one proxy in each room you want to distinguish. Put it near the spot where the device usually spends time, such as a desk, and away from routers and network switches. If you already have a compatible Shelly Plus or later device, you can <a href="https://github.com/agittins/bermuda/wiki/Shelly-Device-configuration">configure it as a scanner</a> too.</p>
+        <p>Start with one proxy in each room you want to distinguish. Put it near a spot where you spend time, such as a desk. Try <a href="https://github.com/agittins/bermuda/discussions/555">mounting the board vertically</a> with the USB port down. <a href="https://esphome.io/components/bluetooth_proxy/">ESPHome recommends</a> keeping it away from routers and network switches to reduce interference. If you already have a compatible Shelly Plus or later device, you can <a href="https://github.com/agittins/bermuda/wiki/Shelly-Device-configuration">configure it as a scanner</a> too.</p>
 
         <figure class="figure">
-          <img src="images/esp32-devkitc-v4.webp" alt="ESP32-DevKitC V4 with the USB port, buttons and ESP32-WROOM-32 module labeled" width="960" height="540">
+          <img decoding="async" src="images/esp32-devkitc-v4.webp" alt="ESP32-DevKitC V4 with the USB port, buttons and ESP32-WROOM-32 module labeled" width="960" height="540">
           <figcaption>The ESP32-DevKitC V4 is one board you can use as a proxy. Board diagram from <a href="https://docs.espressif.com/projects/esp-idf/en/v4.4/esp32/hw-reference/esp32/get-started-devkitc.html">Espressif</a>.</figcaption>
         </figure>
 
@@ -74,15 +74,18 @@
 
 esp32_ble_tracker:
 bluetooth_proxy:</code></pre>
-        <p>Install the configuration on the board and add the node through the ESPHome integration in Home Assistant. Under <strong>Settings → Devices &amp; services</strong>, check that Bluetooth is set up. Open each proxy's device page, edit the device and assign it to its physical <strong>Area</strong>. If both proxies belong to the same Area, Bermuda has only one room name to report between them.</p>
+        <p>Install the configuration on the board and add the node through the ESPHome integration in Home Assistant. Home Assistant automatically collects Bluetooth data from the proxies. Open each proxy's device page, edit the device and assign it to its physical <strong>Area</strong>. If both proxies belong to the same Area, Bermuda has only one room name to report between them.</p>
 
         <h2>Tell Bermuda what to track</h2>
         <ol>
           <li>Search HACS for <strong>Bermuda</strong>, download the integration and restart Home Assistant. Go to <strong>Settings → Devices &amp; services → Add integration</strong> and search for <strong>Bermuda BLE Trilateration</strong>.</li>
-          <li>Choose a device that broadcasts a stable identity. A BLE tag with a fixed address works. For an iBeacon, keep the UUID, major and minor values fixed so Bermuda can recognize the beacon even when its address changes. The Android Home Assistant Companion app can act as an iBeacon.</li>
-          <li>For a phone that uses resolvable private addresses, add Home Assistant's <a href="https://www.home-assistant.io/integrations/private_ble_device/">Private BLE Device</a> integration and supply the phone's Identity Resolving Key (IRK). This lets Home Assistant recognize the phone as its address rotates. Keep the key private.</li>
-          <li>Open <strong>Bermuda → Configure</strong> in Devices &amp; services. Select the devices you want to track and save. Start with one so you can check its readings as you walk between rooms.</li>
+          <li>Open <strong>Bermuda → Configure</strong>. Check the active scanner count and the last update for each proxy. The menu also includes Select Devices, Global Options and calibration tools.</li>
         </ol>
+        <p>Start with one device. How you add it depends on how it identifies itself.</p>
+        <ul>
+          <li><strong>Phone with a rotating address.</strong> If the phone uses resolvable private addresses, add Home Assistant's <a href="https://www.home-assistant.io/integrations/private_ble_device/">Private BLE Device</a> integration and supply the phone's Identity Resolving Key (IRK). Keep the key private. Bermuda creates sensors for the phone automatically and leaves it out of the device picker.</li>
+          <li><strong>Fixed-address BLE device or iBeacon.</strong> Go to <strong>Bermuda → Configure → Select Devices</strong>, choose the tag or beacon and save. Keep the iBeacon's UUID, major and minor values fixed so Bermuda can recognize it even if its address changes. The Android Home Assistant Companion app can act as an iBeacon.</li>
+        </ul>
         <p>Look at three entities for that device. <strong>Area</strong> gives the room assigned to the proxy Bermuda thinks is closest. <strong>Area Distance</strong> estimates how far the device is from that proxy. The <code>device_tracker</code> reports home or away. Use Area for a room change, even when the tracker stays home throughout the walk.</p>
 
 <aside class="rail-sub article-cta" aria-label="Newsletter">
@@ -92,15 +95,16 @@ bluetooth_proxy:</code></pre>
 
         <h2>Check the room estimate before using it</h2>
         <p>Put the phone on the desk, check Area, then carry it to the next room and check again. Repeat with the phone in a pocket. A person's body, reflections and interference can change signal strength without a change in distance. Treat the distance as an estimate, especially near a shared wall.</p>
-        <p>If the adjacent room keeps winning, check the Area assignments and try moving the proxy closer to where you sit. If one scanner consistently reports shorter distances than the others, follow <a href="https://github.com/agittins/bermuda/wiki/Calibration">Bermuda's calibration steps</a>. Use the same device one metre from each scanner, leave the reference scanner's offset at zero and adjust the other scanners' signal strength (RSSI) offsets. A positive offset shortens the estimated distance. A negative one lengthens it.</p>
+        <p>If the adjacent room keeps winning, check the Area assignments and try moving the proxy closer to where you sit. If the estimates still disagree, follow <a href="https://github.com/agittins/bermuda/wiki/Calibration">Bermuda's calibration steps</a>. Pick one scanner as the reference and leave its signal strength (RSSI) offset at zero. Place the same device one meter from each scanner in turn. Under <strong>Calibration 2: Scanner RSSI Offsets</strong>, use a positive offset if another scanner reports the device too far away, or a negative offset if it reports the device too close.</p>
 
         <h2>Is someone still in the room?</h2>
-        <p>The Hi-Link LD2410 uses millimetre-wave radar to detect moving and stationary targets. It can detect someone sitting still without a phone. It can't tell you who took the chair.</p>
+        <p>The Hi-Link LD2410 uses millimeter-wave radar to detect moving and stationary targets. It can detect someone sitting still without a phone. It can't tell you who took the chair. For a ready-made option, see the <a href="/aqara-presence-sensor-home-assistant">guide to Aqara presence sensors</a>.</p>
         <figure class="figure">
-          <img style="width:auto;margin:0 auto" src="images/ld2410.webp" alt="Narrow LD2410 radar module with two gold antenna patches" width="225" height="225" loading="lazy">
-          <figcaption>The LD2410 sends separate readings for moving and still targets. Module photo from <a href="https://esphome.io/components/sensor/ld2410/">ESPHome</a>.</figcaption>
+          <img decoding="async" src="images/ld2410.webp" alt="Narrow LD2410 radar module with two gold antenna patches" width="740" height="184" loading="lazy">
+          <figcaption>The LD2410 sends separate readings for moving and still targets. Module photo from <a href="https://hlktech.net/index.php?cateid=768&amp;id=988">Hi-Link</a>.</figcaption>
         </figure>
-        <p>Connect the module's TX to the ESP32's RX and its RX to the ESP32's TX, with a common ground. Check the module's power requirements and your board's pinout. ESPHome recommends a hardware UART for the default 256,000 baud. This example uses GPIO16 and GPIO17 on an ESP32-WROOM board. Substitute the free UART pins on your board.</p>
+        <p>If your proxy already runs several components, consider a separate ESP32 for the radar. <a href="https://esphome.io/components/esp32_ble_tracker/">ESPHome warns</a> that the Bluetooth stack uses substantial RAM and adding too many components can cause crashes.</p>
+        <p>Connect the module's TX to the ESP32's RX and its RX to the ESP32's TX, with a common ground. Use 5 V for the LD2410's VCC pin. The ESP32's 3.3 V supply is below <a href="https://hlktech.net/res/202206/22/97ea6fd11a984d3f_69_3.png">Hi-Link's specified range</a>. ESPHome recommends a hardware UART for the default 256,000 baud. This example uses GPIO16 and GPIO17 on an ESP32-WROOM board. Substitute the free UART pins on your board.</p>
         <pre style="contain:inline-size;overflow-x:auto"><code>uart:
   rx_pin: GPIO16
   tx_pin: GPIO17
@@ -121,8 +125,12 @@ binary_sensor:
         <p>Walk in, sit down to read, then leave. Watch <strong>Moving target</strong> as you walk and <strong>Still target</strong> while seated. <strong>Presence</strong> covers either kind of detection. That's the one to check before switching off a reading light.</p>
 
         <h3>Tune the radar for the chair and the doorway</h3>
-        <p>If Presence stays on after you leave, check the sensor's timeout first. For finer control, add the <a href="https://esphome.io/components/sensor/ld2410/">LD2410 number controls</a> to ESPHome. The radar divides distance into bands called gates. You can set separate maximum gates for moving and still targets. If people walking past the open door trigger the sensor, try shortening the moving range and repeat the walk.</p>
-        <p>For a chair that drops out of detection, enable engineering mode and expose the still energy readings for individual gates. Compare the empty room with someone seated. Adjust the still threshold for the chair's gate and repeat both tests. Turn engineering mode off when you're done.</p>
+        <p>The example above creates only the three binary sensors. For tuning, add the optional <a href="https://esphome.io/components/sensor/ld2410/">ESPHome LD2410 entities</a> below to your configuration and reinstall it. Each block uses <code>platform: ld2410</code>.</p>
+        <ul>
+          <li>Under <code>number</code>, add <code>timeout</code> to check how long Presence stays on after you leave. Add <code>max_move_distance_gate</code> to shorten the moving range if people passing the doorway trigger the radar.</li>
+          <li>For a chair that drops out of detection, add <code>engineering_mode</code> under <code>switch</code>. For each distance band (gate) you want to test, add <code>still_energy</code> under that gate in <code>sensor</code> and <code>still_threshold</code> under the same gate in <code>number</code>.</li>
+        </ul>
+        <p>Turn on engineering mode and compare the gate readings with the chair empty and occupied. Adjust the chair's still threshold, repeat both tests and turn engineering mode off when done.</p>
 
         <h2>FAQ</h2>
         <h3>Can Bermuda tell if a room is empty?</h3>
@@ -132,9 +140,9 @@ binary_sensor:
 
         <dl class="facts">
           <dt>Primary sources</dt>
-          <dd><a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a> · <a href="https://github.com/agittins/bermuda">Bermuda installation</a> · <a href="https://github.com/agittins/bermuda/wiki">Bermuda wiki</a> · <a href="https://github.com/agittins/bermuda/discussions/555">Proxy placement</a> · <a href="https://github.com/agittins/bermuda/wiki/Calibration">Calibration</a> · <a href="https://www.home-assistant.io/integrations/private_ble_device/">Private BLE Device</a> · <a href="https://esphome.io/components/bluetooth_proxy/">ESPHome Bluetooth Proxy</a> · <a href="https://esphome.io/components/sensor/ld2410/">ESPHome LD2410</a> · <a href="https://esphome.io/components/uart/">ESPHome UART</a></dd>
+          <dd><a href="https://blog.beguelin.com/2026/12/how-i-monitor-my-home/">How I monitor my home</a> · <a href="https://github.com/agittins/bermuda">Bermuda installation</a> · <a href="https://github.com/agittins/bermuda/blob/main/custom_components/bermuda/config_flow.py">Bermuda configuration code</a> · <a href="https://github.com/agittins/bermuda/wiki">Bermuda wiki</a> · <a href="https://github.com/agittins/bermuda/discussions/555">Proxy placement</a> · <a href="https://github.com/agittins/bermuda/wiki/Calibration">Calibration</a> · <a href="https://www.home-assistant.io/integrations/private_ble_device/">Private BLE Device</a> · <a href="https://esphome.io/components/bluetooth_proxy/">ESPHome Bluetooth Proxy</a> · <a href="https://esphome.io/components/sensor/ld2410/">ESPHome LD2410</a> · <a href="https://esphome.io/components/uart/">ESPHome UART</a></dd>
           <dt>Related guides</dt>
-          <dd>ESP32 projects for <a href="/esp32-projects#:~:text=1.%20Bluetooth%20proxy">Bluetooth proxies</a> and <a href="/esp32-projects#:~:text=6.%20mmWave%20presence%20detection">mmWave presence detection</a> · <a href="/aqara-presence-sensor-home-assistant">Aqara presence sensors in Home Assistant</a></dd>
+          <dd><a href="/esp32-projects">ESP32 projects including Bluetooth proxies and mmWave presence detection</a> · <a href="/aqara-presence-sensor-home-assistant">Aqara presence sensors in Home Assistant</a></dd>
         </dl>
       </div>
     </div>
