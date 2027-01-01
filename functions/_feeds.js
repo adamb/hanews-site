@@ -41,8 +41,8 @@ const HOST_LIMIT = {
   "youtube.com": 2,
 };
 const STALE_MS = 48 * 60 * 60 * 1000;
-// Never serve pre-vetting HTML while the first new refresh is pending.
-export const FEEDS_HTML_KEY = "feeds:html:v2";
+// Ignore old documents with monograms and unfiltered share images.
+export const FEEDS_HTML_KEY = "feeds:html:v3";
 
 export function isArcticShift(feed) {
   const kind = String((feed && (feed.intake || feed.type || feed.format)) || "");
@@ -686,13 +686,65 @@ const siteArt = new Set([
 ]);
 const proxmoxLogo = /^https:\/\/forum\.proxmox\.com\/styles\/(?:[^/?#]+\/)*proxmox-logo[.-]/i;
 
+// Match asset names, not arbitrary substrings like YouTube's hqdefault.jpg.
+const defaultArt = /(?:^|[-_.])(?:default[-_]?(?:og|opengraph|social|share|twitter|image)|(?:og|opengraph|social|share|twitter)[-_]?default|(?:social|share)[-_]?(?:card|image)|og[-_]image)(?:[-_.]|$)/i;
+const brandArt = /(?:^|[-_.])(?:logos?|wordmark|favicon)(?:[-_.](?:white|black|light|dark|stacked|horizontal|vertical|banner|full|color|transparent|\d+(?:x\d+)?))*\.\w+$/i;
+
 export function safeImageUrl(value, base) {
   const url = safeUrl(decodeXml(String(value || "")), base);
   if (!url || !/^https:\/\//i.test(url)) return "";
   if (/\.(svg|mp4|webm|m3u8)(\?|$)/i.test(url)) return "";
   if (genericArt.test(url) || forumLogo.test(url) || proxmoxLogo.test(url)) return "";
   if (siteArt.has(url.split(/[?#]/, 1)[0])) return "";
+  const path = new URL(url).pathname;
+  const file = path.split("/").pop();
+  if (defaultArt.test(file) || brandArt.test(file) || /\/(?:logos?|wordmarks?)\//i.test(path)) return "";
   return url;
+}
+
+// Preserve content IDs (including query-based image endpoints), ignoring only
+// presentation parameters. Never use the comparison key as an image source.
+function imageKey(image) {
+  const url = new URL(image);
+  url.hash = "";
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(?:w|h|width|height|size|resize|fit|crop|dpr|quality|q|format|fm)$/i.test(key)) url.searchParams.delete(key);
+  }
+  url.searchParams.sort();
+  return url.href;
+}
+
+// Run before selecting stories so even artwork shared across topics is caught.
+// Older KV snapshots can contain both raw and prepared copies of the same URL.
+export function filterStoryImages(aggregate) {
+  if (aggregate.imagesFiltered) return aggregate;
+  const byImage = new Map();
+  function clean(item) {
+    if (!item?.image) return item;
+    const image = safeImageUrl(item.image);
+    const copy = { ...item, image };
+    if (image) {
+      const key = imageKey(image);
+      if (!byImage.has(key)) byImage.set(key, []);
+      byImage.get(key).push(copy);
+    }
+    return copy;
+  }
+  const cleanGroup = group => Array.isArray(group?.items) ? { ...group, items: group.items.map(clean) } : group;
+  const result = { ...aggregate, imagesFiltered: true, feeds: (aggregate.feeds || []).map(cleanGroup) };
+  const page = aggregate.page;
+  if (Array.isArray(page?.groups)) {
+    result.page = { ...page, groups: page.groups.map(cleanGroup),
+      shelf: Array.isArray(page.shelf) ? page.shelf.map(clean) : [] };
+  }
+  for (const copies of byImage.values()) {
+    if (copies.length < 2) continue;
+    const stories = new Set(copies.map(item => safeUrl(item.url).split("#")[0]).filter(Boolean));
+    if (stories.size > 1) {
+      for (const item of copies) item.image = "";
+    }
+  }
+  return result;
 }
 
 function pickLink(block, base) {
@@ -924,6 +976,7 @@ export function forumItems(feeds) {
 }
 
 export function prepareAggregate(aggregate) {
+  aggregate = filterStoryImages(aggregate);
   const feeds = (aggregate && aggregate.feeds) || [];
   const groups = TOPIC_GROUPS.map((group) => ({
     id: group.id,
@@ -985,6 +1038,7 @@ function visibleSource(feed) {
 }
 
 export function renderFeedsPage(catalog, aggregate) {
+  aggregate = filterStoryImages(aggregate);
   const feeds = (aggregate.feeds || []).filter(visibleSource);
   const categories = categoriesOf(catalog, feeds);
   const refreshed = formatAst(aggregate.refreshedAt, true);
@@ -1169,24 +1223,11 @@ function renderCard(item, variant) {
   const excerpt = item.excerpt && variant !== "brief"
     ? "<p class=\"card-excerpt\">" + esc(item.excerpt) + "</p>"
     : "";
-  const mark = monogram(item.source || "");
-  const picture = variant === "brief"
-    ? ""
-    : "<a class=\"picture\" href=\"" +
-      esc(item.url) +
-      "\" rel=\"noopener noreferrer\" tabindex=\"-1\" aria-hidden=\"true\"><span class=\"ph\">" +
-      esc(mark) +
-      "</span>" +
-      (image
-        ? "<img src=\"" +
-          esc(image) +
-          "\" alt=\"\" width=\"640\" height=\"427\" loading=\"lazy\" decoding=\"async\" referrerpolicy=\"no-referrer\" onerror=\"this.remove()\">"
-        : "") +
-      "</a>";
+  const picture = variant === "brief" || !image ? "" :
+    `<a class="picture" href="${esc(item.url)}" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="${esc(image)}" alt="" width="640" height="427" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>`;
   return (
     "<article class=\"story-card " +
     variant +
-    (image ? "" : " noimg") +
     "\">" +
     picture +
     "<div class=\"card-body\"><p class=\"card-meta\"><span class=\"card-src\">" +
@@ -1203,16 +1244,6 @@ function renderCard(item, variant) {
     excerpt +
     "</div></article>"
   );
-}
-
-function monogram(name) {
-  const words = String(name || "")
-    .replace(/^YouTube:\s*/i, "")
-    .replace(/^r\//i, "")
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean);
-  const letters = (words[0] ? words[0][0] : "H") + (words[1] ? words[1][0] : words[0] && words[0][1] ? words[0][1] : "");
-  return letters.toUpperCase();
 }
 
 function renderSource(feed) {

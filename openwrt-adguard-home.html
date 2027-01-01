@@ -9,25 +9,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "AdGuard Home on OpenWrt: install it without breaking DNS (2026)", "datePublished": "2026-11-06", "dateModified": "2026-11-06", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/openwrt-adguard-home"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does AdGuard Home replace dnsmasq on OpenWrt, or do they conflict?", "acceptedAnswer": {"@type": "Answer", "text": "They conflict by default, because both want port 53. OpenWrt ships dnsmasq as its DNS forwarder and DHCP server, and the AdGuard Home init script starts at START=19, the same slot as dnsmasq, with the comment 'matches dnsmasq'. Before you enable the service, decide which daemon owns port 53 and stop or repoint the other one."}}, {"@type": "Question", "name": "How do I stop dnsmasq from fighting AdGuard Home for port 53?", "acceptedAnswer": {"@type": "Answer", "text": "Decide the split first: one daemon answers DNS on port 53, the other does not. AdGuard Home has its own DHCP settings page, so 'dnsmasq keeps DHCP and AdGuard Home takes DNS' is a configuration choice rather than a limitation of the package. If AdGuard Home cannot bind port 53 it will fail at start, and the error appears in syslog."}}, {"@type": "Question", "name": "How do I set up AdGuard Home parental controls on OpenWrt?", "acceptedAnswer": {"@type": "Answer", "text": "Open the AdGuard Home web interface and go to Settings, then General settings, where Parental Control sits on the same page as 'Block domains using filters and hosts files'. The blocklists behind it live under Filters, in DNS blocklists. A custom block page needs the dns.parental_block_host key in adguardhome.yaml; it is not exposed in the UI."}}, {"@type": "Question", "name": "Where are AdGuard Home logs on OpenWrt, and how do I turn on verbose logging?", "acceptedAnswer": {"@type": "Answer", "text": "The OpenWrt package runs AdGuard Home with --logfile syslog, so logs go to the system log and are read with logread -e AdGuardHome. The verbose option in /etc/config/adguardhome turns up the detail, and query logs are stored separately in the work directory rather than in syslog."}}, {"@type": "Question", "name": "Can I run AdGuard Home on a router with 128 MB of RAM?", "acceptedAnswer": {"@type": "Answer", "text": "It will start, but memory is the constraint, which is why the init script exposes gc (GOGC), memlimit (GOMEMLIMIT) and maxprocs (GOMAXPROCS) as UCI options. Query history and statistics also live in the work directory, so trim retention on a small box instead of assuming the defaults fit."}}, {"@type": "Question", "name": "How do I update AdGuard Home on OpenWrt — the UI button or the package manager?", "acceptedAnswer": {"@type": "Answer", "text": "The package manager. The init script runs AdGuard Home with --no-check-update, so the self-update button in the web interface is disabled by design. Upgrades arrive as a new adguardhome package version; the feed currently builds 0.107.80-1, the same version as upstream's 0.107.80 release."}}, {"@type": "Question", "name": "Why is AdGuard Home not blocking ads after install?", "acceptedAnswer": {"@type": "Answer", "text": "AdGuard's own FAQ checklist, in order: the client is not actually pointed at AdGuard Home (verify with nslookup which server answers), the interface is not being listened on, blocking with filters and hosts files is switched off, an allowlist entry is overriding the block, or a DNS rewrite or custom rule is overriding it."}}, {"@type": "Question", "name": "Do I need a LuCI app to manage AdGuard Home on OpenWrt?", "acceptedAnswer": {"@type": "Answer", "text": "No. There is no official LuCI app from either project. AdGuard's documentation lists an OpenWrt LuCI app maintained by @kongfl888 under unofficial options, and the package itself is configured through UCI plus AdGuard Home's own web interface on port 80 after setup."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101a">
+<link rel="stylesheet" href="/guides.css?v=20270101a">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101a" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101a">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -145,7 +145,7 @@ opkg install adguardhome
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>

@@ -9,25 +9,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "How to build a Home Assistant dashboard (2026 guide)", "datePublished": "2026-11-03", "dateModified": "2026-11-03", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/home-assistant-dashboard"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the difference between a dashboard and a view in Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "A dashboard is a whole screen with its own entry in the sidebar; a view is a tab inside that dashboard. One dashboard can hold several views, and each view has its own layout type, icon, theme and visibility settings."}}, {"@type": "Question", "name": "Which view type should I pick: Sections, Masonry, Panel, or Sidebar?", "acceptedAnswer": {"@type": "Answer", "text": "Sections is the default and the right choice for most people, because it groups cards into sections without horizontal and vertical stack cards. Masonry suits older layouts, Panel gives one card the full width, and Sidebar puts a narrow column beside the main content."}}, {"@type": "Question", "name": "How do I apply a theme to a whole dashboard versus a single card?", "acceptedAnswer": {"@type": "Answer", "text": "Themes come from the frontend integration and are defined as a map of theme names to CSS variables. You can set a theme on a view through the view settings, and individual cards can carry their own theme setting as well."}}, {"@type": "Question", "name": "What is a good dashboard setup for a wall-mounted tablet?", "acceptedAnswer": {"@type": "Answer", "text": "A separate dashboard with a small number of Sections views, badges for the states you glance at, and a theme that reads well in daylight. Home Assistant supports several dashboards at once, so the tablet can have its own without disturbing the one on your phone."}}, {"@type": "Question", "name": "Can I hide cards or whole views from guests and other users?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. A view has a Visibility tab for hiding it from specific users, and badges and cards support conditional visibility. Sections can also be shown conditionally or per user."}}, {"@type": "Question", "name": "What does taking control of the default dashboard actually change?", "acceptedAnswer": {"@type": "Answer", "text": "It stops Home Assistant from auto-updating that dashboard with new elements. The change cannot be undone for that dashboard, though you can create a new default dashboard and start again."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101a">
+<link rel="stylesheet" href="/guides.css?v=20270101a">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101a" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101a">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -133,7 +133,7 @@
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>

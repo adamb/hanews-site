@@ -14,25 +14,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "OpenWrt mesh network in a concrete house: batman-adv, VLANs and Tailscale", "datePublished": "2026-11-02", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/openwrt-mesh-network", "description": "An OpenWrt mesh network in a concrete Puerto Rico home: batman-adv mesh with wired backhaul, an IoT VLAN, a Tailscale subnet router and Home Assistant monitoring.", "image": "https://hanews.org/images/pr-mains-voltage-7d.png"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why put IoT devices on their own VLAN?", "acceptedAnswer": {"@type": "Answer", "text": "Because Adam doesn't want sketchy IoT devices on the same network as his laptop. On their own VLAN, smart devices can reach the internet and answer connections the main network starts, but they can't open connections to laptops or phones. Home Assistant is the one allowed exception."}}, {"@type": "Question", "name": "Do the access points need Ethernet?", "acceptedAnswer": {"@type": "Answer", "text": "No. The mesh started wireless-only because the house has no in-wall data wiring. But wired links help a lot, and here they run through a roof pipe, mini-split AC holes and the fiber entry hole. batman-adv prefers wired and falls back to Wi-Fi if a cable is pulled."}}, {"@type": "Question", "name": "Does powerline networking work in a concrete house?", "acceptedAnswer": {"@type": "Answer", "text": "It didn't here. Benchmarks showed slow, inconsistent links that got worse as adapters were added, and the slow paths dragged down the whole mesh, so the adapters were retired for real cable. Adam blames Puerto Rico's noisy electricity. Results vary by building and circuit, so test before you commit."}}, {"@type": "Question", "name": "Why use a narrow channel for the mesh?", "acceptedAnswer": {"@type": "Answer", "text": "A 20 MHz channel puts the same transmit power into less spectrum, which helps a link get through concrete. Every mesh node has to share one channel anyway, so narrow is the safe choice. The trade-off is throughput, so the wired nodes carry 5 GHz for devices instead."}}, {"@type": "Question", "name": "Why does the IoT network use WPA2?", "acceptedAnswer": {"@type": "Answer", "text": "Legacy compatibility. The IoT network runs WPA2-PSK with the fast-roaming features switched off, because older devices don't handle them; the LAN network carries them."}}, {"@type": "Question", "name": "Why would a mesh node fail to join at boot?", "acceptedAnswer": {"@type": "Answer", "text": "Occasionally a radio woke up with the wrong country setting, which barred it from initiating on the mesh channel, so it never joined. A boot guard now re-sets the US country code on every boot."}}, {"@type": "Question", "name": "Where should Tailscale run?", "acceptedAnswer": {"@type": "Answer", "text": "Not on the router. It began as a gateway idea, moved to a Linux server in January 2026, and today an Ubuntu subnet router advertises the LAN and IoT networks. Approve the routes in the admin console; there's no port forwarding to configure."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101a">
+<link rel="stylesheet" href="/guides.css?v=20270101a">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101a" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101a">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -205,7 +205,7 @@
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>

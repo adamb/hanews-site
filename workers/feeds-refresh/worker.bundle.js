@@ -5121,7 +5121,7 @@ var HOST_LIMIT = {
   "youtube.com": 2
 };
 var STALE_MS = 48 * 60 * 60 * 1e3;
-var FEEDS_HTML_KEY = "feeds:html:v2";
+var FEEDS_HTML_KEY = "feeds:html:v3";
 function isArcticShift(feed) {
   const kind = String(feed && (feed.intake || feed.type || feed.format) || "");
   return kind === "arctic-shift";
@@ -5636,13 +5636,60 @@ var siteArt = /* @__PURE__ */ new Set([
   "https://esphome.io/images/og.webp"
 ]);
 var proxmoxLogo = /^https:\/\/forum\.proxmox\.com\/styles\/(?:[^/?#]+\/)*proxmox-logo[.-]/i;
+var defaultArt = /(?:^|[-_.])(?:default[-_]?(?:og|opengraph|social|share|twitter|image)|(?:og|opengraph|social|share|twitter)[-_]?default|(?:social|share)[-_]?(?:card|image)|og[-_]image)(?:[-_.]|$)/i;
+var brandArt = /(?:^|[-_.])(?:logos?|wordmark|favicon)(?:[-_.](?:white|black|light|dark|stacked|horizontal|vertical|banner|full|color|transparent|\d+(?:x\d+)?))*\.\w+$/i;
 function safeImageUrl(value, base) {
   const url = safeUrl(decodeXml(String(value || "")), base);
   if (!url || !/^https:\/\//i.test(url)) return "";
   if (/\.(svg|mp4|webm|m3u8)(\?|$)/i.test(url)) return "";
   if (genericArt.test(url) || forumLogo.test(url) || proxmoxLogo.test(url)) return "";
   if (siteArt.has(url.split(/[?#]/, 1)[0])) return "";
+  const path = new URL(url).pathname;
+  const file = path.split("/").pop();
+  if (defaultArt.test(file) || brandArt.test(file) || /\/(?:logos?|wordmarks?)\//i.test(path)) return "";
   return url;
+}
+function imageKey(image) {
+  const url = new URL(image);
+  url.hash = "";
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(?:w|h|width|height|size|resize|fit|crop|dpr|quality|q|format|fm)$/i.test(key)) url.searchParams.delete(key);
+  }
+  url.searchParams.sort();
+  return url.href;
+}
+function filterStoryImages(aggregate) {
+  if (aggregate.imagesFiltered) return aggregate;
+  const byImage = /* @__PURE__ */ new Map();
+  function clean(item) {
+    if (!item?.image) return item;
+    const image = safeImageUrl(item.image);
+    const copy = { ...item, image };
+    if (image) {
+      const key = imageKey(image);
+      if (!byImage.has(key)) byImage.set(key, []);
+      byImage.get(key).push(copy);
+    }
+    return copy;
+  }
+  const cleanGroup = (group) => Array.isArray(group?.items) ? { ...group, items: group.items.map(clean) } : group;
+  const result = { ...aggregate, imagesFiltered: true, feeds: (aggregate.feeds || []).map(cleanGroup) };
+  const page = aggregate.page;
+  if (Array.isArray(page?.groups)) {
+    result.page = {
+      ...page,
+      groups: page.groups.map(cleanGroup),
+      shelf: Array.isArray(page.shelf) ? page.shelf.map(clean) : []
+    };
+  }
+  for (const copies of byImage.values()) {
+    if (copies.length < 2) continue;
+    const stories = new Set(copies.map((item) => safeUrl(item.url).split("#")[0]).filter(Boolean));
+    if (stories.size > 1) {
+      for (const item of copies) item.image = "";
+    }
+  }
+  return result;
 }
 function pickLink(block, base) {
   const links = walkElements(block, "link", 12);
@@ -5823,6 +5870,7 @@ function forumItems(feeds) {
   return dedupeItems(items.sort(compareItems));
 }
 function prepareAggregate(aggregate) {
+  aggregate = filterStoryImages(aggregate);
   const feeds = aggregate && aggregate.feeds || [];
   const groups = TOPIC_GROUPS.map((group) => ({
     id: group.id,
@@ -5879,6 +5927,7 @@ function visibleSource(feed) {
   return !isForumPost(null, feed) || !!showcaseCategory(feed);
 }
 function renderFeedsPage(catalog, aggregate) {
+  aggregate = filterStoryImages(aggregate);
   const feeds = (aggregate.feeds || []).filter(visibleSource);
   const categories = categoriesOf(catalog, feeds);
   const refreshed = formatAst(aggregate.refreshedAt, true);
@@ -5927,14 +5976,8 @@ function renderCard(item, variant) {
   const when = item.date ? formatAst(item.date, false) : "Seen";
   const stamp = item.date && !Number.isNaN(Date.parse(item.date)) ? item.date : "";
   const excerpt = item.excerpt && variant !== "brief" ? '<p class="card-excerpt">' + esc(item.excerpt) + "</p>" : "";
-  const mark = monogram(item.source || "");
-  const picture = variant === "brief" ? "" : '<a class="picture" href="' + esc(item.url) + '" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><span class="ph">' + esc(mark) + "</span>" + (image ? '<img src="' + esc(image) + '" alt="" width="640" height="427" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : "") + "</a>";
-  return '<article class="story-card ' + variant + (image ? "" : " noimg") + '">' + picture + '<div class="card-body"><p class="card-meta"><span class="card-src">' + esc(item.source || "") + '</span><time class="card-when"' + (stamp ? ' datetime="' + esc(stamp) + '"' : "") + ">" + esc(when) + '</time></p><h3><a href="' + esc(item.url) + '" rel="noopener noreferrer">' + esc(item.title) + "</a></h3>" + excerpt + "</div></article>";
-}
-function monogram(name) {
-  const words = String(name || "").replace(/^YouTube:\s*/i, "").replace(/^r\//i, "").split(/[^A-Za-z0-9]+/).filter(Boolean);
-  const letters = (words[0] ? words[0][0] : "H") + (words[1] ? words[1][0] : words[0] && words[0][1] ? words[0][1] : "");
-  return letters.toUpperCase();
+  const picture = variant === "brief" || !image ? "" : `<a class="picture" href="${esc(item.url)}" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="${esc(image)}" alt="" width="640" height="427" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>`;
+  return '<article class="story-card ' + variant + '">' + picture + '<div class="card-body"><p class="card-meta"><span class="card-src">' + esc(item.source || "") + '</span><time class="card-when"' + (stamp ? ' datetime="' + esc(stamp) + '"' : "") + ">" + esc(when) + '</time></p><h3><a href="' + esc(item.url) + '" rel="noopener noreferrer">' + esc(item.title) + "</a></h3>" + excerpt + "</div></article>";
 }
 function renderSource(feed) {
   const site = safeUrl(feed.site_url);

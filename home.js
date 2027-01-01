@@ -1,8 +1,9 @@
 (() => {
   for (const img of document.querySelectorAll(".photo img, .guide-art img, .directory img")) {
+    const discard = () => (img.closest(".photo") || img).remove();
     const ready = () => {
       if (img.naturalWidth < 60 || img.naturalHeight < 60) {
-        img.remove();
+        discard();
         return;
       }
       img.classList.toggle("banner", img.naturalWidth > 3 * img.naturalHeight);
@@ -11,7 +12,7 @@
     if (img.complete) ready();
     else {
       img.addEventListener("load", ready, { once: true });
-      img.addEventListener("error", () => img.remove(), { once: true });
+      img.addEventListener("error", discard, { once: true });
     }
   }
 

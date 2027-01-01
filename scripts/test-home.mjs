@@ -18,12 +18,12 @@ const aggregate = {
     groups: [
       { id: "home-assistant", items: [
         { ...story, image: "http://example.org/insecure", url: "http://example.org/other", title: "Other" },
-        story, story, { ...story, url: "javascript:alert(1)", title: "Bad" },
+        story, story, { ...story, image: "", url: "javascript:alert(1)", title: "Bad" },
       ] },
-      { id: "diy", items: [{ ...story, url: "https://example.org/diy", title: "Build this" }] },
+      { id: "diy", items: [{ ...story, image: "", url: "https://example.org/diy", title: "Build this" }] },
       { id: "community", items: [] },
     ],
-    shelf: [{ ...story, url: "https://example.org/shelf", title: "Patch" }],
+    shelf: [{ ...story, image: "", url: "https://example.org/shelf", title: "Patch" }],
   },
 };
 for (const version of [1, 2, 3]) {
@@ -77,13 +77,30 @@ test("raw feeds keep low priority stories in the shelf", () => {
   assert.match(html, /Build this.*<details class="shelf">.*How to fix/s);
 });
 
-test("fallback tiles use initials from words and camel case", () => {
-  for (const [name, initials] of [
-    ["YouTube: Smart Home", "SH"], ["VirtualizationHowto", "VH"], ["SystemForHome", "SH"], ["Home Assistant blog", "HA"],
-  ]) {
-    const html = renderHome({ feeds: [{ name, items: [{ ...story, image: "" }] }] });
-    assert.ok(html.includes(`<span class="photo" aria-hidden="true"><span>${initials}</span>`));
+test("cover, side and tile stories without photos are text-only with or without a filter", () => {
+  const items = Array.from({ length: 7 }, (_, i) => ({
+    title: "Story " + i, source: "OHF Daily", url: "https://example.org/" + i,
+  }));
+  const snapshot = { page: { groups: [{ id: "home-assistant", items }] } };
+  for (const topic of ["", "home-assistant"]) {
+    const html = renderHome(snapshot, topic);
+    assert.doesNotMatch(html, /class="photo"/);
+    for (const style of ["cover", "side", "tile"]) assert.ok(html.includes('class="story ' + style + '"'));
+    assert.equal(html.match(/OHF Daily/g).length, items.length);
   }
+});
+
+test("tiny and broken story images remove the entire photo wrapper", () => {
+  const removed = [];
+  const listeners = {};
+  const image = complete => ({
+    complete, naturalWidth: 1, naturalHeight: 1,
+    closest(selector) { assert.equal(selector, ".photo"); return { remove: () => removed.push(complete) }; },
+    addEventListener(type, listener) { listeners[type] = listener; },
+  });
+  runHomeScript({ ".photo img, .guide-art img, .directory img": [image(true), image(false)] });
+  listeners.error();
+  assert.deepEqual(removed, [true, false]);
 });
 
 test("home has a theme control and section links in the header and footer", () => {
@@ -209,7 +226,7 @@ test("legacy topic fragments select the matching filter and leave normal anchors
   assert.equal(runHomeScript(filters, "#our-guides").location.url, undefined);
 });
 
-test("forum logos and avatars get initials and cannot outrank article photos", () => {
+test("forum logos and avatars are omitted and cannot outrank article photos", () => {
   const placeholders = [
     "https://community-assets.home-assistant.io/original/4X/5/0/e/50e585faea85010ebb16d3d466f071ef90ec1393.png",
     "https://community-assets.home-assistant.io/original/4X/c/6/b/c6b150b91322bbf7137c5124594bff3f5de0a3e4.png",
@@ -220,7 +237,7 @@ test("forum logos and avatars get initials and cannot outrank article photos", (
     "https://esphome.io/images/og.webp?v=1",
     "https://forum.proxmox.com/styles/uix/images/Proxmox-logo-stacked-white-background-1200.png",
   ];
-  const items = [...placeholders, ...Array(5).fill("https://example.org/photo.jpg")].map((image, i) => ({
+  const items = [...placeholders, ...Array.from({ length: 5 }, (_, i) => "https://example.org/" + i + "-photo.jpg")].map((image, i) => ({
     title: i < placeholders.length ? "How to fix " + i : "Article " + i, image, url: "https://example.org/" + i,
     source: "Author " + i, date: "2026-12-30",
   }));
@@ -229,7 +246,7 @@ test("forum logos and avatars get initials and cannot outrank article photos", (
   const spread = html.slice(html.indexOf('class="spread"'), html.indexOf('<section id="our-guides"'));
   assert.equal(spread.match(/photo\.jpg/g)?.length, 5);
   assert.doesNotMatch(spread, /How to fix/);
-  assert.match(html, /<span class="photo" aria-hidden="true"><span>A0<\/span><\/span>/);
+  assert.match(html, /Author 0/);
   for (const page of [html, renderFeedsPage({}, snapshot)]) {
     for (const image of placeholders) assert.ok(!page.includes(image));
   }
@@ -269,5 +286,37 @@ test("raw and prepared snapshots keep forum posts out of every story slot and to
       assert.match(page, /Article 0/);
     }
     assert.match(renderHome(snapshot, "diy"), /Top stories[\s\S]*More in DIY/);
+  }
+});
+
+test("shared art is removed before grouping and from old KV, preserving distinct video thumbnails", () => {
+  const images = [
+    "https://img.transistorcdn.com/show.jpg?w=500&id=3",
+    "https://IMG.transistorcdn.com/show.jpg?id=3&w=800#large",
+    "https://localsmarthomeguide.com/og-default.png",
+    "https://i.ytimg.com/vi/first/hqdefault.jpg",
+    "https://i.ytimg.com/vi/second/hqdefault.jpg",
+    "https://img.transistorcdn.com/show.jpg?id=4",
+  ];
+  const feeds = images.map((image, i) => ({
+    name: "Publisher " + i, items: [{ image, title: "Story number " + i,
+      url: "https://example.org/article/" + i, topic: i === 1 ? "diy" : "home-assistant" }],
+  }));
+  const prepared = prepareAggregate({ feeds });
+  assert.deepEqual(prepared.feeds.map(feed => feed.items[0].image), ["", "", "", ...images.slice(3)]);
+  const old = { feeds, page: { groups: prepared.page.groups.map(group => ({
+    ...group, items: feeds.flatMap(feed => feed.items).filter(item => item.topic === group.id),
+  })) } };
+  for (const snapshot of [old, prepared]) {
+    for (const html of [renderHome(snapshot), renderFeedsPage({}, snapshot)]) {
+      assert.doesNotMatch(html, /og-default|id=3|class="ph"/);
+      for (const image of images.slice(3)) assert.ok(html.includes(image));
+      for (const [card] of html.matchAll(/<article class="story[^>]*>[\s\S]*?<\/article>/g)) {
+        const i = Number(card.match(/Story number (\d)/)[1]);
+        assert.ok(card.includes('href="' + feeds[i].items[0].url + '"'));
+        if (i < 3) assert.doesNotMatch(card, /<img|class="(?:picture|photo)"/);
+        else assert.ok(card.includes('src="' + images[i] + '"'));
+      }
+    }
   }
 });

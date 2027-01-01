@@ -9,25 +9,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "The best mesh Wi-Fi system for a smart home (2026)", "datePublished": "2026-11-13", "dateModified": "2026-11-13", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/best-mesh-wifi-system"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do I need Wi-Fi 6E or Wi-Fi 7 for a smart home, or is Wi-Fi 6 enough for 50 IoT devices?", "acceptedAnswer": {"@type": "Answer", "text": "Wi-Fi 6 is usually enough. Most battery IoT devices are 2.4 GHz-only and never touch 5 or 6 GHz. A Wi-Fi 6E system such as the TP-Link Deco XE75 is nice headroom, but the deciding factors for a smart home are band steering, wired backhaul and 2.4 GHz stability."}}, {"@type": "Question", "name": "Is Ethernet backhaul worth it for a mesh system with many IoT devices?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, where you already have cable. Wired backhaul frees the 5 GHz band for clients and removes the wireless hop between nodes. The Deco XE75 supports optional Ethernet backhaul; every OpenWrt mesh node supports it natively."}}, {"@type": "Question", "name": "Can I flash OpenWrt on a mesh system like a Deco?", "acceptedAnswer": {"@type": "Answer", "text": "On some models, yes. Official OpenWrt builds exist for the TP-Link Deco M4R v1 and v4, Deco S4 v2 and Deco X80-5G. There are no official builds for eero or Netgear Orbi hardware."}}, {"@type": "Question", "name": "What is the difference between a mesh system and a Wi-Fi extender?", "acceptedAnswer": {"@type": "Answer", "text": "A mesh system is one network with several coordinated access points that hand clients between nodes under one SSID. A single-band extender is a separate repeater that halves throughput on the leg it bridges, usually forcing you to manage two networks."}}, {"@type": "Question", "name": "Do Deco, eero and Orbi require a cloud account to work?", "acceptedAnswer": {"@type": "Answer", "text": "Deco setup and management run through the Deco app and a TP-Link ID, with firmware updating over TP-Link cloud. eero and Orbi also manage their systems through vendor apps and accounts. Once configured, wired client traffic itself stays local — but management is a cloud path."}}, {"@type": "Question", "name": "Which keeps 2.4 GHz-only IoT devices more stable: commercial mesh or OpenWrt?", "acceptedAnswer": {"@type": "Answer", "text": "Per the spec sheets, commercial mesh vendors bake band steering and band-splitting into the firmware, which handles 2.4 GHz IoT gracefully without tuning. On OpenWrt you control it yourself: fixed channels, a separate 2.4 GHz SSID, and per-band tuning. The DIY route is stable when configured carefully but is not hands-off."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101a">
+<link rel="stylesheet" href="/guides.css?v=20270101a">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101a" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101a">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -143,7 +143,7 @@
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>

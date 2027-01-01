@@ -9,25 +9,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "OpenWrt for the smart home: what it is and which routers to run it on (2026)", "datePublished": "2026-11-06", "dateModified": "2026-11-06", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/openwrt"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is OpenWrt, in one paragraph?", "acceptedAnswer": {"@type": "Answer", "text": "OpenWrt is a Linux-based firmware for routers and other small network devices, maintained as an open-source project rather than by a hardware vendor. It replaces the stock firmware with a writable filesystem and a package manager, so you can add features — VPN servers, DNS filtering, network monitoring — without buying new hardware."}}, {"@type": "Question", "name": "Is OpenWrt Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. OpenWrt is a Linux distribution built for embedded network hardware, and it is packaged like one: builds are cut per release and per device target. Since release 25.12 the package manager is apk, the Alpine Package Keeper, replacing opkg."}}, {"@type": "Question", "name": "Which routers have official OpenWrt support?", "acceptedAnswer": {"@type": "Answer", "text": "The project's official downloads index lists 2,187 device profiles with builds for 24.10.8 and/or 25.12.6 as of early November 2026. Check a specific model in the OpenWrt Firmware Selector by target and profile name before you buy; support is per model and sometimes per hardware revision."}}, {"@type": "Question", "name": "Does the OpenWrt Firmware Selector keep my installed packages?", "acceptedAnswer": {"@type": "Answer", "text": "The selector can build an image with packages baked in, which is how attended sysupgrade works. On 25.12 attended sysupgrade is installed in LuCI by default and rebuilds an image with your installed packages while preserving configuration. Devices with larger flash also get the owut command-line tool."}}, {"@type": "Question", "name": "Should I run OpenWrt on my main router or on a separate box?", "acceptedAnswer": {"@type": "Answer", "text": "On the main router if you want one device doing routing, Wi-Fi and filtering. Run it on a separate box — a travel router or an x86 mini PC — if you would rather not risk the house network while learning, or if you want the router and the Zigbee or Thread coordinator in different places."}}, {"@type": "Question", "name": "How do I get router statistics into Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "Enable UPnP or NAT-PMP on the router — miniupnpd is the OpenWrt package for it — and add Home Assistant's built-in UPnP/IGD integration. It creates sensors for bytes and packets in and out, uptime and the WAN address, plus a binary sensor for WAN connectivity, and it is auto-discoverable."}}, {"@type": "Question", "name": "Is 24.10 still supported, and how do I move to 25.12?", "acceptedAnswer": {"@type": "Answer", "text": "24.10 is in security maintenance only. The project put end of life at September 2026 and recommends migrating to 25.12. Move with attended sysupgrade where your device has the flash for it, keep a copy of your configuration, and expect to reinstall packages by hand if you script the upgrade: 24.10 is opkg-only and does not accept apk packages."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101a">
+<link rel="stylesheet" href="/guides.css?v=20270101a">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101a" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101a">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -133,7 +133,7 @@
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>

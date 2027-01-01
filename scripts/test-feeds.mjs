@@ -958,6 +958,13 @@ test("site placeholder filtering preserves real artwork on the same hosts", () =
     "https://contributors.home-assistant.io/og/blog/a-guide.png",
     "https://esphome.io/images/sensor/og.webp",
     "https://forum.proxmox.com/attachments/proxmox-logo-rack.jpg",
-    "https://example.com/images/default-social.png",
+    "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
   ]) assert.equal(safeImageUrl(url), url);
+});
+
+test("default share images and brand assets are generic on any publisher", () => {
+  for (const file of ["og-default.png", "default-og.jpg", "default-social.png", "social-card.webp",
+    "share-image.png", "default-share-image.jpg", "site-logo-dark.png", "wordmark.png"]) {
+    assert.equal(safeImageUrl("https://localsmarthomeguide.com/" + file + "?w=800"), "", file);
+  }
 });

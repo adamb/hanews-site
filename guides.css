@@ -24,7 +24,7 @@
 [data-guide="ESPHome & DIY"] { --tone: #197568 }
 [data-guide="Buying guides"] { --tone: #995941 }
 [data-guide="Energy"] { --tone: #976414 }
-.guide-art svg { width: 44%; height: 48%; stroke-width: 1.45 }
+.guide-art svg { width: 42%; height: 42% }
 .guide-art img,.directory img { object-fit: cover; background: #eaf0f2 }
 .guide-art img { position: absolute; inset: 0; width: 100%; height: 100% }
 .guide h3 { font-size: 21px; line-height: 1.1 }

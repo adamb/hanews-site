@@ -10,25 +10,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Wi-Fi 6 vs Wi-Fi 7 for a smart home: does your house need the upgrade?", "datePublished": "2026-11-12", "dateModified": "2026-11-12", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/wifi-6-vs-wifi-7"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does a smart home need Wi-Fi 7?", "acceptedAnswer": {"@type": "Answer", "text": "Mostly no. Most smart home devices use 2.4 GHz Wi-Fi or another radio entirely (Zigbee, Z-Wave, Thread), so Wi-Fi 7's headline gains — 320 MHz channels, MLO, 4K-QAM on 5/6 GHz streams — never reach them."}}, {"@type": "Question", "name": "What is MLO (multi-link operation) and which devices use it?", "acceptedAnswer": {"@type": "Answer", "text": "MLO is a Wi-Fi 7 feature that lets one device send traffic over two Wi-Fi links at once, for higher throughput and lower latency. Both ends must support it: a Wi-Fi 6 phone connected to a Wi-Fi 7 router gets no MLO benefit."}}, {"@type": "Question", "name": "Is Wi-Fi 7's 6 GHz band useful for Home Assistant gear?", "acceptedAnswer": {"@type": "Answer", "text": "Not today. ESPHome nodes and most sensors sit on 2.4 GHz Wi-Fi or non-Wi-Fi radios. 6 GHz matters for fast client devices like laptops and phones, and for cleaning up congestion on 2.4 GHz indirectly."}}, {"@type": "Question", "name": "Should I wait for Wi-Fi 7 routers that run OpenWrt?", "acceptedAnswer": {"@type": "Answer", "text": "Official OpenWrt support for Wi-Fi 7 (BE-class) hardware now exists, such as the Acer Predator Connect W6x and Arcadyan Mozart on OpenWrt 25.12.6, but the list of picks is still thin compared with the long list of well-supported Wi-Fi 6 routers."}}, {"@type": "Question", "name": "Is Wi-Fi 6 enough for 4K streaming and video calls in 2026?", "acceptedAnswer": {"@type": "Answer", "text": "Per the Wi-Fi Alliance spec, Wi-Fi 6 supports up to 160 MHz channels, OFDMA and 1024-QAM. For typical household streaming and calls, a healthy Wi-Fi 6 network is generally sufficient; bottlenecks usually come from placement and interference rather than the standard."}}, {"@type": "Question", "name": "Do ESPHome and ESP32 devices support 5 GHz or 6 GHz Wi-Fi?", "acceptedAnswer": {"@type": "Answer", "text": "Almost all do not. The ESPHome wifi component offers a band_mode option (AUTO / 2.4GHZ / 5GHZ) only on the ESP32-C5; the ESP8266 and mainstream ESP32-family radios are 2.4 GHz only. Your IoT fleet stays on 2.4 GHz regardless of router generation."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101a">
+<link rel="stylesheet" href="/guides.css?v=20270101a">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101a" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101a">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -128,7 +128,7 @@
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
