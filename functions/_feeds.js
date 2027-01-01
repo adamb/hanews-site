@@ -41,8 +41,8 @@ const HOST_LIMIT = {
   "youtube.com": 2,
 };
 const STALE_MS = 48 * 60 * 60 * 1000;
-// Never serve pre-vetting HTML while the first new refresh is pending.
-export const FEEDS_HTML_KEY = "feeds:html:v2";
+// Ignore old documents with monograms and unfiltered share images.
+export const FEEDS_HTML_KEY = "feeds:html:v3";
 
 export function isArcticShift(feed) {
   const kind = String((feed && (feed.intake || feed.type || feed.format)) || "");
@@ -686,13 +686,115 @@ const siteArt = new Set([
 ]);
 const proxmoxLogo = /^https:\/\/forum\.proxmox\.com\/styles\/(?:[^/?#]+\/)*proxmox-logo[.-]/i;
 
+// Match asset names, not arbitrary substrings like YouTube's hqdefault.jpg.
+const placeholder = "(?:default|fallback|placeholder)";
+const media = "(?:og|opengraph|social|share|twitter|image|card|thumbnail)";
+const defaultArt = new RegExp(
+  `^${placeholder}(?:[.]\\w+)?$|(?:^|[-_.])(?:${placeholder}[-_.]?${media}|${media}[-_.]?${placeholder})(?:[-_.]|$)`, "i"
+);
+const siteShareArt = /^\/(?:(?:assets|static|public|images?|img|media)\/)*(?:(?:social|share)[-_]?(?:card|image)|og[-_]?image)\.\w+$/i;
+const brandArt = /(?:^|[-_.])(?:logos?|wordmark|favicon)(?:[-_.](?:white|black|light|dark|stacked|horizontal|vertical|banner|full|color|transparent|\d+(?:x\d+)?))*\.\w+$/i;
+
 export function safeImageUrl(value, base) {
   const url = safeUrl(decodeXml(String(value || "")), base);
   if (!url || !/^https:\/\//i.test(url)) return "";
   if (/\.(svg|mp4|webm|m3u8)(\?|$)/i.test(url)) return "";
   if (genericArt.test(url) || forumLogo.test(url) || proxmoxLogo.test(url)) return "";
   if (siteArt.has(url.split(/[?#]/, 1)[0])) return "";
+  const path = new URL(url).pathname;
+  const file = path.split("/").pop();
+  if (defaultArt.test(file) || siteShareArt.test(path) || brandArt.test(file) || /\/(?:logos?|wordmarks?)\//i.test(path)) return "";
   return url;
+}
+
+// Preserve content IDs (including query-based image endpoints), ignoring only
+// presentation parameters. Never use the comparison key as an image source.
+function imageKey(image) {
+  const url = new URL(image);
+  url.hash = "";
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(?:w|h|width|height|size|resize|fit|crop|dpr|quality|q|format|fm)$/i.test(key)) url.searchParams.delete(key);
+  }
+  url.searchParams.sort();
+  return url.href;
+}
+
+function storyKey(value) {
+  const href = safeUrl(value);
+  if (!href) return "";
+  const url = new URL(href);
+  for (const key of [...url.searchParams.keys()]) {
+    if (/^(?:utm_.*|fbclid|gclid|msclkid|mc_cid|mc_eid|ref_src)$/i.test(key)) url.searchParams.delete(key);
+  }
+  url.searchParams.sort();
+  return url.host.replace(/^www\./, "") + url.pathname.replace(/\/+$/, "") + url.search;
+}
+
+// A syndicated headline can connect several URLs, each of which may also
+// appear with a slightly different headline in another feed.
+function sharedByStories(copies) {
+  const aliases = new Map();
+  function connect(a, b) {
+    if (!aliases.has(a)) aliases.set(a, new Set());
+    aliases.get(a).add(b);
+  }
+  for (const item of copies) {
+    const key = storyKey(item.url);
+    if (!key) continue;
+    const url = "url:" + key;
+    const title = normTitle(item.title);
+    const headline = title ? "title:" + title : url;
+    connect(url, headline);
+    connect(headline, url);
+  }
+  if (!aliases.size) return false;
+  // Set iteration visits newly added aliases, including indirect matches.
+  const seen = new Set([aliases.keys().next().value]);
+  for (const alias of seen) {
+    for (const match of aliases.get(alias)) seen.add(match);
+  }
+  return seen.size !== aliases.size;
+}
+
+// Run before selecting stories so even artwork shared across topics is caught.
+// Older KV snapshots can contain both raw and prepared copies of the same URL.
+export function filterStoryImages(aggregate) {
+  const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds : [];
+  if (aggregate?.imagesFiltered && Array.isArray(aggregate.feeds)) return aggregate;
+  const byImage = new Map();
+  const lowSources = new Set(feeds.filter(isLowPriority).map(feed => feed.name).filter(Boolean));
+  function clean(item, feed, topicId) {
+    if (!item?.image) return item;
+    const image = safeImageUrl(item.image);
+    const copy = { ...item, image };
+    if (!image || isLowPriority(feed) || isLowPriority(item) || lowSources.has(item.source) ||
+        isForumPost(item, feed) || isReleaseFeed(item) || /releases\.atom/.test(feed?.feed_url) ||
+        /\brelease notes\b/i.test(item.title)) return copy;
+    const topic = item.topic || topicId || classifyItem(item, feed);
+    if (["community", "forums", "shelf"].includes(topic)) return copy;
+    const key = imageKey(image);
+    if (!byImage.has(key)) byImage.set(key, []);
+    byImage.get(key).push(copy);
+    return copy;
+  }
+  const cleanGroup = (group, cleanItem) => Array.isArray(group?.items)
+    ? { ...group, items: group.items.map(cleanItem) } : group;
+  const result = {
+    ...aggregate, imagesFiltered: true,
+    feeds: feeds.map(feed => cleanGroup(feed, item => clean(item, feed))),
+  };
+  const page = aggregate?.page;
+  if (Array.isArray(page?.groups)) {
+    result.page = {
+      ...page, groups: page.groups.map(group => cleanGroup(group, item => clean(item, null, group.id))),
+    };
+  }
+  for (const copies of byImage.values()) {
+    if (copies.length > 1 && sharedByStories(copies)) {
+      for (const item of copies) item.image = "";
+    }
+  }
+  return result;
 }
 
 function pickLink(block, base) {
@@ -924,6 +1026,7 @@ export function forumItems(feeds) {
 }
 
 export function prepareAggregate(aggregate) {
+  aggregate = filterStoryImages(aggregate);
   const feeds = (aggregate && aggregate.feeds) || [];
   const groups = TOPIC_GROUPS.map((group) => ({
     id: group.id,
@@ -985,6 +1088,7 @@ function visibleSource(feed) {
 }
 
 export function renderFeedsPage(catalog, aggregate) {
+  aggregate = filterStoryImages(aggregate);
   const feeds = (aggregate.feeds || []).filter(visibleSource);
   const categories = categoriesOf(catalog, feeds);
   const refreshed = formatAst(aggregate.refreshedAt, true);
@@ -1169,24 +1273,11 @@ function renderCard(item, variant) {
   const excerpt = item.excerpt && variant !== "brief"
     ? "<p class=\"card-excerpt\">" + esc(item.excerpt) + "</p>"
     : "";
-  const mark = monogram(item.source || "");
-  const picture = variant === "brief"
-    ? ""
-    : "<a class=\"picture\" href=\"" +
-      esc(item.url) +
-      "\" rel=\"noopener noreferrer\" tabindex=\"-1\" aria-hidden=\"true\"><span class=\"ph\">" +
-      esc(mark) +
-      "</span>" +
-      (image
-        ? "<img src=\"" +
-          esc(image) +
-          "\" alt=\"\" width=\"640\" height=\"427\" loading=\"lazy\" decoding=\"async\" referrerpolicy=\"no-referrer\" onerror=\"this.remove()\">"
-        : "") +
-      "</a>";
+  const picture = variant === "brief" || !image ? "" :
+    `<a class="picture" href="${esc(item.url)}" rel="noopener noreferrer" tabindex="-1" aria-hidden="true"><img src="${esc(image)}" alt="" width="640" height="427" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>`;
   return (
     "<article class=\"story-card " +
     variant +
-    (image ? "" : " noimg") +
     "\">" +
     picture +
     "<div class=\"card-body\"><p class=\"card-meta\"><span class=\"card-src\">" +
@@ -1203,16 +1294,6 @@ function renderCard(item, variant) {
     excerpt +
     "</div></article>"
   );
-}
-
-function monogram(name) {
-  const words = String(name || "")
-    .replace(/^YouTube:\s*/i, "")
-    .replace(/^r\//i, "")
-    .split(/[^A-Za-z0-9]+/)
-    .filter(Boolean);
-  const letters = (words[0] ? words[0][0] : "H") + (words[1] ? words[1][0] : words[0] && words[0][1] ? words[0][1] : "");
-  return letters.toUpperCase();
 }
 
 function renderSource(feed) {

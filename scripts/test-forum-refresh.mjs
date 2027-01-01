@@ -33,7 +33,13 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
     calls.push(url);
     if (url === "https://www.home-assistant.io/atom.xml") {
       return new Response(`<feed><entry><title>A new device</title><link href="${article}"/>
-        <updated>2026-12-29T15:00:00Z</updated></entry></feed>`);
+        <updated>2026-12-29T15:00:00Z</updated></entry>
+        <entry><title>Interview with a maker</title><link href="${article}one"/>
+          <media:thumbnail url="https://example.org/show.jpg?w=200"/>
+          <updated>2026-10-01T12:00:00Z</updated></entry>
+        <entry><title>Summer recap</title><link href="${article}two"/>
+          <media:thumbnail url="https://example.org/show.jpg?w=500"/>
+          <updated>2026-10-02T12:00:00Z</updated></entry></feed>`);
     }
     if (url === article) return new Response(`<meta property="og:image" content="${photo}">`, {
       headers: { "Content-Type": "text/html" },
@@ -59,7 +65,10 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
   const { aggregate, html } = await loadFeeds(env, catalog);
   assert.ok(kv.has(FEEDS_KV_KEY));
   assert.ok(html && html === kv.get(FEEDS_HTML_KEY));
-  assert.doesNotMatch(JSON.stringify(aggregate), /No engagement|Mdns-gate/);
+  assert.equal(aggregate.imagesFiltered, true);
+  assert.doesNotMatch(JSON.stringify(aggregate), /No engagement|Mdns-gate|show\.jpg/);
+  assert.match(html, /Summer recap/);
+  assert.doesNotMatch(html, /show\.jpg|class="ph"/);
   for (const page of [html, renderHome(aggregate)]) {
     assert.ok(page.includes(photo), "a cached avatar should be replaced by the article photo");
     const forums = page.match(/<details[^>]*><summary>From the forums[\s\S]*?<\/details>/)?.[0];
@@ -67,7 +76,9 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
     assert.equal(forums.match(/Showcase project/g)?.length, 4);
     assert.doesNotMatch(page.replace(forums, ""), /Showcase project|No engagement/);
   }
-  assert.deepEqual(buildDraft(aggregate, new Date("2026-12-30T12:00:00Z")).stories.map(s => s.url), [article]);
+  const draft = buildDraft(aggregate, new Date("2026-12-30T12:00:00Z"));
+  assert.deepEqual(draft.stories.map(s => s.url), [article, article + "two", article + "one"]);
+  assert.doesNotMatch(JSON.stringify(draft), /show\.jpg/);
   assert.equal(calls.length, expected.length);
 });
 

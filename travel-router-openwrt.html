@@ -9,25 +9,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Best GL.iNet travel router with OpenWrt (2026)", "image": "https://hanews.org/images/travel-router-mt3000.png", "datePublished": "2026-11-12", "dateModified": "2026-11-12", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/travel-router-openwrt"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Are GL.iNet travel routers actually OpenWrt?", "acceptedAnswer": {"@type": "Answer", "text": "GL.iNet stock firmware is built on OpenWrt, so you get a Linux router with a custom GL.iNet admin panel on top. For full vanilla OpenWrt with only official packages, you can flash an official OpenWrt build on the models listed in the OpenWrt table of hardware."}}, {"@type": "Question", "name": "Can I flash vanilla OpenWrt on a GL.iNet travel router, and which models are supported?", "acceptedAnswer": {"@type": "Answer", "text": "Yes on supported models. The OpenWrt table of hardware lists official builds for the GL-MT3000 (Beryl AX), GL-MT6000 (Flint 2), GL-MT300N-V2 (Mango), GL-AR750S (Slate), GL-X3000 (Spitz AX), GL-XE3000 (Cheetah AX), GL-MT1300 (Beryl), GL-AR750 (Cretan), GL-A1300 (Slate Plus), GL-MT3600BE (Beryl 7), GL-E750 (Mudi) and others. The GL-AXT1800 (Slate AX) has an official build for OpenWrt 25.12.6 only. Models such as the GL-SFT1200 (Opal), GL-MG1300 (Mango 2), GL-E5800 (Mudi 7) and GL-BE3600 (Slate 7) have no official vanilla build in the current table, so they stay on stock GL.iNet firmware."}}, {"@type": "Question", "name": "Which GL.iNet travel router is best for WireGuard or Tailscale on hotel Wi-Fi?", "acceptedAnswer": {"@type": "Answer", "text": "For most trips the GL-MT3000 (Beryl AX), a pocket-sized Wi-Fi 6 AX3000 travel router that GL.iNet ships with WireGuard and OpenVPN clients and encrypted DNS. GL.iNet's official documentation also covers WireGuard server and client setups and Tailscale tutorials. If you want Wi-Fi 7, the GL-MT3600BE (Beryl 7) has an official OpenWrt 25.12.6 build."}}, {"@type": "Question", "name": "Do I need a travel router with cellular (5G) or is public-Wi-Fi mode enough?", "acceptedAnswer": {"@type": "Answer", "text": "If you stay in hotels and apartments with usable Wi-Fi, a Wi-Fi-only travel router that bridges the hotel network over your own encrypted link is enough. The GL-X3000 (Spitz AX) adds dual-SIM 5G NR cellular, which matters where public Wi-Fi is unreliable or you want redundancy."}}, {"@type": "Question", "name": "What is the difference between GL.iNet stock firmware and vanilla OpenWrt?", "acceptedAnswer": {"@type": "Answer", "text": "GL.iNet stock firmware runs OpenWrt underneath with a custom Luci-style admin panel aimed at non-experts, plus GL.iNet's own apps and updates. Vanilla OpenWrt is the official build from openwrt.org: stock packages only, the standard LuCI interface, and updates that follow OpenWrt's own release schedule. Flashing vanilla is optional, not required."}}, {"@type": "Question", "name": "Can a travel router connect or mesh alongside a Home Assistant or Thread setup?", "acceptedAnswer": {"@type": "Answer", "text": "A travel router is a standalone router for trips, not part of a Thread network. At home you can use one as an extra OpenWrt node or lab router on your LAN; for mesh networking at home, OpenWrt supports mesh approaches such as batman-adv, which we cover in our OpenWrt mesh guide."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101b">
+<link rel="stylesheet" href="/guides.css?v=20270101b">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -138,7 +138,7 @@
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>

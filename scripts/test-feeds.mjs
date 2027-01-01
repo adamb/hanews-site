@@ -13,6 +13,7 @@ import {
   categoriesOf,
   dedupeItems,
   fetchOne,
+  filterStoryImages,
   FEEDS_HTML_KEY,
   FEEDS_KV_KEY,
   formatAst,
@@ -958,6 +959,89 @@ test("site placeholder filtering preserves real artwork on the same hosts", () =
     "https://contributors.home-assistant.io/og/blog/a-guide.png",
     "https://esphome.io/images/sensor/og.webp",
     "https://forum.proxmox.com/attachments/proxmox-logo-rack.jpg",
-    "https://example.com/images/default-social.png",
+    "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg",
   ]) assert.equal(safeImageUrl(url), url);
+});
+
+test("default share images and brand assets are generic on any publisher", () => {
+  for (const file of ["og-default.png", "default-og.jpg", "default-social.png", "social-card.webp",
+    "share-image.png", "default-share-image.jpg", "site-logo-dark.png", "wordmark.png"]) {
+    assert.equal(safeImageUrl("https://localsmarthomeguide.com/" + file + "?w=800"), "", file);
+  }
+});
+
+test("article-specific share cards survive while site defaults are rejected", () => {
+  for (const name of ["og-image.png", "social-card.jpg", "share-image.png"]) {
+    const article = "https://example.org/posts/a-new-device/" + name;
+    assert.equal(safeImageUrl(article), article);
+    for (const folder of ["", "assets/images/", "static/"]) {
+      assert.equal(safeImageUrl("https://example.org/" + folder + name), "");
+    }
+  }
+  for (const name of ["default-image.jpg", "fallback.png", "placeholder-card.png", "og-default.png"]) {
+    assert.equal(safeImageUrl("https://example.org/posts/device/" + name), "");
+  }
+});
+
+test("missing or malformed feed collections prepare as empty snapshots", () => {
+  for (const value of [null, undefined, { feeds: {} }, { imagesFiltered: true, feeds: "bad" }]) {
+    assert.deepEqual(prepareAggregate(value).feeds, []);
+  }
+});
+
+test("syndicated titles and tracking links represent one story until another uses its art", () => {
+  const image = "https://example.org/posts/open-standards/og-image.png";
+  const title = "Open standards in 2026: A year of great progress";
+  const items = [
+    { title: "Yearly update", url: "https://www.openhomefoundation.org/report/?utm_medium=feed&fbclid=1#intro", image },
+    { title: title.toUpperCase(), url: "https://openhomefoundation.org/report", image },
+    { title: title.replace(":", ""), url: "https://esphome.io/report/", image },
+  ];
+  const prepare = () => prepareAggregate({ feeds: [{ name: "Example", items }] }).feeds[0].items;
+  assert.ok(prepare().every(item => item.image === image));
+  items.push({ title: "New episode", url: "https://esphome.io/report/?episode=2", image });
+  assert.ok(prepare().every(item => !item.image));
+});
+
+test("forum, shelf and release items do not suppress a real article image", () => {
+  const image = "https://example.org/sensor.jpg";
+  const article = { title: "Building a sensor", url: "https://example.org/build", image, topic: "diy" };
+  const feeds = [{ name: "DIY", items: [article] }];
+  for (const props of [{ priority: "low" }, { intake: "discourse" }, { feed_url: "https://github.com/a/b/releases.atom" }, { topic: "shelf" }]) {
+    const n = feeds.length;
+    feeds.push({ name: "Publisher " + n, ...props, items: [
+      { image, title: "Update " + n, url: "https://example.org/" + n, topic: props.topic },
+    ] });
+  }
+  const prepared = prepareAggregate({ feeds });
+  assert.equal(prepared.feeds[0].items[0].image, image);
+  assert.equal(prepared.page.groups.find(g => g.id === "diy").items[0].image, image);
+});
+
+test("default and fallback in article slugs do not imply generic artwork", () => {
+  for (const file of [
+    "automation-modes-why-the-default-isnt-your-friend.jpg",
+    "home-assistant-default-dashboard.png",
+    "esphome-fallback-ap.jpg",
+    "openwrt-lte-fallback.png",
+    "using-a-placeholder-in-templates.webp",
+  ]) {
+    const url = "https://example.org/images/" + file;
+    assert.equal(safeImageUrl(url), url);
+  }
+  for (const file of ["default.png", "fallback.jpg", "placeholder.webp", "fallback-image.png",
+    "placeholder-og.jpg", "social-default.webp", "site-share-placeholder.png"]) {
+    assert.equal(safeImageUrl("https://example.org/images/" + file), "", file);
+  }
+});
+
+test("a prepared topic name cannot hide a forum source during image filtering", () => {
+  const image = "https://example.org/device.jpg";
+  const items = [
+    { title: "Device guide", url: "https://example.org/guide", source: "OHF Daily", image },
+    { title: "My setup", url: "https://example.org/setup", source: "Home Assistant Community", image },
+  ];
+  const group = { id: "home-assistant", name: "Home Assistant", items };
+  const filtered = filterStoryImages({ page: { groups: [group] } });
+  assert.equal(filtered.page.groups[0].items[0].image, image);
 });

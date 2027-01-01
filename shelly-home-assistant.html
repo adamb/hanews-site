@@ -9,25 +9,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Shelly relay with Home Assistant: setup, models and gotchas (2026)", "image": "https://hanews.org/images/shelly-1-gen4.jpg", "datePublished": "2026-11-04", "dateModified": "2026-11-04", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/shelly-home-assistant"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How do I add a Shelly relay to Home Assistant without the cloud?", "acceptedAnswer": {"@type": "Answer", "text": "Use the built-in Shelly integration. Put the relay on the same network as Home Assistant, wait for it to appear as Discovered under Settings, then Devices and services, or add the integration and enter its hostname or IP address and port. No Shelly account, add-on or HACS install is involved, and the integration talks to the device directly."}}, {"@type": "Question", "name": "Do Shelly relays work with Home Assistant if I block them from the internet?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Home Assistant's Shelly documentation states that the integration communicates directly with the device and no cloud connection is needed. Blocking outbound internet access leaves local switching, metering and automation working, but it also blocks Shelly firmware updates, so update the device first or allow updates deliberately."}}, {"@type": "Question", "name": "Why does my Gen1 Shelly stop updating in Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "Gen1 devices report state over CoIoT, which has to be switched on in the device's own web interface under Internet and Security, Advanced developer settings, Enable CoIoT. Set the CoIoT peer to unicast with the Home Assistant server IP and UDP port 5683, save, and restart the device by hand. Battery-powered Gen1 devices will not report state at all without it."}}, {"@type": "Question", "name": "What is the difference between Shelly 1, 1PM and 2PM?", "acceptedAnswer": {"@type": "Answer", "text": "Shelly 1 Gen4 is a single potential-free contact with no metering. Shelly 1PM Gen4 adds power measurement on one channel. Shelly 2PM Gen4 has two channels or one cover output, with metering, and can drive Venetian blinds. All three are 37 by 42 by 16 mm class devices that need a neutral wire."}}, {"@type": "Question", "name": "Do Shelly relays need a neutral wire?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Shelly's knowledge base lists neutral as required for the Shelly 1 Gen4 and Shelly 1PM Gen4, because the electronics are powered from the mains supply. Old switch loops that only carry live and switched live have nowhere to connect the neutral, so check the box before ordering."}}, {"@type": "Question", "name": "Can a Shelly relay act as a Bluetooth proxy for Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "Gen2 and newer devices can, except battery-powered models. The option lives in the integration settings with Auto, Active, Passive and Disabled modes. Shelly does not proxy active GATT connections, so it extends passive Bluetooth coverage rather than replacing a dedicated adapter for devices that need a connection."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101b">
+<link rel="stylesheet" href="/guides.css?v=20270101b">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -140,7 +140,7 @@
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>

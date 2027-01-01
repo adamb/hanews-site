@@ -9,25 +9,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Aqara camera with Home Assistant: what actually works (2026)", "image": "https://hanews.org/images/aqara-camera-hub-g350.png", "datePublished": "2026-11-07", "dateModified": "2026-11-07", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/aqara-camera-home-assistant"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do Aqara cameras work with Home Assistant without a hub?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, in a limited sense. Aqara says the Home Assistant path for its cameras is a video stream over RTSP, which Home Assistant can pull into a generic camera entity. You do not need a separate Aqara hub for that, but you do need the camera on your network and recording stays in the Aqara Home app."}}, {"@type": "Question", "name": "How do I add an Aqara camera to Home Assistant — Matter, HomeKit or RTSP?", "acceptedAnswer": {"@type": "Answer", "text": "Use RTSP. Aqara's Matter-certified device list in the Home Assistant integration contains no cameras, and the HomeKit Device integration documents switches and sensors rather than cameras, so a HomeKit-paired Aqara camera does not arrive as a camera entity in Home Assistant."}}, {"@type": "Question", "name": "Does the Aqara G350 work with Home Assistant, and what is missing?", "acceptedAnswer": {"@type": "Answer", "text": "The video does. Aqara states that for Home Assistant integration only streaming is available over RTSP. Missing: recording, the local person, animal, face, sound and gesture detection, and any per-event triggers inside Home Assistant."}}, {"@type": "Question", "name": "Can Home Assistant see Aqara camera motion events for automations?", "acceptedAnswer": {"@type": "Answer", "text": "Not from the Aqara integration. The Aqara integration in Home Assistant handles Aqara Matter devices, and no camera is on that list. Aqara keeps detection events in its own app and in HomeKit or Alexa. To automate on motion you would run the stream through a separate NVR such as Frigate."}}, {"@type": "Question", "name": "Is the Aqara G5 Pro PoE version better for a Home Assistant setup?", "acceptedAnswer": {"@type": "Answer", "text": "Usually yes. Aqara sells the G5 Pro in separate Wi-Fi and PoE versions, and a wired camera holds a stable stream far better than Wi-Fi. Aqara does not publish a readable spec table for this model on its product page, so confirm resolution and field of view with the retailer before ordering."}}, {"@type": "Question", "name": "Do Aqara cameras need a subscription or cloud account for local recording?", "acceptedAnswer": {"@type": "Answer", "text": "No subscription is needed for card recording. The G350 takes a microSD card, Class 10 or above, up to 512 GB, and can record 24/7 to the card or back up to a NAS. Aqara also offers encrypted cloud storage as an option, and HomeKit Secure Video needs iCloud+ and an Apple home hub."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101b">
+<link rel="stylesheet" href="/guides.css?v=20270101b">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -154,7 +154,7 @@
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>

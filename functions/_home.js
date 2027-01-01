@@ -1,3 +1,4 @@
+import { icon } from "./_icons.js";
 import { footer, masthead, mastheadAssets } from "./_masthead.js";
 import { isForumPost } from "./_forums.js";
 import { industry, practical } from "./_editorial.js";
@@ -5,7 +6,7 @@ import { signup, signupAssets } from "./_signup.js";
 import { featured, recentBriefs } from "../data/guides.mjs";
 import {
   SHORT_CACHE, esc, finish, formatAst, isLowPriority, methodNotAllowed,
-  forumItems, prepareFeedItems, readFeedsKv, safeImageUrl,
+  filterStoryImages, forumItems, prepareFeedItems, readFeedsKv, safeImageUrl,
 } from "./_feeds.js";
 import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
 
@@ -23,6 +24,7 @@ function storyUrl(value) {
 // The refresh job already deduplicates and limits the page groups. Older KV
 // snapshots may only have feeds. Walk those once, without rebuilding /feeds.
 function collect(aggregate) {
+  aggregate = filterStoryImages(aggregate);
   const buckets = new Map([...topics.keys(), "shelf"].map(id => [id, []]));
   const seen = new Set();
   function add(item, topic, feed) {
@@ -85,30 +87,9 @@ function highlights(stories, count) {
   return picks.concat(ranked.filter(item => !picks.includes(item))).slice(0, count);
 }
 
-const paths = {
-  home: "M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5",
-  "matter-thread": "M12 3v9l-8 5m8-5 8 5M5 8l7-5 7 5M4 12v5l5 4m6 0 5-4v-5",
-  networking: "M2 8q10-9 20 0M5 12q7-7 14 0M8 16q4-4 8 0M12 20h.1",
-  energy: "M14 2 4 14h7l-1 8 10-12h-7z",
-  diy: "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
-  buying: "M3 3h9l10 10-9 9L3 12zM8 8h.1",
-};
-function icon(key) {
-  return `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key] || paths.home}"/></svg>`;
-}
-
-function sourceInitials(source) {
-  const words = source.trim().replace(/^(?:youtube:\s*|r\/)/i, "").replace(/([\p{Ll}\d])(\p{Lu})/gu, "$1 $2")
-    .match(/[\p{L}\d]+/gu) || [];
-  const names = words.filter(word => !/^(the|for|and|of|in|to)$/i.test(word));
-  const [first, second] = names.length ? names : words;
-  return (second ? first[0] + second[0] : (first || "HA").slice(0, 2)).toUpperCase();
-}
-
 function picture(item, eager) {
-  const initials = sourceInitials(item.source);
-  return `<span class="photo" aria-hidden="true"><span>${esc(initials)}</span>${item.image ?
-    `<img src="${esc(item.image)}" alt="" loading="${eager ? "eager" : "lazy"}" ${eager ? 'fetchpriority="high" ' : ""}decoding="async" referrerpolicy="no-referrer">` : ""}</span>`;
+  if (!item.image) return "";
+  return `<span class="photo" aria-hidden="true"><img src="${esc(item.image)}" alt="" loading="${eager ? "eager" : "lazy"}" ${eager ? 'fetchpriority="high" ' : ""}decoding="async" referrerpolicy="no-referrer"></span>`;
 }
 
 function stamp(ms) {

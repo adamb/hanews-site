@@ -9,25 +9,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "OpenWrt VLANs for IoT: a separate network for smart devices", "datePublished": "2026-11-06", "dateModified": "2026-11-06", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/openwrt-iot-vlan"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do I need a VLAN for Home Assistant, or is a guest network enough?", "acceptedAnswer": {"@type": "Answer", "text": "A guest network is a start: it usually isolates clients from each other and from your main LAN, which is most of the security benefit. What it does not give you is control. A VLAN lets you decide exactly which ports are open between Home Assistant and your devices, keep the IoT subnet on its own addressing plan, and bind several SSIDs or ports to the same isolated segment. If your router can only do a guest SSID, use it, but expect to solve discovery problems the same way you would on a VLAN."}}, {"@type": "Question", "name": "Why did my ESPHome and HomeKit devices disappear from Home Assistant after I created an IoT VLAN?", "acceptedAnswer": {"@type": "Answer", "text": "Because discovery is multicast, and multicast does not cross a router by default. Home Assistant's zeroconf integration listens for mDNS announcements, and Home Assistant OS itself is reached at an address ending in .local. Once devices sit behind a different interface, those announcements stop arriving and the .local name no longer resolves. The fix is either to forward or reflect mDNS between the two networks, or to stop depending on it by giving devices fixed addresses and adding them by IP."}}, {"@type": "Question", "name": "How do I keep Home Assistant discovering devices on a separate IoT VLAN?", "acceptedAnswer": {"@type": "Answer", "text": "Two workable patterns. Forward multicast between the IoT VLAN and the network Home Assistant sits on, so mDNS announcements arrive, and check results in Settings > System > Network > Zeroconf Browser. Or accept that discovery will not work, give every ESPHome node a static IP with manual_ip, and add devices by host or IP address. The second is more predictable; the first keeps vendor apps working."}}, {"@type": "Question", "name": "Does a Zigbee or Z-Wave coordinator care about VLANs at all?", "acceptedAnswer": {"@type": "Answer", "text": "No. A Zigbee or Z-Wave coordinator is a USB radio attached to the machine running Home Assistant. It speaks to sensors over 802.15.4 or sub-GHz radio and to the host over the USB cable, so IP routing never enters the picture. Zigbee and Z-Wave devices are unaffected by how you segment Wi-Fi."}}, {"@type": "Question", "name": "Will isolating IoT devices break Matter or Thread commissioning?", "acceptedAnswer": {"@type": "Answer", "text": "It can. Matter relies on IPv6 and mDNS, and Thread commissioning needs a border router on the same link or working multicast and IPv6 routing to the devices. A VLAN design that only forwards IPv4 unicast will look routed and still fail at commissioning. Give the IoT segment IPv6, and either keep the border router on that segment or verify that multicast crosses the boundary."}}, {"@type": "Question", "name": "Which cheap OpenWrt routers have official builds for 25.12.6?", "acceptedAnswer": {"@type": "Answer", "text": "From the official download index: the GL.iNet GL-MT3000 and GL-MT6000, the Cudy WR3000 v1, the TP-Link Archer AX23 v1 and the ASUS RT-AX53U all have 25.12.6 builds on the mediatek/filogic and ramips/mt7621 targets, alongside 24.10.8 builds. Check your exact model and revision in the firmware selector before flashing."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101b">
+<link rel="stylesheet" href="/guides.css?v=20270101b">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -145,7 +145,7 @@
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>

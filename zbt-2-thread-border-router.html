@@ -15,25 +15,25 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Home Assistant Connect ZBT-2 as a Thread border router: setup, limits and the reset trap", "image": "https://hanews.org/images/zbt-2-still-life-1280.webp", "datePublished": "2026-11-11", "dateModified": "2026-12-30", "author": {"@type": "Person", "name": "Adam Beguelin"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/zbt-2-thread-border-router"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can the Connect ZBT-2 run Zigbee and Thread at the same time?", "acceptedAnswer": {"@type": "Answer", "text": "No. The ZBT-2 runs Zigbee 3.0 or Thread, but not both at once. Nabu Casa tested multiprotocol operation on the earlier ZBT-1, found it inconsistent, and does not plan to implement it. Dedicate one adapter to each protocol."}}, {"@type": "Question", "name": "Can the ZBT-2 act as a Thread border router on its own, without Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "No. The ZBT-2 provides the Thread radio. The OpenThread Border Router app runs on the Home Assistant host."}}, {"@type": "Question", "name": "How do I enable Thread on the ZBT-2 in Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "If you want to join an existing network, import its credentials and make it preferred first. Enable Thread on the ZBT-2, install the OpenThread Border Router app and verify the preferred network under Settings → Connectivity → Thread."}}, {"@type": "Question", "name": "How do I add Matter-over-Thread devices?", "acceptedAnswer": {"@type": "Answer", "text": "First add the Matter integration under Settings → Devices & services. On a standard Home Assistant OS installation, select Submit with the default option to install the Matter Server app. Sync the preferred Thread network’s credentials to your phone. In the Companion app, go to Settings → Connectivity → Matter → Add device. For a new device, select “No. It’s new.” and scan the Matter QR code. The phone shares the credentials over Bluetooth so the device can join Thread."}}, {"@type": "Question", "name": "Can I migrate my existing Zigbee or Thread network to the ZBT-2?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Home Assistant has migration wizards for both Zigbee and Thread networks, and Zigbee2MQTT documents migrating to the ZBT-2. Some third-party adapters, such as ConBee sticks, need extra steps."}}, {"@type": "Question", "name": "Why did resetting my ZBT-2 wipe my Thread devices?", "acceptedAnswer": {"@type": "Answer", "text": "When I reset the ZBT-2 from the Thread Border Router section, I had to add every device again. Check phone credentials and mesh coverage before trying a reset."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20261230b">
-<link rel="stylesheet" href="/guides.css?v=20261230b">
+<link rel="stylesheet" href="/home.css?v=20270101b">
+<link rel="stylesheet" href="/guides.css?v=20270101b">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20261230b" defer></script>
-<link rel="stylesheet" href="/content.css?v=20261230b">
+<script src="/home.js?v=20270101b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body class="magazine">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap mast">
-<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 11 12 2l10 9v10H2Z M12 21V11m0 6-5-5m5 4 5-5"/></svg>HA News</a></h1>
-<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 <nav id="sections" aria-label="Main">
 <a href="/explainers">Guides</a>
 <a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
 </nav>
-<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20A10 10 0 0 0 12 2"/></svg></button>
-<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> Subscribe</a>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
 </div></header>
 <main id="main" class="wrap">
 <div class="prose">
@@ -159,7 +159,7 @@
 <!-- End page content -->
 </div>
 <section id="subscribe">
-    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2z M2 6l10 8L22 6"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
     <form action="/subscribe" method="post" class="sub-form">
       <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
       <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
