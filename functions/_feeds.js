@@ -992,19 +992,37 @@ export function videoIndex(aggregate, { forDraft = false } = {}) {
   const sources = new Set(feeds.filter(videoSource).map(feed => feed.name).filter(Boolean));
   const low = new Set(feeds.filter(isLowPriority).map(feed => feed.name).filter(Boolean));
   const videoUrls = new Set();
-  const matches = (item, feed) => videoUrls.has(item?.url) || sources.has(item?.source) || isVideo(item, feed);
+  const trimmed = value => typeof value === "string" ? value.trim() : "";
+  const matches = (item, feed) => videoUrls.has(trimmed(item?.url)) || sources.has(item?.source) || isVideo(item, feed);
   const pool = [];
+  function register(item, feed) {
+    const url = trimmed(item?.url);
+    if (!url || !trimmed(item.title) || !safeUrl(url) || isForumPost(item) || (feed && isForumPost(item, feed))) return false;
+    videoUrls.add(url);
+    return true;
+  }
   function add(item, feed) {
-    if (!valid(item) || !item.url) return;
-    videoUrls.add(item.url);
-    if (!item.title || isForumPost(item, feed) || isLowPriority(feed) || isLowPriority(item) ||
+    if (!register(item, feed) || isLowPriority(feed) || isLowPriority(item) ||
         low.has(item.source) || excludedRadio.test(item.title)) return;
-    pool.push(feed ? { ...item, source: feed.name, feed_url: feed.feed_url } : item);
+    const card = { ...item, url: item.url.trim(), title: item.title.trim() };
+    if (feed) {
+      card.source = feed.name;
+      card.feed_url = feed.feed_url;
+    }
+    pool.push(card);
   }
 
   const stored = aggregate?.page?.videos;
   if (Array.isArray(stored)) {
     for (const item of stored) add(item);
+    // The public list is capped. A flagged enclosure omitted from it can
+    // still have an unflagged copy in a legacy news group.
+    for (const feed of feeds) {
+      if (!Array.isArray(feed.items)) continue;
+      for (const item of feed.items) {
+        if (item?.video === true) register(item, feed);
+      }
+    }
   }
   // Drafts rank the full candidate pool after history and editorial exclusions.
   if (forDraft || !Array.isArray(stored)) {
@@ -1027,9 +1045,10 @@ export function videoIndex(aggregate, { forDraft = false } = {}) {
   const videos = [];
   const counts = new Map();
   for (const item of pool.sort(compareItems)) {
-    const count = counts.get(item.source) || 0;
+    const channel = trimmed(item.source);
+    const count = counts.get(channel) || 0;
     if (count >= 3 || videos.some(other => other.url === item.url || nearDuplicate(other, item))) continue;
-    counts.set(item.source, count + 1);
+    if (channel) counts.set(channel, count + 1);
     videos.push(item);
     if (videos.length === 60) break;
   }

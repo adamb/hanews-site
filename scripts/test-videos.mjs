@@ -228,3 +228,75 @@ test("a repeated Sunday preview keeps the weekly pick and rejects stale or exclu
   assert.match(html, /<strong>Videos<\/strong>[\s\S]*Camera setup/);
   assert.doesNotMatch(html, /Router testing|Zigbee review/);
 });
+
+test("Sunday revisits Monday's Saturday upload without admitting stale or unpicked videos", () => {
+  const picked = { ...older, topic: "videos", date: "2026-12-26T18:00:00Z" };
+  const stale = { ...latest, topic: "videos", date: "2026-12-01T18:00:00Z" };
+  const unpicked = { ...picked, title: "Weekend tour", url: older.url + "2" };
+  const history = { "2026-12-28": [picked, stale] };
+  const snapshot = { page: { groups: [], videos: [picked, stale, unpicked] } };
+  const draft = buildDraft(snapshot, sunday, new Set([picked.url, stale.url]), history);
+  assert.deepEqual(draft.urls, [picked.url]);
+  assert.equal(draft.stories[0].date, picked.date);
+});
+
+test("empty archive fields recover the original video metadata and channel limit", () => {
+  const original = { ...older, source: "Camera lab", excerpt: "Camera installation" };
+  const other = { ...latest, source: original.source, date: "2026-12-29" };
+  const snapshot = { page: { groups: [], videos: [original, other] } };
+  const history = { "2026-12-31": [{ url: original.url, topic: "videos",
+    source: "", title: "", image: "", excerpt: "", date: "" }] };
+  const draft = buildDraft(snapshot, sunday, new Set([original.url]), history);
+  assert.deepEqual(draft.urls, [original.url]);
+  for (const key of ["source", "title", "image", "excerpt", "date"]) {
+    assert.equal(draft.stories[0][key], original[key]);
+  }
+});
+
+test("only plausible stored cards and flagged enclosures register video URLs", () => {
+  const invalid = [
+    { ...news, title: "" }, { ...news, title: "  " }, { ...news, title: 42 },
+    { ...news, url: " " }, { ...news, url: 42 }, { ...news, source: "Example Forum" },
+  ];
+  const snapshot = {
+    feeds: [{ name: "Publisher", items: [...invalid, latest].map(item => ({ ...item, video: true })) }],
+    page: { groups: [{ id: "diy", items: [news, latest] }], videos: invalid },
+  };
+  const index = videoIndex(snapshot);
+  assert.deepEqual(index.videos, []);
+  assert.equal(index.matches(news), false);
+  assert.equal(index.matches(latest), true);
+  assert.equal(index.matches({ url: 42 }), false);
+  const html = renderHome(snapshot);
+  assert.match(html, /Audio episode/);
+  assert.doesNotMatch(html, /Router testing/);
+});
+
+test("only named channels count toward video limits", () => {
+  for (const source of [undefined, "", "  ", 42]) {
+    const videos = Array.from({ length: 5 }, (_, i) => ({
+      ...older, source, title: "  Clip " + i + " ", url: " " + older.url + i + " ",
+    }));
+    const snapshot = { page: { groups: [], videos } };
+    const index = videoIndex(snapshot);
+    assert.equal(index.videos.length, 5);
+    assert.equal(index.videos[0].title, "Clip 0");
+    assert.equal(index.videos[0].url, older.url + "0");
+    assert.equal(buildDraft(snapshot, friday).stories.length, 3);
+  }
+});
+
+test("a dateless pick from today is available before 08:00 AST in weekly previews", async () => {
+  const early = new Date("2026-12-30T05:30:00Z");
+  const history = { "2026-12-30": [{ ...older, topic: "videos", date: undefined }] };
+  const response = await previewDraft(storage({ page: { groups: [] } }, history), early, "weekly");
+  assert.match(await response.text(), /<strong>Videos<\/strong>[\s\S]*Camera setup/);
+});
+
+test("video history only records parseable dates", () => {
+  for (const date of ["invalid", " ", null, {}, 12]) {
+    const snapshot = { page: { groups: [], videos: [{ ...older, date }] } };
+    const [record] = buildDraft(snapshot, friday).stories;
+    assert.equal(Object.hasOwn(record, "date"), false);
+  }
+});

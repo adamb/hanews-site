@@ -76,6 +76,10 @@ function excerptText(value) {
   return (words || prefix).trimEnd() + "…";
 }
 
+function videoDate(value) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : "";
+}
+
 // A roundup can revisit daily picks even after they leave the feeds.
 // For older records, recover publication dates before falling back to the issue date.
 function archivedVideos(history, week, { matches, videos }) {
@@ -87,7 +91,15 @@ function archivedVideos(history, week, { matches, videos }) {
       if (entry.topic !== "videos" && !matches(entry)) continue;
       const original = current.get(urlKey(entry.url));
       const fallback = day === week.sunday ? week.end : day;
-      archived.push({ ...original, ...entry, date: entry.date || original?.date || fallback + "T12:00:00Z" });
+      archived.push({
+        ...original, ...entry,
+        title: entry.title || original?.title,
+        source: entry.source || original?.source,
+        image: entry.image || original?.image,
+        excerpt: entry.excerpt || original?.excerpt,
+        // Midnight in Puerto Rico is never later than today's preview.
+        date: videoDate(entry.date) || videoDate(original?.date) || fallback + "T00:00:00-04:00",
+      });
     }
   }
   return archived;
@@ -116,7 +128,10 @@ function feedStories(aggregate, now, previous, week, index, history) {
       if (week) {
         if (!timestamp || timestamp > now.getTime()) continue;
         const published = new Date(timestamp).toLocaleDateString("sv-SE", { timeZone });
-        if (published < week.start || published > week.end) continue;
+        // Daily picks qualify by issue date, but don't revive uploads
+        // older than the newsletter's 14-day history window.
+        if (published > week.end) continue;
+        if (revisit ? timestamp < now.getTime() - historyDays * 86400000 : published < week.start) continue;
       }
       const link = urlKey(url);
       const headline = titleKey(title);
@@ -246,7 +261,7 @@ function storyRecord(item) {
     source: String(item.source || "").slice(0, 160),
     image: image.length <= 2048 ? image : "",
     topic: item.id,
-    ...(item.id === "videos" && item.date && { date: item.date }),
+    ...(item.id === "videos" && videoDate(item.date) && { date: item.date }),
     ...(item.top === true && { top: true }),
     ...(excerpt && { excerpt }),
   };
@@ -267,9 +282,11 @@ export function buildDraft(aggregate, now = new Date(), previous = new Set(), hi
   candidates.sort((a, b) => b.score - a.score);
   const seen = new Set(stories.flatMap(item => [urlKey(item.url), titleKey(item.title)]));
   const videos = [];
+  const channels = new Set();
   for (const item of candidates) {
-    if (seen.has(item.link) || seen.has(item.headline) ||
-        videos.some(pick => pick.source === item.source)) continue;
+    const channel = typeof item.source === "string" ? item.source.trim() : "";
+    if (seen.has(item.link) || seen.has(item.headline) || channels.has(channel)) continue;
+    if (channel) channels.add(channel);
     videos.push(item);
     seen.add(item.link);
     seen.add(item.headline);
