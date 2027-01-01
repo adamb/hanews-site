@@ -687,7 +687,11 @@ const siteArt = new Set([
 const proxmoxLogo = /^https:\/\/forum\.proxmox\.com\/styles\/(?:[^/?#]+\/)*proxmox-logo[.-]/i;
 
 // Match asset names, not arbitrary substrings like YouTube's hqdefault.jpg.
-const defaultArt = /(?:^|[-_.])(?:default|fallback|placeholder|default(?:og|opengraph|social|share|twitter|image)|(?:og|opengraph|social|share|twitter)default)(?:[-_.]|$)/i;
+const placeholder = "(?:default|fallback|placeholder)";
+const media = "(?:og|opengraph|social|share|twitter|image|card|thumbnail)";
+const defaultArt = new RegExp(
+  `^${placeholder}(?:[.]\\w+)?$|(?:^|[-_.])(?:${placeholder}[-_.]?${media}|${media}[-_.]?${placeholder})(?:[-_.]|$)`, "i"
+);
 const siteShareArt = /^\/(?:(?:assets|static|public|images?|img|media)\/)*(?:(?:social|share)[-_]?(?:card|image)|og[-_]?image)\.\w+$/i;
 const brandArt = /(?:^|[-_.])(?:logos?|wordmark|favicon)(?:[-_.](?:white|black|light|dark|stacked|horizontal|vertical|banner|full|color|transparent|\d+(?:x\d+)?))*\.\w+$/i;
 
@@ -735,8 +739,9 @@ function sharedByStories(copies) {
     aliases.get(a).add(b);
   }
   for (const item of copies) {
-    const url = storyKey(item.url);
-    if (!url) continue;
+    const key = storyKey(item.url);
+    if (!key) continue;
+    const url = "url:" + key;
     const title = normTitle(item.title);
     const headline = title ? "title:" + title : url;
     connect(url, headline);
@@ -758,26 +763,31 @@ export function filterStoryImages(aggregate) {
   if (aggregate?.imagesFiltered && Array.isArray(aggregate.feeds)) return aggregate;
   const byImage = new Map();
   const lowSources = new Set(feeds.filter(isLowPriority).map(feed => feed.name).filter(Boolean));
-  function clean(item, group) {
+  function clean(item, feed, topicId) {
     if (!item?.image) return item;
     const image = safeImageUrl(item.image);
     const copy = { ...item, image };
-    if (!image || isLowPriority(group) || isLowPriority(item) || lowSources.has(item.source) ||
-        isForumPost(item, group) || isReleaseFeed(item) || /releases\.atom/.test(group?.feed_url) ||
+    if (!image || isLowPriority(feed) || isLowPriority(item) || lowSources.has(item.source) ||
+        isForumPost(item, feed) || isReleaseFeed(item) || /releases\.atom/.test(feed?.feed_url) ||
         /\brelease notes\b/i.test(item.title)) return copy;
-    const topic = item.topic || group?.id || classifyItem(item, group);
+    const topic = item.topic || topicId || classifyItem(item, feed);
     if (["community", "forums", "shelf"].includes(topic)) return copy;
     const key = imageKey(image);
     if (!byImage.has(key)) byImage.set(key, []);
     byImage.get(key).push(copy);
     return copy;
   }
-  const cleanGroup = group => Array.isArray(group?.items)
-    ? { ...group, items: group.items.map(item => clean(item, group)) } : group;
-  const result = { ...aggregate, imagesFiltered: true, feeds: feeds.map(cleanGroup) };
+  const cleanGroup = (group, cleanItem) => Array.isArray(group?.items)
+    ? { ...group, items: group.items.map(cleanItem) } : group;
+  const result = {
+    ...aggregate, imagesFiltered: true,
+    feeds: feeds.map(feed => cleanGroup(feed, item => clean(item, feed))),
+  };
   const page = aggregate?.page;
   if (Array.isArray(page?.groups)) {
-    result.page = { ...page, groups: page.groups.map(cleanGroup) };
+    result.page = {
+      ...page, groups: page.groups.map(group => cleanGroup(group, item => clean(item, null, group.id))),
+    };
   }
   for (const copies of byImage.values()) {
     if (copies.length > 1 && sharedByStories(copies)) {

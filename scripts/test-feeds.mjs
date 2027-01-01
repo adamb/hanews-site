@@ -13,6 +13,7 @@ import {
   categoriesOf,
   dedupeItems,
   fetchOne,
+  filterStoryImages,
   FEEDS_HTML_KEY,
   FEEDS_KV_KEY,
   formatAst,
@@ -1015,4 +1016,32 @@ test("forum, shelf and release items do not suppress a real article image", () =
   const prepared = prepareAggregate({ feeds });
   assert.equal(prepared.feeds[0].items[0].image, image);
   assert.equal(prepared.page.groups.find(g => g.id === "diy").items[0].image, image);
+});
+
+test("default and fallback in article slugs do not imply generic artwork", () => {
+  for (const file of [
+    "automation-modes-why-the-default-isnt-your-friend.jpg",
+    "home-assistant-default-dashboard.png",
+    "esphome-fallback-ap.jpg",
+    "openwrt-lte-fallback.png",
+    "using-a-placeholder-in-templates.webp",
+  ]) {
+    const url = "https://example.org/images/" + file;
+    assert.equal(safeImageUrl(url), url);
+  }
+  for (const file of ["default.png", "fallback.jpg", "placeholder.webp", "fallback-image.png",
+    "placeholder-og.jpg", "social-default.webp", "site-share-placeholder.png"]) {
+    assert.equal(safeImageUrl("https://example.org/images/" + file), "", file);
+  }
+});
+
+test("a prepared topic name cannot hide a forum source during image filtering", () => {
+  const image = "https://example.org/device.jpg";
+  const items = [
+    { title: "Device guide", url: "https://example.org/guide", source: "OHF Daily", image },
+    { title: "My setup", url: "https://example.org/setup", source: "Home Assistant Community", image },
+  ];
+  const group = { id: "home-assistant", name: "Home Assistant", items };
+  const filtered = filterStoryImages({ page: { groups: [group] } });
+  assert.equal(filtered.page.groups[0].items[0].image, image);
 });
