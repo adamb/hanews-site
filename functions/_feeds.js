@@ -42,8 +42,8 @@ const HOST_LIMIT = {
   "youtube.com": 2,
 };
 const STALE_MS = 48 * 60 * 60 * 1000;
-// Older documents still mix videos into the news sections.
-export const FEEDS_HTML_KEY = "feeds:html:v4";
+// Older documents can list articles with embedded clips under Videos.
+export const FEEDS_HTML_KEY = "feeds:html:v5";
 
 export function isArcticShift(feed) {
   const kind = String((feed && (feed.intake || feed.type || feed.format)) || "");
@@ -641,11 +641,6 @@ function parseItem(block, base) {
     date: parseDate(block),
     excerpt: excerptFrom(block),
   };
-  const videoType = el => /^video\//i.test(attr(el.attrs, "type") || "");
-  if (walkElements(block, "enclosure", 4).some(videoType) ||
-      walkElements(block, "link", 12).some(el => attr(el.attrs, "rel") === "enclosure" && videoType(el))) {
-    item.video = true;
-  }
   const image = imageFrom(block, url);
   if (image) item.image = image;
   return item;
@@ -976,7 +971,9 @@ function videoSource(feed) {
 }
 
 export function isVideo(item, feed) {
-  if (item?.video === true || videoSource(feed) || videoSource(item)) return true;
+  // WordPress also publishes embedded demos and animated GIFs as video
+  // enclosures. Older snapshots flagged those articles, so recheck the link.
+  if (videoSource(feed) || videoSource(item)) return true;
   try {
     return /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com)\.?$/i.test(new URL(item.url).hostname);
   } catch {
@@ -991,19 +988,13 @@ export function videoIndex(aggregate, { forDraft = false } = {}) {
   const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds.filter(valid) : [];
   const sources = new Set(feeds.filter(videoSource).map(feed => feed.name).filter(Boolean));
   const low = new Set(feeds.filter(isLowPriority).map(feed => feed.name).filter(Boolean));
-  const videoUrls = new Set();
   const trimmed = value => typeof value === "string" ? value.trim() : "";
-  const matches = (item, feed) => videoUrls.has(trimmed(item?.url)) || sources.has(item?.source) || isVideo(item, feed);
+  const matches = (item, feed) => sources.has(item?.source) || isVideo(item, feed);
   const pool = [];
-  function register(item, feed) {
-    const url = trimmed(item?.url);
-    if (!url || !trimmed(item.title) || !safeUrl(url) || isForumPost(item) || (feed && isForumPost(item, feed))) return false;
-    videoUrls.add(url);
-    return true;
-  }
   function add(item, feed) {
-    if (!register(item, feed) || isLowPriority(feed) || isLowPriority(item) ||
-        low.has(item.source) || excludedRadio.test(item.title)) return;
+    if (!valid(item) || !trimmed(item.url) || !trimmed(item.title) || !matches(item, feed) ||
+        !safeUrl(item.url) || isForumPost(item) || isForumPost(item, feed) ||
+        isLowPriority(feed) || isLowPriority(item) || low.has(item.source) || excludedRadio.test(item.title)) return;
     const card = { ...item, url: item.url.trim(), title: item.title.trim() };
     if (feed) {
       card.source = feed.name;
@@ -1015,28 +1006,20 @@ export function videoIndex(aggregate, { forDraft = false } = {}) {
   const stored = aggregate?.page?.videos;
   if (Array.isArray(stored)) {
     for (const item of stored) add(item);
-    // The public list is capped. A flagged enclosure omitted from it can
-    // still have an unflagged copy in a legacy news group.
-    for (const feed of feeds) {
-      if (!Array.isArray(feed.items)) continue;
-      for (const item of feed.items) {
-        if (item?.video === true) register(item, feed);
-      }
-    }
   }
   // Drafts rank the full candidate pool after history and editorial exclusions.
   if (forDraft || !Array.isArray(stored)) {
     for (const feed of feeds) {
       if (!Array.isArray(feed.items)) continue;
       for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(valid) })) {
-        if (isVideo(item, feed)) add(item, feed);
+        add(item, feed);
       }
     }
     const groups = Array.isArray(aggregate?.page?.groups) ? aggregate.page.groups : [];
     for (const group of [...groups, { items: aggregate?.page?.shelf }]) {
       if (!Array.isArray(group?.items)) continue;
       for (const item of group.items) {
-        if (valid(item) && matches(item)) add(item);
+        add(item);
       }
     }
   }
@@ -1055,15 +1038,60 @@ export function videoIndex(aggregate, { forDraft = false } = {}) {
   return { matches, videos };
 }
 
+// Before the next refresh, an enclosure article may be absent from every
+// prepared news group. Restore just the omitted cards, including ones beyond
+// the stored video limit, without changing KV or fetching the source.
+export function restoreEnclosureStories(aggregate, matches) {
+  const page = aggregate.page;
+  if (!Array.isArray(page?.groups)) return aggregate;
+  const feeds = (aggregate.feeds || []).filter(Boolean);
+  const byName = new Map(feeds.filter(feed => feed.name).map(feed => [feed.name, feed]));
+  const recovered = new Map();
+  function recover(item, feed) {
+    if (typeof item?.title !== "string" || !item.title.trim() || typeof item.url !== "string" ||
+        matches(item, feed) || !safeUrl(item.url) || isForumPost(item, feed) || isForumPost(item)) return;
+    const original = item.topic && item.topic !== "videos" ? item.topic : classifyItem(item, feed);
+    const topic = isLowPriority(feed) || isLowPriority(item) ? "shelf" : original;
+    recovered.set(item.url, { ...item, topic, video: false, source: feed?.name || item.source,
+      feed_url: feed?.feed_url || item.feed_url });
+  }
+  for (const feed of feeds) {
+    if (!Array.isArray(feed.items) || videoSource(feed)) continue;
+    for (const item of feed.items) {
+      if (item?.video === true) recover(item, feed);
+    }
+  }
+  if (Array.isArray(page.videos)) {
+    for (const item of page.videos) recover(item, byName.get(item?.source));
+  }
+  if (!recovered.size) return aggregate;
+  const shelf = Array.isArray(page.shelf) ? page.shelf : [];
+  for (const group of [...page.groups, { items: shelf }]) {
+    if (!Array.isArray(group?.items)) continue;
+    for (const item of group.items) recovered.delete(item?.url);
+  }
+  if (!recovered.size) return aggregate;
+  const cards = [...recovered.values()];
+  const groups = TOPIC_GROUPS.map(topic => {
+    const group = page.groups.find(group => group?.id === topic.id);
+    const extra = cards.filter(item => item.topic === topic.id);
+    if (!extra.length) return group;
+    const existing = Array.isArray(group?.items) ? group.items.filter(Boolean) : [];
+    return { ...topic, items: selectTopicItems([...existing, ...extra]) };
+  }).filter(Boolean);
+  const notes = cards.filter(item => item.topic === "shelf");
+  return { ...aggregate, page: { ...page, groups,
+    shelf: notes.length ? dedupeItems([...shelf, ...notes].sort(compareItems)).slice(0, 18) : shelf } };
+}
+
 export function topicItems(feeds, topicId) {
   const pool = [];
   for (const feed of feeds || []) {
     if (isLowPriority(feed)) continue;
     const items = prepareFeedItems(feed);
     for (const item of items) {
-      if (item.video ?? isVideo(item, feed)) continue;
       const topic = item.topic || classifyItem(item, feed);
-      if (topic === "shelf" || topic !== topicId) continue;
+      if (topic === "shelf" || topic !== topicId || isVideo(item, feed)) continue;
       pool.push({
         ...item,
         topic,
@@ -1074,6 +1102,10 @@ export function topicItems(feeds, topicId) {
       });
     }
   }
+  return selectTopicItems(pool);
+}
+
+function selectTopicItems(pool) {
   pool.sort(compareItems);
   const unique = dedupeItems(pool);
   const picked = [];
@@ -1097,7 +1129,7 @@ export function shelfItems(feeds) {
   const pool = [];
   for (const feed of feeds || []) {
     const low = isLowPriority(feed);
-    for (const item of prepareFeedItems(feed).filter(item => !(item.video ?? isVideo(item, feed))).slice(0, 4)) {
+    for (const item of prepareFeedItems(feed).filter(item => !isVideo(item, feed)).slice(0, 4)) {
       const topic = item.topic || classifyItem(item, feed);
       if (!low && topic !== "shelf") continue;
       pool.push({
@@ -1212,6 +1244,7 @@ export function renderFeedsPage(catalog, aggregate) {
     ? "Updating. Headlines are stored hourly and this page does not fetch sources when you open it."
     : "Updated hourly. Last refresh: " + refreshed + "." + staleNote;
   const { matches, videos } = videoIndex(aggregate);
+  aggregate = restoreEnclosureStories(aggregate, matches);
   const prepared = aggregate.page && Array.isArray(aggregate.page.groups);
   const grouped = prepared
     ? aggregate.page.groups
