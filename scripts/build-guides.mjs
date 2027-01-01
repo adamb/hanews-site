@@ -1,3 +1,4 @@
+import { icon } from "../functions/_icons.js";
 // Run node scripts/build-guides.mjs after adding a guide or daily brief.
 import { contentStyle, footer, masthead, mastheadAssets } from "../functions/_masthead.js";
 import { guideMetadata, briefHeadline } from "./guide-metadata.mjs";
@@ -68,7 +69,7 @@ const anchor = name => name.toLowerCase().replace(/[^a-z]+/g, "-");
 function thumbnail(guide) {
   if (guide.image) return `<img src="${esc(guide.image)}" alt="" loading="lazy" decoding="async">`;
   if (!guide.skippedImage) return "";
-  return '<span class="guide-art" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H3Z M9 21v-8h6v8"/></svg></span>';
+  return `<span class="guide-art" aria-hidden="true">${icon("home")}</span>`;
 }
 const index = Object.keys(topics).map(name => {
   const entries = guides.filter(g => g.topic === name);

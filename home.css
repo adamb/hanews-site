@@ -48,8 +48,9 @@ h1 svg { color: var(--accent) }
 #theme { display: grid; background: var(--soft) }
 #menu { display: none }
 #theme svg,#menu svg { width: 22px; height: 22px }
-#theme:not([aria-pressed=true]) svg:last-child,#theme[aria-pressed=true] svg:first-child,
-#menu[aria-expanded=false] svg:last-child,#menu[aria-expanded=true] svg:first-child { display: none }
+/* Cached mastheads have one icon per button. Keep it visible in either state. */
+#theme:not([aria-pressed=true]) svg:nth-child(2),#theme[aria-pressed=true] svg:first-child:not(:only-child),
+#menu[aria-expanded=false] svg:nth-child(2),#menu[aria-expanded=true] svg:first-child:not(:only-child) { display: none }
 .primary { border-radius: 7px; background: var(--accent); color: var(--contrast); padding: 11px 17px; font-weight: 700; justify-content: center }
 main.wrap { padding: 28px 0 }
 .story, .copy, .spread > * { min-width: 0 }

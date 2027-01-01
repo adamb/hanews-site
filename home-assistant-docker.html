@@ -9,11 +9,11 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Home Assistant Docker: the container install, step by step (2026)", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/home-assistant-docker"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can I install add-ons (apps) in Home Assistant Container?", "acceptedAnswer": {"@type": "Answer", "text": "No. Home Assistant's installation docs state that the Container install type does not have access to apps (formerly called add-ons). If you want the app store, Home Assistant recommends Home Assistant OS instead."}}, {"@type": "Question", "name": "Does Home Assistant Docker work on Docker Desktop for Mac or Windows?", "acceptedAnswer": {"@type": "Answer", "text": "No. The official docs are explicit: Docker Desktop will not work, you must use Docker Engine. That means a Linux host, or a Linux virtual machine."}}, {"@type": "Question", "name": "How do I update Home Assistant when I run it in Docker?", "acceptedAnswer": {"@type": "Answer", "text": "Pull the same stable tag again, stop and remove the container, then start a new one from the updated image. With compose it is docker compose pull followed by docker compose up -d. Your config lives in the mounted /config volume, so it survives the swap."}}, {"@type": "Question", "name": "How do I pass a Zigbee or Z-Wave USB stick into the Home Assistant container?", "acceptedAnswer": {"@type": "Answer", "text": "Map the device node into the container with --device /dev/ttyUSB0:/dev/ttyUSB0 on the command line, or a devices: list in compose. The user running the container needs read and write permission on that /dev/tty node."}}, {"@type": "Question", "name": "Do I need a mini PC to run Home Assistant Docker, or will a Raspberry Pi do?", "acceptedAnswer": {"@type": "Answer", "text": "Either works, because Container needs an existing OS rather than specific hardware. Home Assistant's own docs recommend flashing Home Assistant OS onto your own hardware, and offer the container or virtual machine path for people who already run Linux, macOS or Windows hosts."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20270101a">
-<link rel="stylesheet" href="/guides.css?v=20270101a">
+<link rel="stylesheet" href="/home.css?v=20270101b">
+<link rel="stylesheet" href="/guides.css?v=20270101b">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20270101a" defer></script>
-<link rel="stylesheet" href="/content.css?v=20270101a">
+<script src="/home.js?v=20270101b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>

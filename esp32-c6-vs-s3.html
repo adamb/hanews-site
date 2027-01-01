@@ -9,11 +9,11 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "ESP32-C6 vs ESP32-S3: which chip for ESPHome and Matter (2026)", "datePublished": "2026-11-13", "dateModified": "2026-11-13", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/esp32-c6-vs-s3"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does the ESP32-C6 work with Thread and Matter in ESPHome?", "acceptedAnswer": {"@type": "Answer", "text": "Thread, yes: the C6 has a native 802.15.4 radio, and ESPHome's OpenThread component can put a C6 device on your Thread network. Matter, no: ESPHome devices talk to Home Assistant over ESPHome's own API, not Matter. To build a Matter device on a C6 you use Espressif's own Matter SDK instead of ESPHome."}}, {"@type": "Question", "name": "Can the ESP32-S3 run Thread or Zigbee?", "acceptedAnswer": {"@type": "Answer", "text": "No. The ESP32-S3 has Wi-Fi and Bluetooth LE only, with no 802.15.4 radio, so it cannot run Thread or Zigbee natively. An S3 device joins Matter over Wi-Fi, if at all."}}, {"@type": "Question", "name": "Which ESP32 is better for camera projects — C6 or S3?", "acceptedAnswer": {"@type": "Answer", "text": "The S3. It has a DVP camera interface with the image sensor clock up to 40 MHz, plus vector instructions for on-device processing. The C6 has no camera interface."}}, {"@type": "Question", "name": "Is the ESP32-C6 good for voice assistants?", "acceptedAnswer": {"@type": "Answer", "text": "Not really. Espressif positions the S3 (dual-core LX7 up to 240 MHz, vector instructions) as the AI and voice chip, and ESPHome Voice Assistant-class hardware uses S3-class audio pipelines."}}, {"@type": "Question", "name": "Which ESP32 should I use for an ESPHome device on a Thread network?", "acceptedAnswer": {"@type": "Answer", "text": "The ESP32-C6. It is the ESPHome chip with a native Thread radio; the S3 has no 802.15.4 radio at all."}}, {"@type": "Question", "name": "Does ESPHome support the ESP32-C6?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. ESPHome's esp32 component supports the C6; set variant: esp32c6 in your YAML and a standard ESP-IDF devkit board is filled in for you."}}]}]}</script>
 <!-- Shared assets -->
-<link rel="stylesheet" href="/home.css?v=20270101a">
-<link rel="stylesheet" href="/guides.css?v=20270101a">
+<link rel="stylesheet" href="/home.css?v=20270101b">
+<link rel="stylesheet" href="/guides.css?v=20270101b">
 <script src="/ga.js" defer></script>
-<script src="/home.js?v=20270101a" defer></script>
-<link rel="stylesheet" href="/content.css?v=20270101a">
+<script src="/home.js?v=20270101b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101b">
 <script src="/subscribe.js" defer></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>

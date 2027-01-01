@@ -64,7 +64,7 @@ test("HTML and text filter unsafe stories, deduplicate, and follow topic order",
   feed.page.groups.find(g => g.id === "home-assistant").items.unshift(
     item("Zigbee bridge"), item("Z‑Wave bridge"), item("Z Wave"), item("ZWave"),
     item("sidelined", { source: "<low>" }), item("bad", { url: "javascript:alert(1)" }),
-    item('<script>"&', { source: "<source>", excerpt: "<em>unsafe</em>", url: origin + '/?a=1&b="x"' }),
+    item('<script>"&', { source: "<source>", image: origin + "/unique.jpg", excerpt: "<em>unsafe</em>", url: origin + '/?a=1&b="x"' }),
     item("insecure", { image: "http://example.test/image" })
   );
   const { html, text, subject } = buildDraft(feed, now);
@@ -669,4 +669,12 @@ test("daily and Sunday picks exclude discussions from both old page groups and d
   assert.deepEqual(buildDraft(snapshot, now).urls, [official.url]);
   assert.deepEqual(buildDraft(snapshot, sunday).urls, [official.url]);
   assert.deepEqual(buildDraft({}, sunday, new Set(), history).urls, []);
+});
+
+test("pre-refresh drafts skip reused artwork while keeping unique article cards", () => {
+  const image = origin + "/posts/sensors/og-image.png";
+  const items = [item("Episode one"), item("Episode two"), item("Sensors", { image })];
+  const draft = buildDraft({ page: { groups: [{ id: "diy", items }] } }, now);
+  assert.ok(draft.html.includes(image));
+  assert.doesNotMatch(draft.html, /photo\.jpg/);
 });

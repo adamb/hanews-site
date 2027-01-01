@@ -96,3 +96,13 @@ test("stored structured data and existing heading classes survive wrapping", () 
   assert.doesNotMatch(html, /legacy\(\)|<[^>]*\sclass=[^>]*\sclass=/);
   assert.match(html, /<h2 class="topic-title rule" id="diy-h">/);
 });
+
+test("missing v3 HTML renders stored stories and ignores the old cached document", async () => {
+  const kv = new Map([["feeds:aggregate", aggregate], ["feeds:html:v2", "<html>old monogram</html>"]]);
+  const loaded = await loadFeeds({ SUBSCRIBERS: { get: key => kv.get(key) } }, catalog);
+  assert.equal(loaded.cache, "kv");
+  const html = renderFeedsLayout(catalog, loaded.aggregate, loaded.html);
+  checkShell(html);
+  assert.ok(html.includes(item.url) && html.includes(item.image));
+  assert.doesNotMatch(html, /old monogram/);
+});

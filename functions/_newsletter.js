@@ -1,7 +1,7 @@
 import { featured } from "../data/guides.mjs";
 import { isForumPost } from "./_forums.js";
 import { industry, practical } from "./_editorial.js";
-import { esc, formatDateline, isLowPriority, readFeedsKv, safeImageUrl } from "./_feeds.js";
+import { esc, filterStoryImages, formatDateline, isLowPriority, readFeedsKv, safeImageUrl } from "./_feeds.js";
 import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
 
 const timeZone = "America/Puerto_Rico";
@@ -60,7 +60,7 @@ function leadImage(value) {
   if (!image) return "";
   const { hostname, pathname } = new URL(image);
   if (/^(avatars\d*\.githubusercontent|opengraph\.githubassets)\./i.test(hostname) ||
-      /(?:^|[./_-])(?:logos?|banner|social-card|daily-og|og-image)(?:[./_-]|$)/i.test(pathname) ||
+      /(?:^|[./_-])(?:logos?|banner|daily-og)(?:[./_-]|$)/i.test(pathname) ||
       /\/(?:user_avatar|avatars?|emoji|emojis)\/|\.(?:webp|avif)$/i.test(pathname)) return "";
   return image;
 }
@@ -231,7 +231,7 @@ function storyRecord(item) {
 export function buildDraft(aggregate, now = new Date(), previous = new Set(), history = {}, forceWeekly = false) {
   const localDate = localClock(now).date;
   const week = roundupWeek(localDate, forceWeekly);
-  const pool = feedStories(aggregate, now, previous, week);
+  const pool = feedStories(filterStoryImages(aggregate), now, previous, week);
   const sections = week ? weeklySections(pool, history, week) : dailySections(pool);
   const stories = sections.flatMap(section => section.items.map(item =>
     storyRecord({ ...item, top: week ? item.top : section.featured })
@@ -328,7 +328,7 @@ function serializeHistory(history) {
 
 async function prepareDraft(env, now, forceWeekly = false) {
   const [aggregate, stored] = await Promise.all([
-    readFeedsKv(env), readRecord(env.SUBSCRIBERS, "newsletter:history"),
+    readFeedsKv(env).then(filterStoryImages), readRecord(env.SUBSCRIBERS, "newsletter:history"),
   ]);
   const { date } = localClock(now);
   const history = {};
