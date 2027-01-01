@@ -74,6 +74,7 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
   assert.equal(aggregate.imagesFiltered, true);
   const storedChannel = aggregate.feeds.find(feed => feed.feed_url === channel.feed_url);
   assert.equal(storedChannel.medium, "youtube");
+  assert.deepEqual(storedChannel.items.map(item => item.title), ["Project tour full"]);
   assert.equal(storedChannel.items[0].video, true);
   assert.deepEqual(aggregate.page.videos.map(item => item.title), ["Project tour full"]);
   assert.doesNotMatch(html, /Project tour #Shorts/);

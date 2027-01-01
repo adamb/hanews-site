@@ -425,14 +425,14 @@ async function fetchRss(feed, base, opts) {
         return { ...base, error: "HTTP " + res.status };
       }
       const xml = await readText(res, MAX_BYTES);
-      const parsed = parseFeed(xml, feed.feed_url);
+      const parsed = parseFeed(xml, feed.feed_url, feed);
       if (!parsed.ok) return { ...base, error: parsed.error || "not a feed" };
       return {
         ...base,
         ok: true,
         error: null,
         lastOkAt: base.fetchedAt,
-        items: parsed.items.slice(0, keepCount(feed)),
+        items: parsed.items,
       };
     } catch (err) {
       return { ...base, error: fetchError(err) };
@@ -611,7 +611,8 @@ function excerptFromSelftext(raw) {
   return clip(plain, 300);
 }
 
-export function parseFeed(xml, base) {
+export function parseFeed(xml, base, feed = { feed_url: base }) {
+  const youtube = videoSource(feed);
   const text = String(xml || "").replace(/^\uFEFF/, "");
   if (!isFeedDocument(text)) return { ok: false, error: "not a feed", items: [] };
   const entries = extractBlocks(text, "entry");
@@ -620,13 +621,14 @@ export function parseFeed(xml, base) {
   const seen = new Set();
   for (const block of blocks) {
     const item = parseItem(block, base);
-    if (!item || seen.has(item.url)) continue;
+    if (!item || seen.has(item.url) || (youtube && excludedVideo(item))) continue;
     seen.add(item.url);
     items.push(item);
-    if (items.length >= PARSE_ITEMS) break;
+    // YouTube can return 15 uploads. Rank all eligible entries before storing the newest.
+    if (!youtube && items.length >= PARSE_ITEMS) break;
   }
   items.sort(compareItems);
-  return { ok: true, error: null, items: items.slice(0, KEEP_ITEMS) };
+  return { ok: true, error: null, items: items.slice(0, keepCount(feed)) };
 }
 
 function parseItem(block, base) {
