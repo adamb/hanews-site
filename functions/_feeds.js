@@ -5,6 +5,7 @@
 // subscriber records from this file.
 
 import { isForumPost, qualifiesForForum, showcaseCategory } from "./_forums.js";
+import { excludedRadio } from "./_editorial.js";
 import { TOPIC_GROUPS, classifyItem } from "./feed-topics.js";
 
 export const USER_AGENT = "HANewsBot/1.0 (+https://hanews.org/feeds)";
@@ -67,10 +68,10 @@ export function capAggregate(aggregate, maxBytes = AGGREGATE_MAX_BYTES) {
   const dropOne = (lists, lowOnly) => {
     let target = null;
     for (const feed of lists) {
-      if (!feed.items || !feed.items.length) continue;
+      if (!Array.isArray(feed?.items) || !feed.items.length) continue;
       if (lowOnly && !isLowPriority(feed)) continue;
       const oldest = feed.items[feed.items.length - 1];
-      if (!target || String(oldest.date || "") < String(target.items[target.items.length - 1].date || "")) {
+      if (!target || String(oldest?.date || "") < String(target.items[target.items.length - 1]?.date || "")) {
         target = feed;
       }
     }
@@ -78,14 +79,17 @@ export function capAggregate(aggregate, maxBytes = AGGREGATE_MAX_BYTES) {
     size -= bytes(target.items.pop()) + (target.items.length ? 1 : 0);
     return true;
   };
-  while (size > maxBytes && dropOne(feeds, true)) {}
-  while (size > maxBytes && dropOne(feeds, false)) {}
+  // Showcase items have no prepared copy. Preserve them until all other lists run out.
+  const ordinary = feeds.filter(feed => !showcaseCategory(feed));
+  while (size > maxBytes && dropOne(ordinary, true)) {}
+  while (size > maxBytes && dropOne(ordinary, false)) {}
   // Unusually large URLs could exhaust the budget even without raw items.
   if (size > maxBytes && aggregate.page) {
     const { groups, videos, shelf } = aggregate.page;
-    const lists = [...groups, { items: videos }, { items: shelf }];
+    const lists = [...(Array.isArray(groups) ? groups : []), { items: videos }, { items: shelf }];
     while (size > maxBytes && dropOne(lists, false)) {}
   }
+  while (size > maxBytes && dropOne(feeds, false)) {}
   if (size > maxBytes) throw new Error("Feed metadata exceeds aggregate size limit");
   return aggregate;
 }
@@ -804,6 +808,9 @@ export function filterStoryImages(aggregate) {
       ...page, groups: page.groups.map(group => cleanGroup(group, item => clean(item, null, group.id))),
     };
   }
+  if (Array.isArray(page?.videos)) {
+    result.page = { ...result.page, videos: page.videos.map(item => clean(item, null, "videos")) };
+  }
   for (const copies of byImage.values()) {
     if (copies.length > 1 && sharedByStories(copies)) {
       for (const item of copies) item.image = "";
@@ -865,7 +872,7 @@ export function sectionItems(feeds, category, opts = {}) {
     for (const feed of feeds || []) {
       if (feed.category !== category) continue;
       if (isLowPriority(feed) !== low) continue;
-      const items = prepareFeedItems(feed).slice(0, perSource);
+      const items = prepareFeedItems(feed).filter(item => !isVideo(item, feed)).slice(0, perSource);
       for (const item of items) {
         pool.push({
           ...item,
@@ -907,7 +914,7 @@ export function noisyTitle(feedUrl, title) {
   return false;
 }
 
-export function dedupeItems(items, limit = Infinity) {
+export function dedupeItems(items) {
   const kept = [];
   for (const item of items) {
     const idx = kept.findIndex(
@@ -915,7 +922,6 @@ export function dedupeItems(items, limit = Infinity) {
     );
     if (idx === -1) {
       kept.push(item);
-      if (kept.length >= limit) break;
       continue;
     }
     if (isReleaseFeed(kept[idx]) && !isReleaseFeed(item)) kept[idx] = item;
@@ -980,33 +986,54 @@ export function isVideo(item, feed) {
 
 // Older prepared cards may only have a source name. Recover videos from
 // both the raw feeds and the cards until the hourly snapshot is replaced.
-export function videoIndex(aggregate) {
-  const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds : [];
+export function videoIndex(aggregate, { forDraft = false } = {}) {
+  const valid = value => value && typeof value === "object" && !Array.isArray(value);
+  const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds.filter(valid) : [];
   const sources = new Set(feeds.filter(videoSource).map(feed => feed.name).filter(Boolean));
+  const low = new Set(feeds.filter(isLowPriority).map(feed => feed.name).filter(Boolean));
   const videoUrls = new Set();
   const matches = (item, feed) => videoUrls.has(item?.url) || sources.has(item?.source) || isVideo(item, feed);
-  if (Array.isArray(aggregate?.page?.videos)) {
-    for (const item of aggregate.page.videos) videoUrls.add(item.url);
-    return { matches, videos: aggregate.page.videos };
+  const pool = [];
+  function add(item, feed) {
+    if (!valid(item) || !item.url) return;
+    videoUrls.add(item.url);
+    if (!item.title || isForumPost(item, feed) || isLowPriority(feed) || isLowPriority(item) ||
+        low.has(item.source) || excludedRadio.test(item.title)) return;
+    pool.push(feed ? { ...item, source: feed.name, feed_url: feed.feed_url } : item);
   }
 
-  const pool = [];
-  for (const feed of feeds) {
-    if (!Array.isArray(feed?.items)) continue;
-    for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(Boolean) })) {
-      if (!isVideo(item, feed)) continue;
-      videoUrls.add(item.url);
-      pool.push({ ...item, source: feed.name, feed_url: feed.feed_url });
+  const stored = aggregate?.page?.videos;
+  if (Array.isArray(stored)) {
+    for (const item of stored) add(item);
+  }
+  // Drafts rank the full candidate pool after history and editorial exclusions.
+  if (forDraft || !Array.isArray(stored)) {
+    for (const feed of feeds) {
+      if (!Array.isArray(feed.items)) continue;
+      for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(valid) })) {
+        if (isVideo(item, feed)) add(item, feed);
+      }
+    }
+    const groups = Array.isArray(aggregate?.page?.groups) ? aggregate.page.groups : [];
+    for (const group of [...groups, { items: aggregate?.page?.shelf }]) {
+      if (!Array.isArray(group?.items)) continue;
+      for (const item of group.items) {
+        if (valid(item) && matches(item)) add(item);
+      }
     }
   }
-  const groups = Array.isArray(aggregate?.page?.groups) ? aggregate.page.groups : [];
-  for (const group of [...groups, { items: aggregate?.page?.shelf }]) {
-    if (!Array.isArray(group?.items)) continue;
-    for (const item of group.items) {
-      if (item && matches(item) && !isForumPost(item)) pool.push(item);
-    }
+  if (forDraft) return { matches, videos: pool };
+
+  const videos = [];
+  const counts = new Map();
+  for (const item of pool.sort(compareItems)) {
+    const count = counts.get(item.source) || 0;
+    if (count >= 3 || videos.some(other => other.url === item.url || nearDuplicate(other, item))) continue;
+    counts.set(item.source, count + 1);
+    videos.push(item);
+    if (videos.length === 60) break;
   }
-  return { matches, videos: dedupeItems(pool.sort(compareItems), 60) };
+  return { matches, videos };
 }
 
 export function topicItems(feeds, topicId) {
@@ -1151,7 +1178,7 @@ function legacyShelf(feeds) {
 
 // A snapshot from before the catalog change can still list dropped sources.
 function visibleSource(feed) {
-  return !isForumPost(null, feed) || !!showcaseCategory(feed);
+  return feed && typeof feed === "object" && (!isForumPost(null, feed) || !!showcaseCategory(feed));
 }
 
 export function renderFeedsPage(catalog, aggregate) {
@@ -1173,7 +1200,7 @@ export function renderFeedsPage(catalog, aggregate) {
         .map(group => ({ group, items: (group.items || []).filter(item => !isForumPost(item) && !matches(item)) }))
     : [];
   const videoGroup = { id: "videos", name: "Videos" };
-  const tabs = [...grouped, { group: videoGroup, items: videos }]
+  const tabs = (prepared && !aggregate.updating ? [...grouped, { group: videoGroup, items: videos }] : [])
     .filter((entry) => entry.items.length)
     .map(
       (entry) =>
@@ -1275,7 +1302,7 @@ export function renderFeedsPage(catalog, aggregate) {
     " <a href=\"/feeds.opml\">OPML</a></p>\n" +
     (tabs ? "<nav class=\"topic-tabs\" aria-label=\"Topics\">" + tabs + "</nav>\n" : "") +
     sections +
-    renderTopicSection(videoGroup, videos, false) +
+    (aggregate.updating ? "" : renderTopicSection(videoGroup, videos, false)) +
     renderShelf("Release notes &amp; industry", shelf) +
     renderShelf("From the forums", forumItems(feeds)) +
     "        <section class=\"sources-block\" aria-labelledby=\"sources-h\">\n" +
@@ -1310,6 +1337,8 @@ export function renderFeedsPage(catalog, aggregate) {
 
 function renderTopicSection(group, items, updating) {
   if (!items.length && !updating) return "";
+  const unit = group.id === "videos" ? (items.length === 1 ? " video" : " videos")
+    : (items.length === 1 ? " story" : " stories");
   let body;
   if (!items.length) {
     body = "<p class=\"feed-empty\">Updating.</p>";
@@ -1329,7 +1358,7 @@ function renderTopicSection(group, items, updating) {
     "-h\">" +
     esc(group.name) +
     "</h2><span class=\"topic-count\">" +
-    (items.length ? items.length + (items.length === 1 ? " story" : " stories") : "") +
+    (items.length ? items.length + unit : "") +
     "</span></div>" +
     body +
     "</section>"
@@ -1418,6 +1447,7 @@ export function renderFeedsJson(catalog, aggregate) {
     refreshedAt: aggregate.refreshedAt,
     stale: !!aggregate.stale,
     timezone: AST,
+    videos: videoIndex(aggregate).videos.map(publicItem),
     categories: categoriesOf(catalog, feeds).map((name) => ({
       name,
       items: sectionItems(feeds, name).map(publicItem),

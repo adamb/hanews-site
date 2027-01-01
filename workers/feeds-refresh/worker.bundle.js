@@ -5094,6 +5094,9 @@ function classifyItem(item, feed) {
   return SOURCE_DEFAULTS[category] || "smart-home";
 }
 
+// functions/_editorial.js
+var excludedRadio = /zig[\s-]*bee|\bz[\s\p{Pd}]*wave|\b(?:z2m|zha)\b/iu;
+
 // functions/_feeds.js
 var USER_AGENT = "HANewsBot/1.0 (+https://hanews.org/feeds)";
 var FRESH_MS = 60 * 60 * 1e3;
@@ -5142,10 +5145,10 @@ function capAggregate(aggregate, maxBytes = AGGREGATE_MAX_BYTES) {
   const dropOne = (lists, lowOnly) => {
     let target = null;
     for (const feed of lists) {
-      if (!feed.items || !feed.items.length) continue;
+      if (!Array.isArray(feed?.items) || !feed.items.length) continue;
       if (lowOnly && !isLowPriority(feed)) continue;
       const oldest = feed.items[feed.items.length - 1];
-      if (!target || String(oldest.date || "") < String(target.items[target.items.length - 1].date || "")) {
+      if (!target || String(oldest?.date || "") < String(target.items[target.items.length - 1]?.date || "")) {
         target = feed;
       }
     }
@@ -5153,15 +5156,18 @@ function capAggregate(aggregate, maxBytes = AGGREGATE_MAX_BYTES) {
     size -= bytes(target.items.pop()) + (target.items.length ? 1 : 0);
     return true;
   };
-  while (size > maxBytes && dropOne(feeds, true)) {
+  const ordinary = feeds.filter((feed) => !showcaseCategory(feed));
+  while (size > maxBytes && dropOne(ordinary, true)) {
   }
-  while (size > maxBytes && dropOne(feeds, false)) {
+  while (size > maxBytes && dropOne(ordinary, false)) {
   }
   if (size > maxBytes && aggregate.page) {
     const { groups, videos, shelf } = aggregate.page;
-    const lists = [...groups, { items: videos }, { items: shelf }];
+    const lists = [...Array.isArray(groups) ? groups : [], { items: videos }, { items: shelf }];
     while (size > maxBytes && dropOne(lists, false)) {
     }
+  }
+  while (size > maxBytes && dropOne(feeds, false)) {
   }
   if (size > maxBytes) throw new Error("Feed metadata exceeds aggregate size limit");
   return aggregate;
@@ -5740,6 +5746,9 @@ function filterStoryImages(aggregate) {
       groups: page.groups.map((group) => cleanGroup(group, (item) => clean(item, null, group.id)))
     };
   }
+  if (Array.isArray(page?.videos)) {
+    result.page = { ...result.page, videos: page.videos.map((item) => clean(item, null, "videos")) };
+  }
   for (const copies of byImage.values()) {
     if (copies.length > 1 && sharedByStories(copies)) {
       for (const item of copies) item.image = "";
@@ -5810,7 +5819,7 @@ function noisyTitle(feedUrl, title) {
   if (String(feedUrl).includes("connectedhomeip") && /-te\d/i.test(title)) return true;
   return false;
 }
-function dedupeItems(items, limit = Infinity) {
+function dedupeItems(items) {
   const kept = [];
   for (const item of items) {
     const idx = kept.findIndex(
@@ -5818,7 +5827,6 @@ function dedupeItems(items, limit = Infinity) {
     );
     if (idx === -1) {
       kept.push(item);
-      if (kept.length >= limit) break;
       continue;
     }
     if (isReleaseFeed(kept[idx]) && !isReleaseFeed(item)) kept[idx] = item;
@@ -5868,32 +5876,50 @@ function isVideo(item, feed) {
     return false;
   }
 }
-function videoIndex(aggregate) {
-  const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds : [];
+function videoIndex(aggregate, { forDraft = false } = {}) {
+  const valid = (value) => value && typeof value === "object" && !Array.isArray(value);
+  const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds.filter(valid) : [];
   const sources = new Set(feeds.filter(videoSource).map((feed) => feed.name).filter(Boolean));
+  const low = new Set(feeds.filter(isLowPriority).map((feed) => feed.name).filter(Boolean));
   const videoUrls = /* @__PURE__ */ new Set();
   const matches = (item, feed) => videoUrls.has(item?.url) || sources.has(item?.source) || isVideo(item, feed);
-  if (Array.isArray(aggregate?.page?.videos)) {
-    for (const item of aggregate.page.videos) videoUrls.add(item.url);
-    return { matches, videos: aggregate.page.videos };
-  }
   const pool = [];
-  for (const feed of feeds) {
-    if (!Array.isArray(feed?.items)) continue;
-    for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(Boolean) })) {
-      if (!isVideo(item, feed)) continue;
-      videoUrls.add(item.url);
-      pool.push({ ...item, source: feed.name, feed_url: feed.feed_url });
+  function add(item, feed) {
+    if (!valid(item) || !item.url) return;
+    videoUrls.add(item.url);
+    if (!item.title || isForumPost(item, feed) || isLowPriority(feed) || isLowPriority(item) || low.has(item.source) || excludedRadio.test(item.title)) return;
+    pool.push(feed ? { ...item, source: feed.name, feed_url: feed.feed_url } : item);
+  }
+  const stored = aggregate?.page?.videos;
+  if (Array.isArray(stored)) {
+    for (const item of stored) add(item);
+  }
+  if (forDraft || !Array.isArray(stored)) {
+    for (const feed of feeds) {
+      if (!Array.isArray(feed.items)) continue;
+      for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(valid) })) {
+        if (isVideo(item, feed)) add(item, feed);
+      }
+    }
+    const groups = Array.isArray(aggregate?.page?.groups) ? aggregate.page.groups : [];
+    for (const group of [...groups, { items: aggregate?.page?.shelf }]) {
+      if (!Array.isArray(group?.items)) continue;
+      for (const item of group.items) {
+        if (valid(item) && matches(item)) add(item);
+      }
     }
   }
-  const groups = Array.isArray(aggregate?.page?.groups) ? aggregate.page.groups : [];
-  for (const group of [...groups, { items: aggregate?.page?.shelf }]) {
-    if (!Array.isArray(group?.items)) continue;
-    for (const item of group.items) {
-      if (item && matches(item) && !isForumPost(item)) pool.push(item);
-    }
+  if (forDraft) return { matches, videos: pool };
+  const videos = [];
+  const counts = /* @__PURE__ */ new Map();
+  for (const item of pool.sort(compareItems)) {
+    const count = counts.get(item.source) || 0;
+    if (count >= 3 || videos.some((other) => other.url === item.url || nearDuplicate(other, item))) continue;
+    counts.set(item.source, count + 1);
+    videos.push(item);
+    if (videos.length === 60) break;
   }
-  return { matches, videos: dedupeItems(pool.sort(compareItems), 60) };
+  return { matches, videos };
 }
 function topicItems(feeds, topicId) {
   const pool = [];
@@ -6027,7 +6053,7 @@ function legacyShelf(feeds) {
   return pool.slice(0, 18);
 }
 function visibleSource(feed) {
-  return !isForumPost(null, feed) || !!showcaseCategory(feed);
+  return feed && typeof feed === "object" && (!isForumPost(null, feed) || !!showcaseCategory(feed));
 }
 function renderFeedsPage(catalog, aggregate) {
   aggregate = filterStoryImages(aggregate);
@@ -6040,7 +6066,7 @@ function renderFeedsPage(catalog, aggregate) {
   const prepared = aggregate.page && Array.isArray(aggregate.page.groups);
   const grouped = prepared ? aggregate.page.groups.filter((group) => group && group.id !== "community").map((group) => ({ group, items: (group.items || []).filter((item) => !isForumPost(item) && !matches(item)) })) : [];
   const videoGroup = { id: "videos", name: "Videos" };
-  const tabs = [...grouped, { group: videoGroup, items: videos }].filter((entry) => entry.items.length).map(
+  const tabs = (prepared && !aggregate.updating ? [...grouped, { group: videoGroup, items: videos }] : []).filter((entry) => entry.items.length).map(
     (entry) => '<a href="#' + esc(entry.group.id) + '">' + esc(entry.group.name) + "</a>"
   ).join("");
   let sections;
@@ -6062,10 +6088,11 @@ function renderFeedsPage(catalog, aggregate) {
     if (!rows.length) return "";
     return '<h3 class="source-cat">' + esc(category) + '</h3><ul class="sources">' + rows.map(renderSource).join("") + "</ul>";
   }).join("");
-  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Feeds \u2014 HA News</title>\n  <meta name="description" content="Headlines from the Home Assistant, Matter, OpenWrt, ESPHome, LoRaWAN, and smart-home sources HA News follows. Links go to the original. Excerpts are at most 300 characters.">\n  <link rel="canonical" href="https://hanews.org/feeds">\n  <link rel="alternate" type="text/x-opml" title="HA News feeds" href="https://hanews.org/feeds.opml">\n  <meta name="robots" content="index, follow">\n  <link rel="stylesheet" href="/styles.css">\n  <script src="/ga.js" defer></script>\n  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>\n</head>\n<body>\n  <a class="skip" href="#main">Skip to content</a>\n  <div class="topbar" aria-hidden="true"></div>\n  <header class="masthead">\n    <div class="masthead__meta">\n      <span class="dateline">' + esc(formatDateline(/* @__PURE__ */ new Date())) + '</span>\n      <div class="masthead__aside">\n        <span class="masthead__edition">Home automation edition</span>\n        <button type="button" class="signup-trigger">Get the briefing</button>\n      </div>\n    </div>\n    <a class="masthead__brand" href="/" aria-label="Home Assistant News home">Home Assistant News</a>\n    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>\n  </header>\n  <nav class="sectionnav" aria-label="Sections">\n    <div class="sectionnav__inner">\n      <a href="/" class="sectionnav__home">HOME</a>\n      <a href="/ha">HOME ASSISTANT</a>\n      <a href="/matter">MATTER &amp; THREAD</a>\n      <a href="/esphome">ESPHOME</a>\n      <a href="/devices">DEVICES</a>\n      <a href="/energy">ENERGY</a>\n      <a href="/explainers">EXPLAINERS</a>\n      <a href="/feeds" aria-current="page">FEEDS</a>\n      <a href="/about">ABOUT</a>\n    </div>\n  </nav>\n  <main id="main" class="page feeds-page">\n    <div class="sheet">\n      <div class="page-inner wide">\n        <p class="kicker">Outside sources</p>\n        <h1>Feeds</h1>\n        <p class="lede">Headlines from the local-stack sources we follow, grouped by topic. Every link goes to the original. Excerpts are at most 300 characters.</p>\n        <p class="feed-refresh">' + esc(refreshLine) + ' <a href="/feeds.opml">OPML</a></p>\n' + (tabs ? '<nav class="topic-tabs" aria-label="Topics">' + tabs + "</nav>\n" : "") + sections + renderTopicSection(videoGroup, videos, false) + renderShelf("Release notes &amp; industry", shelf) + renderShelf("From the forums", forumItems(feeds)) + '        <section class="sources-block" aria-labelledby="sources-h">\n          <h2 class="kicker" id="sources-h">Sources</h2>\n          <p class="feed-note">The same list a feed reader can import. Each line is the site, the feed, and the last successful check or the error.</p>\n' + sources + '        </section>\n      </div>\n    </div>\n  </main>\n  <footer class="foot">\n    <div class="sheet foot-inner">\n      <span>HA News</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <span>Published weekdays \xB7 Review welcome</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <span>\xA9 2026</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <a href="/advertise">Advertise</a>\n      <p class="host">Hosted target: Cloudflare Pages.</p>\n    </div>\n  </footer>\n' + signupDialog() + '  <script src="/subscribe.js"></script>\n  <script>(function(){var now=Date.now();document.querySelectorAll("time[datetime]").forEach(function(el){var t=Date.parse(el.getAttribute("datetime"));if(!t)return;var d=now-t;if(d<0||d>=864e5)return;if(d<36e5){el.textContent=Math.max(1,Math.round(d/6e4))+" min ago";return;}var h=Math.max(1,Math.round(d/36e5));el.textContent=h+(h===1?" hour ago":" hours ago");});})();</script>\n</body>\n</html>\n';
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Feeds \u2014 HA News</title>\n  <meta name="description" content="Headlines from the Home Assistant, Matter, OpenWrt, ESPHome, LoRaWAN, and smart-home sources HA News follows. Links go to the original. Excerpts are at most 300 characters.">\n  <link rel="canonical" href="https://hanews.org/feeds">\n  <link rel="alternate" type="text/x-opml" title="HA News feeds" href="https://hanews.org/feeds.opml">\n  <meta name="robots" content="index, follow">\n  <link rel="stylesheet" href="/styles.css">\n  <script src="/ga.js" defer></script>\n  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>\n</head>\n<body>\n  <a class="skip" href="#main">Skip to content</a>\n  <div class="topbar" aria-hidden="true"></div>\n  <header class="masthead">\n    <div class="masthead__meta">\n      <span class="dateline">' + esc(formatDateline(/* @__PURE__ */ new Date())) + '</span>\n      <div class="masthead__aside">\n        <span class="masthead__edition">Home automation edition</span>\n        <button type="button" class="signup-trigger">Get the briefing</button>\n      </div>\n    </div>\n    <a class="masthead__brand" href="/" aria-label="Home Assistant News home">Home Assistant News</a>\n    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>\n  </header>\n  <nav class="sectionnav" aria-label="Sections">\n    <div class="sectionnav__inner">\n      <a href="/" class="sectionnav__home">HOME</a>\n      <a href="/ha">HOME ASSISTANT</a>\n      <a href="/matter">MATTER &amp; THREAD</a>\n      <a href="/esphome">ESPHOME</a>\n      <a href="/devices">DEVICES</a>\n      <a href="/energy">ENERGY</a>\n      <a href="/explainers">EXPLAINERS</a>\n      <a href="/feeds" aria-current="page">FEEDS</a>\n      <a href="/about">ABOUT</a>\n    </div>\n  </nav>\n  <main id="main" class="page feeds-page">\n    <div class="sheet">\n      <div class="page-inner wide">\n        <p class="kicker">Outside sources</p>\n        <h1>Feeds</h1>\n        <p class="lede">Headlines from the local-stack sources we follow, grouped by topic. Every link goes to the original. Excerpts are at most 300 characters.</p>\n        <p class="feed-refresh">' + esc(refreshLine) + ' <a href="/feeds.opml">OPML</a></p>\n' + (tabs ? '<nav class="topic-tabs" aria-label="Topics">' + tabs + "</nav>\n" : "") + sections + (aggregate.updating ? "" : renderTopicSection(videoGroup, videos, false)) + renderShelf("Release notes &amp; industry", shelf) + renderShelf("From the forums", forumItems(feeds)) + '        <section class="sources-block" aria-labelledby="sources-h">\n          <h2 class="kicker" id="sources-h">Sources</h2>\n          <p class="feed-note">The same list a feed reader can import. Each line is the site, the feed, and the last successful check or the error.</p>\n' + sources + '        </section>\n      </div>\n    </div>\n  </main>\n  <footer class="foot">\n    <div class="sheet foot-inner">\n      <span>HA News</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <span>Published weekdays \xB7 Review welcome</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <span>\xA9 2026</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <a href="/advertise">Advertise</a>\n      <p class="host">Hosted target: Cloudflare Pages.</p>\n    </div>\n  </footer>\n' + signupDialog() + '  <script src="/subscribe.js"></script>\n  <script>(function(){var now=Date.now();document.querySelectorAll("time[datetime]").forEach(function(el){var t=Date.parse(el.getAttribute("datetime"));if(!t)return;var d=now-t;if(d<0||d>=864e5)return;if(d<36e5){el.textContent=Math.max(1,Math.round(d/6e4))+" min ago";return;}var h=Math.max(1,Math.round(d/36e5));el.textContent=h+(h===1?" hour ago":" hours ago");});})();</script>\n</body>\n</html>\n';
 }
 function renderTopicSection(group, items, updating) {
   if (!items.length && !updating) return "";
+  const unit = group.id === "videos" ? items.length === 1 ? " video" : " videos" : items.length === 1 ? " story" : " stories";
   let body;
   if (!items.length) {
     body = '<p class="feed-empty">Updating.</p>';
@@ -6074,7 +6101,7 @@ function renderTopicSection(group, items, updating) {
     const rest = items.slice(1).map((item) => renderCard(item, "tile")).join("");
     body = '<div class="topic-grid">' + lead + rest + "</div>";
   }
-  return '<section class="topic-sec" id="' + esc(group.id) + '" aria-labelledby="' + esc(group.id) + '-h"><div class="topic-head"><h2 id="' + esc(group.id) + '-h">' + esc(group.name) + '</h2><span class="topic-count">' + (items.length ? items.length + (items.length === 1 ? " story" : " stories") : "") + "</span></div>" + body + "</section>";
+  return '<section class="topic-sec" id="' + esc(group.id) + '" aria-labelledby="' + esc(group.id) + '-h"><div class="topic-head"><h2 id="' + esc(group.id) + '-h">' + esc(group.name) + '</h2><span class="topic-count">' + (items.length ? items.length + unit : "") + "</span></div>" + body + "</section>";
 }
 function renderCard(item, variant) {
   const image = safeImageUrl(item.image || "");

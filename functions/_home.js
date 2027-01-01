@@ -71,7 +71,7 @@ function collect(aggregate) {
   })).filter(group => group.items.length);
   const stories = groups.flatMap(group => group.items).sort(newest);
   for (const item of videos) add(item, "videos");
-  groups.push({ id: "videos", name: "Videos", items: buckets.get("videos").sort(newest) });
+  if (buckets.get("videos").length) groups.push({ id: "videos", name: "Videos", items: buckets.get("videos").sort(newest) });
   const forums = forumItems(aggregate.feeds).map(item => ({
     ...item, topic: "forums", date: Date.parse(item.date) || 0,
   }));
@@ -174,13 +174,18 @@ function shelf(title, items) {
   return items.length ? `<details class="shelf"><summary>${esc(title)} <small>${items.length}</small></summary>${items.map(i => card(i, "note")).join("")}</details>` : "";
 }
 
-export function renderHome(aggregate, filter = "", data = collect(aggregate)) {
+function view(data, filter) {
   const group = data.groups.find(g => g.id === filter);
-  const selected = group?.id || "";
-  const stories = group?.items || data.stories;
+  if (filter === "videos" && !group) return { selected: filter, stories: [] };
+  return { selected: group?.id || "", stories: group?.items || data.stories };
+}
+
+export function renderHome(aggregate, filter = "", data = collect(aggregate)) {
+  const { selected, stories } = view(data, filter);
   const updated = Date.parse(aggregate.refreshedAt) ?
     `<span class="updated">Updated ${esc(formatAst(aggregate.refreshedAt, false))}</span>` : "";
-  const content = !stories.length ? `${filters(data, selected)}<h2>Stories are updating</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>${ourGuides}${signup()}`
+  const message = selected === "videos" ? "No videos are available right now" : "Stories are updating";
+  const content = !stories.length ? `${data.groups.length ? filters(data, selected) : ""}<h2>${message}</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>${ourGuides}${signup()}`
     : magazine(data, selected, stories);
   return `<!doctype html>
 <html lang="en"><head>
@@ -211,8 +216,9 @@ export async function home({ env, request }) {
     const url = new URL(request.url);
     const aggregate = await readFeedsKv(env) || { feeds: [] };
     const data = collect(aggregate);
-    const html = method === "HEAD" ? "" : renderHome(aggregate, url.searchParams.get("topic"), data);
-    return respond(html, data.stories.length > 0);
+    const filter = url.searchParams.get("topic");
+    const html = method === "HEAD" ? "" : renderHome(aggregate, filter, data);
+    return respond(html, view(data, filter).stories.length > 0);
   } catch {
     console.warn("Home feed unavailable");
     return respond(renderHome({ feeds: [] }), false);
