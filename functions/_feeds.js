@@ -5,7 +5,7 @@
 // subscriber records from this file.
 
 import { isForumPost, qualifiesForForum, showcaseCategory } from "./_forums.js";
-import { excludedRadio } from "./_editorial.js";
+import { excludedRadio, excludedVideo } from "./_editorial.js";
 import { TOPIC_GROUPS, classifyItem } from "./feed-topics.js";
 
 export const USER_AGENT = "HANewsBot/1.0 (+https://hanews.org/feeds)";
@@ -42,8 +42,8 @@ const HOST_LIMIT = {
   "youtube.com": 2,
 };
 const STALE_MS = 48 * 60 * 60 * 1000;
-// Older documents can list articles with embedded clips under Videos.
-export const FEEDS_HTML_KEY = "feeds:html:v5";
+// Older documents can include Shorts and kitchen reviews under Videos.
+export const FEEDS_HTML_KEY = "feeds:html:v6";
 
 export function isArcticShift(feed) {
   const kind = String((feed && (feed.intake || feed.type || feed.format)) || "");
@@ -425,14 +425,14 @@ async function fetchRss(feed, base, opts) {
         return { ...base, error: "HTTP " + res.status };
       }
       const xml = await readText(res, MAX_BYTES);
-      const parsed = parseFeed(xml, feed.feed_url);
+      const parsed = parseFeed(xml, feed.feed_url, feed);
       if (!parsed.ok) return { ...base, error: parsed.error || "not a feed" };
       return {
         ...base,
         ok: true,
         error: null,
         lastOkAt: base.fetchedAt,
-        items: parsed.items.slice(0, keepCount(feed)),
+        items: parsed.items,
       };
     } catch (err) {
       return { ...base, error: fetchError(err) };
@@ -611,7 +611,8 @@ function excerptFromSelftext(raw) {
   return clip(plain, 300);
 }
 
-export function parseFeed(xml, base) {
+export function parseFeed(xml, base, feed = { feed_url: base }) {
+  const youtube = videoSource(feed);
   const text = String(xml || "").replace(/^\uFEFF/, "");
   if (!isFeedDocument(text)) return { ok: false, error: "not a feed", items: [] };
   const entries = extractBlocks(text, "entry");
@@ -620,13 +621,14 @@ export function parseFeed(xml, base) {
   const seen = new Set();
   for (const block of blocks) {
     const item = parseItem(block, base);
-    if (!item || seen.has(item.url)) continue;
+    if (!item || seen.has(item.url) || (youtube && excludedVideo(item))) continue;
     seen.add(item.url);
     items.push(item);
-    if (items.length >= PARSE_ITEMS) break;
+    // YouTube can return 15 uploads. Rank all eligible entries before storing the newest.
+    if (!youtube && items.length >= PARSE_ITEMS) break;
   }
   items.sort(compareItems);
-  return { ok: true, error: null, items: items.slice(0, KEEP_ITEMS) };
+  return { ok: true, error: null, items: items.slice(0, keepCount(feed)) };
 }
 
 function parseItem(block, base) {
@@ -991,10 +993,15 @@ export function videoIndex(aggregate, { forDraft = false } = {}) {
   const trimmed = value => typeof value === "string" ? value.trim() : "";
   const matches = (item, feed) => sources.has(item?.source) || isVideo(item, feed);
   const pool = [];
+  let backfill = false;
   function add(item, feed) {
     if (!valid(item) || !trimmed(item.url) || !trimmed(item.title) || !matches(item, feed) ||
         !safeUrl(item.url) || isForumPost(item) || isForumPost(item, feed) ||
         isLowPriority(feed) || isLowPriority(item) || low.has(item.source) || excludedRadio.test(item.title)) return;
+    if (excludedVideo(item)) {
+      backfill = true;
+      return;
+    }
     const card = { ...item, url: item.url.trim(), title: item.title.trim() };
     if (feed) {
       card.source = feed.name;
@@ -1007,8 +1014,9 @@ export function videoIndex(aggregate, { forDraft = false } = {}) {
   if (Array.isArray(stored)) {
     for (const item of stored) add(item);
   }
+  // Refill gaps in older video lists from the same snapshot before applying caps.
   // Drafts rank the full candidate pool after history and editorial exclusions.
-  if (forDraft || !Array.isArray(stored)) {
+  if (forDraft || backfill || !Array.isArray(stored)) {
     for (const feed of feeds) {
       if (!Array.isArray(feed.items)) continue;
       for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(valid) })) {

@@ -5096,6 +5096,24 @@ function classifyItem(item, feed) {
 
 // functions/_editorial.js
 var excludedRadio = /zig[\s-]*bee|\bz[\s\p{Pd}]*wave|\b(?:z2m|zha)\b/iu;
+function isShort({ title, url }) {
+  if (/#shorts?\b/i.test(title)) return true;
+  try {
+    return /\/shorts\//i.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+}
+var kitchenBrand = /\b(?:keurig|nespresso|breville|de['’ ]?longhi|cuisinart|mr\.?[ -]?coffee|ninja[ -]+(?:creami|luxe|dual[ -]?brew))\b/i;
+var appliance = /\b(?:coffee[ -]?(?:makers?|machines?|systems?|grinders?)|espresso|air[ -]?fryers?|instant[ -]?pots?|electric kettles?|ice[ -]?makers?|(?:slow|pressure) cookers?|microwave ovens?)\b/i;
+var kitchenContext = /\b(?:(?:kitchen|countertop|immersion)[ -]+(?:blenders?|toasters?)|kitchen[ -]+gadgets?|toaster ovens?|cooking (?:recipes?|breakfast|lunch|dinner))\b/i;
+var integration = /\b(?:home[ -]?assistant|smart[ -]?home|esphome|esp32|mqtt|automations?|smart[ -]?plugs?|sensors?|robot vacuums?|floor mops?|matter|homekit|node[ -]?red)\b/i;
+var technical = /\b(?:networking|unifi|openwrt|security cameras?|solar|batter(?:y|ies)|energy|diy|home[ -]?lab|docker|proxmox|linux|nas|3d[ -]?print(?:ing|ed|ers?)?|raspberry pi|open[ -]?source)\b/i;
+function excludedVideo(item) {
+  if (isShort(item)) return true;
+  const { title } = item;
+  return (kitchenBrand.test(title) || appliance.test(title) || kitchenContext.test(title)) && !integration.test(title) && !technical.test(title);
+}
 
 // functions/_feeds.js
 var USER_AGENT = "HANewsBot/1.0 (+https://hanews.org/feeds)";
@@ -5124,7 +5142,7 @@ var HOST_LIMIT = {
   "youtube.com": 2
 };
 var STALE_MS = 48 * 60 * 60 * 1e3;
-var FEEDS_HTML_KEY = "feeds:html:v5";
+var FEEDS_HTML_KEY = "feeds:html:v6";
 function isArcticShift(feed) {
   const kind = String(feed && (feed.intake || feed.type || feed.format) || "");
   return kind === "arctic-shift";
@@ -5402,14 +5420,14 @@ async function fetchRss(feed, base, opts) {
         return { ...base, error: "HTTP " + res.status };
       }
       const xml = await readText(res, MAX_BYTES);
-      const parsed = parseFeed(xml, feed.feed_url);
+      const parsed = parseFeed(xml, feed.feed_url, feed);
       if (!parsed.ok) return { ...base, error: parsed.error || "not a feed" };
       return {
         ...base,
         ok: true,
         error: null,
         lastOkAt: base.fetchedAt,
-        items: parsed.items.slice(0, keepCount(feed))
+        items: parsed.items
       };
     } catch (err) {
       return { ...base, error: fetchError(err) };
@@ -5570,7 +5588,8 @@ function excerptFromSelftext(raw) {
   if (plain.length < 20) return "";
   return clip(plain, 300);
 }
-function parseFeed(xml, base) {
+function parseFeed(xml, base, feed = { feed_url: base }) {
+  const youtube = videoSource(feed);
   const text = String(xml || "").replace(/^\uFEFF/, "");
   if (!isFeedDocument(text)) return { ok: false, error: "not a feed", items: [] };
   const entries = extractBlocks(text, "entry");
@@ -5579,13 +5598,13 @@ function parseFeed(xml, base) {
   const seen = /* @__PURE__ */ new Set();
   for (const block of blocks) {
     const item = parseItem(block, base);
-    if (!item || seen.has(item.url)) continue;
+    if (!item || seen.has(item.url) || youtube && excludedVideo(item)) continue;
     seen.add(item.url);
     items.push(item);
-    if (items.length >= PARSE_ITEMS) break;
+    if (!youtube && items.length >= PARSE_ITEMS) break;
   }
   items.sort(compareItems);
-  return { ok: true, error: null, items: items.slice(0, KEEP_ITEMS) };
+  return { ok: true, error: null, items: items.slice(0, keepCount(feed)) };
 }
 function parseItem(block, base) {
   const titleEl = walkElements(block, "title", 1)[0];
@@ -5880,8 +5899,13 @@ function videoIndex(aggregate, { forDraft = false } = {}) {
   const trimmed = (value) => typeof value === "string" ? value.trim() : "";
   const matches = (item, feed) => sources.has(item?.source) || isVideo(item, feed);
   const pool = [];
+  let backfill = false;
   function add(item, feed) {
     if (!valid(item) || !trimmed(item.url) || !trimmed(item.title) || !matches(item, feed) || !safeUrl(item.url) || isForumPost(item) || isForumPost(item, feed) || isLowPriority(feed) || isLowPriority(item) || low.has(item.source) || excludedRadio.test(item.title)) return;
+    if (excludedVideo(item)) {
+      backfill = true;
+      return;
+    }
     const card = { ...item, url: item.url.trim(), title: item.title.trim() };
     if (feed) {
       card.source = feed.name;
@@ -5893,7 +5917,7 @@ function videoIndex(aggregate, { forDraft = false } = {}) {
   if (Array.isArray(stored)) {
     for (const item of stored) add(item);
   }
-  if (forDraft || !Array.isArray(stored)) {
+  if (forDraft || backfill || !Array.isArray(stored)) {
     for (const feed of feeds) {
       if (!Array.isArray(feed.items)) continue;
       for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(valid) })) {

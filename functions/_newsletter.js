@@ -1,6 +1,6 @@
 import { featured } from "../data/guides.mjs";
 import { isForumPost } from "./_forums.js";
-import { excludedRadio, industry, practical } from "./_editorial.js";
+import { excludedRadio, excludedVideo, industry, isShort, practical } from "./_editorial.js";
 import { esc, filterStoryImages, formatDateline, isLowPriority, readFeedsKv, restoreEnclosureStories, safeImageUrl, videoIndex } from "./_feeds.js";
 import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
 
@@ -118,12 +118,16 @@ function feedStories(aggregate, now, previous, week, index, history) {
     if (!Array.isArray(items)) continue;
     for (const item of items) {
       const title = typeof item?.title === "string" ? item.title.trim() : "";
-      if (!title || (id !== "videos" && index.matches(item)) || isForumPost(item) || excludedRadio.test(title) || /#shorts\b/i.test(title) ||
+      if (!title || (id !== "videos" && index.matches(item)) || isForumPost(item) || excludedRadio.test(title) ||
           securityNews.test(title) || announcements.test(title) || industry.test(title) ||
           low.has(item.source) || isLowPriority(item) || item.topic === "shelf") continue;
       const url = storyUrl(item.url);
       const timestamp = Date.parse(item.date) || 0;
-      if (!url || /\/shorts\//i.test(new URL(url).pathname) || timestamp > now.getTime() + 3600000) continue;
+      if (!url || timestamp > now.getTime() + 3600000) continue;
+
+      // Current videos already passed videoIndex. Archived picks may predate the filter.
+      if (revisit && excludedVideo(item)) continue;
+      if (id !== "videos" && isShort(item)) continue;
 
       if (week) {
         if (!timestamp || timestamp > now.getTime()) continue;
