@@ -1,7 +1,7 @@
 import { featured } from "../data/guides.mjs";
 import { isForumPost } from "./_forums.js";
 import { excludedRadio, industry, practical } from "./_editorial.js";
-import { esc, filterStoryImages, formatDateline, isLowPriority, readFeedsKv, safeImageUrl, videoIndex } from "./_feeds.js";
+import { esc, filterStoryImages, formatDateline, isLowPriority, readFeedsKv, restoreEnclosureStories, safeImageUrl, videoIndex } from "./_feeds.js";
 import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
 
 const timeZone = "America/Puerto_Rico";
@@ -88,7 +88,7 @@ function archivedVideos(history, week, { matches, videos }) {
   for (const [day, entries] of Object.entries(history)) {
     if (!roundupDay(day, week)) continue;
     for (const entry of entries) {
-      if (entry.topic !== "videos" && !matches(entry)) continue;
+      if (!matches(entry)) continue;
       const original = current.get(urlKey(entry.url));
       const fallback = day === week.sunday ? week.end : day;
       archived.push({
@@ -272,6 +272,7 @@ export function buildDraft(aggregate, now = new Date(), previous = new Set(), hi
   const week = roundupWeek(localDate, forceWeekly);
   aggregate = filterStoryImages(aggregate);
   const index = videoIndex(aggregate, { forDraft: true });
+  aggregate = restoreEnclosureStories(aggregate, index.matches);
   const pool = feedStories(aggregate, now, previous, week, index, history);
   const news = pool.filter(item => item.id !== "videos");
   const sections = week ? weeklySections(news, history, week, index.matches) : dailySections(news);

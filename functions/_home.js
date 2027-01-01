@@ -6,7 +6,7 @@ import { signup, signupAssets } from "./_signup.js";
 import { featured, recentBriefs } from "../data/guides.mjs";
 import {
   SHORT_CACHE, esc, finish, formatAst, isLowPriority, methodNotAllowed,
-  filterStoryImages, forumItems, prepareFeedItems, readFeedsKv, safeImageUrl, videoIndex,
+  filterStoryImages, forumItems, prepareFeedItems, readFeedsKv, restoreEnclosureStories, safeImageUrl, videoIndex,
 } from "./_feeds.js";
 import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
 
@@ -27,6 +27,7 @@ function storyUrl(value) {
 function collect(aggregate) {
   aggregate = filterStoryImages(aggregate);
   const { videos, matches } = videoIndex(aggregate);
+  aggregate = restoreEnclosureStories(aggregate, matches);
   const buckets = new Map([...topics.keys(), "shelf"].map(id => [id, []]));
   const seen = new Set();
   function add(item, topic, feed) {

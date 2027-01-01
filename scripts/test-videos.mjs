@@ -19,7 +19,7 @@ const legacy = { feeds, page: {
 } };
 const prepared = prepareAggregate({ feeds });
 
-test("classify video hosts, channel feeds and explicit enclosures without counting embeds or audio", () => {
+test("classify video hosts and channel feeds independently of embeds and enclosures", () => {
   for (const path of ["www.youtube.com/watch?v=abc", "m.youtube.com/shorts/abc", "youtu.be/abc",
     "www.youtube-nocookie.com/embed/abc", "player.vimeo.com/video/12"]) {
     assert.ok(isVideo({ url: "https://" + path }, feeds[0]));
@@ -34,7 +34,7 @@ test("classify video hosts, channel feeds and explicit enclosures without counti
     <item><title>Recording</title><link>https://example.org/clip</link>
       <enclosure type="video/mp4" url="https://example.org/a.mp4"/></item>
     </channel></rss>`, "https://example.org/rss");
-  assert.deepEqual(items.map(item => isVideo(item)), [false, true]);
+  assert.deepEqual(items.map(item => isVideo(item)), [false, false]);
   assert.deepEqual(prepared.feeds.flatMap(feed => feed.items.map(item => item.video)), [false, true, true]);
   assert.deepEqual(prepared.page.videos.map(item => item.title), [latest.title, older.title]);
   assert.deepEqual(prepared.page.groups.flatMap(group => group.items.map(item => item.title)), [news.title]);
@@ -122,11 +122,12 @@ test("raw feeds cannot make a weekday draft available during a page outage", asy
 });
 
 test("malformed videos, missing links and forum cards are ignored", () => {
+  const channelCard = { ...latest, source: "Channel" };
   const snapshot = { feeds: [null, 2, ...feeds], page: { videos: [
-    null, "junk", {}, { ...older, source: "Example Forum" }, latest,
+    null, "junk", {}, { ...older, source: "Example Forum" }, channelCard,
   ] } };
   const index = videoIndex(snapshot);
-  assert.deepEqual(index.videos, [latest]);
+  assert.deepEqual(index.videos, [channelCard]);
   assert.equal(index.matches({ title: "Missing link" }), false);
   assert.doesNotMatch(renderFeedsPage({}, snapshot), /Camera setup/);
   assert.match(renderFeedsPage({}, snapshot), /1 video</);
@@ -220,7 +221,7 @@ test("URL-only history recovers a raw channel item beyond the public list as a v
 
 test("a repeated Sunday preview keeps the weekly pick and rejects stale or excluded archive entries", async () => {
   const current = { ...older, source: "Camera channel", topic: "videos" };
-  const stale = { ...latest, source: "Old channel", date: "2026-12-01", topic: "videos" };
+  const stale = { ...latest, url: "https://vimeo.com/789", source: "Old channel", date: "2026-12-01", topic: "videos" };
   const snapshot = { page: { groups: [], videos: [current, stale] } };
   const history = { "2027-01-03": [{ ...current, date: undefined }, { ...stale, date: undefined },
     { ...current, title: "Zigbee review", source: "Radio", url: "https://youtu.be/radio" }] };
@@ -231,7 +232,7 @@ test("a repeated Sunday preview keeps the weekly pick and rejects stale or exclu
 
 test("Sunday revisits Monday's Saturday upload without admitting stale or unpicked videos", () => {
   const picked = { ...older, topic: "videos", date: "2026-12-26T18:00:00Z" };
-  const stale = { ...latest, topic: "videos", date: "2026-12-01T18:00:00Z" };
+  const stale = { ...latest, url: "https://vimeo.com/789", topic: "videos", date: "2026-12-01T18:00:00Z" };
   const unpicked = { ...picked, title: "Weekend tour", url: older.url + "2" };
   const history = { "2026-12-28": [picked, stale] };
   const snapshot = { page: { groups: [], videos: [picked, stale, unpicked] } };
@@ -242,7 +243,7 @@ test("Sunday revisits Monday's Saturday upload without admitting stale or unpick
 
 test("empty archive fields recover the original video metadata and channel limit", () => {
   const original = { ...older, source: "Camera lab", excerpt: "Camera installation" };
-  const other = { ...latest, source: original.source, date: "2026-12-29" };
+  const other = { ...latest, url: "https://vimeo.com/456", source: original.source, date: "2026-12-29" };
   const snapshot = { page: { groups: [], videos: [original, other] } };
   const history = { "2026-12-31": [{ url: original.url, topic: "videos",
     source: "", title: "", image: "", excerpt: "", date: "" }] };
@@ -253,7 +254,7 @@ test("empty archive fields recover the original video metadata and channel limit
   }
 });
 
-test("only plausible stored cards and flagged enclosures register video URLs", () => {
+test("malformed cards and stale flags cannot turn news URLs into video matches", () => {
   const invalid = [
     { ...news, title: "" }, { ...news, title: "  " }, { ...news, title: 42 },
     { ...news, url: " " }, { ...news, url: 42 }, { ...news, source: "Example Forum" },
@@ -265,11 +266,11 @@ test("only plausible stored cards and flagged enclosures register video URLs", (
   const index = videoIndex(snapshot);
   assert.deepEqual(index.videos, []);
   assert.equal(index.matches(news), false);
-  assert.equal(index.matches(latest), true);
+  assert.equal(index.matches(latest), false);
   assert.equal(index.matches({ url: 42 }), false);
   const html = renderHome(snapshot);
   assert.match(html, /Audio episode/);
-  assert.doesNotMatch(html, /Router testing/);
+  assert.match(html, /Router testing/);
 });
 
 test("only named channels count toward video limits", () => {
@@ -299,4 +300,67 @@ test("video history only records parseable dates", () => {
     const [record] = buildDraft(snapshot, friday).stories;
     assert.equal(Object.hasOwn(record, "date"), false);
   }
+});
+
+test("WordPress GIF and demo enclosures remain news before and after the Worker corrects old flags", () => {
+  const articles = [
+    ["SimpleHomelab", "TWIL 2026 Wk49: Cloudflare Full vs Full Strict SSL Mistake",
+      "https://www.simplehomelab.com/cloudflare-full-vs-full-strict/", "https://media.giphy.com/media/example/giphy.mp4"],
+    ["SmartHomeScene", "SwitchBot Lock Ultra Max Review",
+      "https://smarthomescene.com/reviews/switchbot-lock-ultra-max/", "https://smarthomescene.com/uploads/speed-test-max-mode.mp4"],
+  ];
+  const publishers = articles.map(([name, title, url, clip]) => {
+    const feed_url = new URL("/feed/", url).href;
+    const { items } = parseFeed(`<rss><channel><item><title>${title}</title><link>${url}</link>
+      <pubDate>Thu, 31 Dec 2026 14:00:00 GMT</pubDate>
+      <enclosure url="${clip}" type="video/mp4" /></item></channel></rss>`, feed_url);
+    assert.equal(items[0].video, undefined);
+    assert.equal(isVideo(items[0]), false);
+    return { name, feed_url, category: "Home Assistant", items: [{ ...items[0], video: true }] };
+  });
+  const stale = {
+    imagesFiltered: true,
+    feeds: [...publishers, feeds[0]],
+    page: { groups: [], videos: [
+      { ...publishers[0].items[0], source: publishers[0].name, topic: "home-assistant" },
+      { ...older, video: false },
+    ] },
+  };
+  const refreshed = prepareAggregate(stale);
+  assert.deepEqual(refreshed.feeds.slice(0, 2).map(feed => feed.items[0].video), [false, false]);
+  for (const snapshot of [stale, refreshed]) {
+    const index = videoIndex(snapshot);
+    assert.deepEqual(index.videos.map(item => item.url), [older.url]);
+    const [sections, videos] = renderFeedsPage({}, snapshot).split('id="videos"');
+    const json = renderFeedsJson({}, snapshot);
+    assert.deepEqual(json.videos.map(item => item.url), [older.url]);
+    for (const [, title, url] of articles) {
+      assert.equal(index.matches({ title, url }), false);
+      assert.equal(index.matches({ title, url, video: true }), false);
+      assert.ok(renderHome(snapshot).includes(title));
+      assert.ok(!renderHome(snapshot, "videos").includes(title));
+      assert.ok(sections.includes(title) && !videos.includes(title));
+      assert.ok(json.categories.some(category => category.items.some(item => item.url === url)));
+      for (const now of [friday, sunday]) {
+        const draft = buildDraft(snapshot, now);
+        const story = draft.stories.find(item => item.url === url);
+        assert.ok(story && story.topic !== "videos");
+        assert.equal(draft.stories.filter(item => item.url === url).length, 1);
+        assert.deepEqual(draft.stories.filter(item => item.topic === "videos").map(item => item.url), [older.url]);
+      }
+    }
+  }
+});
+
+test("a channel's non-video URL does not classify another publisher's copy as video", () => {
+  const channel = { ...latest, source: "Channel", video: true };
+  const article = { ...latest, source: "Publisher", video: true };
+  const snapshot = { feeds: [feeds[1]], page: {
+    groups: [{ id: "diy", items: [article] }], videos: [channel],
+  } };
+  const index = videoIndex(snapshot);
+  assert.equal(index.matches(channel), true);
+  assert.equal(index.matches(article), false);
+  assert.match(renderHome(snapshot), /Router testing/);
+  assert.deepEqual(buildDraft(snapshot, friday).stories.map(item => item.topic), ["diy"]);
 });
