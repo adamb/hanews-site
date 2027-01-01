@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { capAggregate, filterStoryImages, renderFeedsJson, SHORT_CACHE, videoIndex, isVideo, parseFeed, prepareAggregate, renderFeedsPage } from "../functions/_feeds.js";
+import { capAggregate, filterStoryImages, renderFeedsJson, SHORT_CACHE, videoIndex, isVideo, mergeResults, parseFeed, prepareAggregate, renderFeedsPage } from "../functions/_feeds.js";
 import { home, renderHome } from "../functions/_home.js";
 import { buildDraft, previewDraft } from "../functions/_newsletter.js";
 import { onRequest } from "../functions/videos.js";
@@ -41,12 +41,13 @@ test("classify video hosts and channel feeds independently of embeds and enclosu
 });
 
 test("prepared video list is capped, deduplicated and included in the UTF-8 byte budget", () => {
-  const items = Array.from({ length: 65 }, (_, i) => ({ ...older, title: "Vid " + i, url: older.url + i }));
+  const items = Array.from({ length: 70 }, (_, i) => ({ ...older, title: (i < 5 ? "#short " : "Vid ") + i, url: older.url + i }));
   const snapshot = prepareAggregate({ feeds: items.map((item, i) => ({
     ...feeds[1], name: "Channel " + i, items: [item, item],
   })) });
   assert.equal(new Set(snapshot.page.videos.map(item => item.url)).size, 60);
   assert.equal(snapshot.page.videos.length, 60);
+  assert.ok(snapshot.page.videos.every(item => !item.title.includes("#short")));
   snapshot.feeds[0].items[0].excerpt = "☀".repeat(300);
   const budget = Buffer.byteLength(JSON.stringify(snapshot)) - 100;
   assert.ok(Buffer.byteLength(JSON.stringify(capAggregate(snapshot, budget))) <= budget);
@@ -363,4 +364,56 @@ test("a channel's non-video URL does not classify another publisher's copy as vi
   assert.equal(index.matches(article), false);
   assert.match(renderHome(snapshot), /Router testing/);
   assert.deepEqual(buildDraft(snapshot, friday).stories.map(item => item.topic), ["diy"]);
+});
+
+test("video exclusions use whole words and keep integrations and floor care", () => {
+  const rejected = ["DIY #sHoRt", "Home Assistant #SHORTS!", "Keurig Alta", "Nespresso",
+    "Coffee maker", "Coffee machines", "Espresso", "Air fryer", "Blenders", "Cooking recipes",
+    "Instant Pot", "Toaster", "Kitchen gadgets"];
+  const kept = ["Home Assistant espresso machine automation", "Smart kitchen leak sensor",
+    "Robot vacuum", "Floor mop", "Cookbook server on a homelab", "Router #shortcuts"];
+  for (const title of [...rejected, ...kept]) {
+    const snapshot = { feeds: [{ name: "YouTube: Just A Dad Approved", items: [{ ...older, title }] }] };
+    assert.equal(videoIndex(snapshot).videos.length, Number(kept.includes(title)), title);
+  }
+});
+
+test("old video cards are filtered and backfilled before channel limits without leaking to news", () => {
+  const source = "YouTube: Just A Dad Approved";
+  const items = ["Keurig Alta", "Sensor #short", "Network tour", "Robot vacuum", "Floor mop", "DIY sensor"]
+    .map((title, i) => ({ ...older, source, title, url: i === 2 ? "https://youtube.com/shorts/xyz" : older.url + i }));
+  const raw = { feeds: [{ name: source, medium: "youtube", items }] };
+  const rejected = items.slice(0, 3);
+  const stale = { ...raw, page: { videos: rejected, groups: [{ id: "diy", items: rejected }] } };
+  const fresh = prepareAggregate(raw);
+  const expected = items.slice(3).map(item => item.title);
+  assert.ok(fresh.feeds[0].items.every(item => item.video));
+  assert.deepEqual(fresh.page.videos.map(item => item.title), expected);
+  for (const snapshot of [stale, fresh]) {
+    const json = renderFeedsJson({}, snapshot);
+    assert.deepEqual(json.videos.map(item => item.title), expected);
+    const tab = renderHome(snapshot, "videos");
+    const html = renderFeedsPage({}, snapshot);
+    for (const title of expected) assert.ok(tab.includes(title) && html.includes(title));
+    for (const output of [renderHome(snapshot), tab, html, JSON.stringify(json)]) {
+      assert.doesNotMatch(output, /Keurig Alta|Sensor #short|Network tour/);
+    }
+    for (const now of [friday, sunday]) {
+      assert.deepEqual(buildDraft(snapshot, now).stories.map(item => item.title), ["Robot vacuum"]);
+    }
+  }
+  const history = { "2026-12-30": [...rejected.map(item => ({ ...item, source: item.title })), items[3]] };
+  const roundup = buildDraft({ page: { groups: [] } }, sunday, new Set(), history);
+  assert.deepEqual(roundup.stories.map(item => item.title), ["Robot vacuum"]);
+});
+
+test("fresh and retained feeds both recompute stale video flags after merging", () => {
+  const publishers = ["SimpleHomelab", "SmartHomeScene"].map(name => ({
+    name, feed_url: "https://" + name + ".com/feed", ok: true,
+    items: [{ ...news, video: true }, { ...older, video: false }],
+  }));
+  const merged = mergeResults({ feeds: publishers }, [publishers[0], { ...publishers[1], ok: false, items: [] }]);
+  assert.deepEqual(merged.map(feed => feed.retained), [false, true]);
+  const result = prepareAggregate({ feeds: merged });
+  assert.deepEqual(result.feeds.map(feed => feed.items.map(item => item.video)), [[false, true], [false, true]]);
 });

@@ -5,7 +5,7 @@
 // subscriber records from this file.
 
 import { isForumPost, qualifiesForForum, showcaseCategory } from "./_forums.js";
-import { excludedRadio } from "./_editorial.js";
+import { excludedRadio, excludedVideo } from "./_editorial.js";
 import { TOPIC_GROUPS, classifyItem } from "./feed-topics.js";
 
 export const USER_AGENT = "HANewsBot/1.0 (+https://hanews.org/feeds)";
@@ -42,8 +42,8 @@ const HOST_LIMIT = {
   "youtube.com": 2,
 };
 const STALE_MS = 48 * 60 * 60 * 1000;
-// Older documents can list articles with embedded clips under Videos.
-export const FEEDS_HTML_KEY = "feeds:html:v5";
+// Older documents can include Shorts and kitchen reviews under Videos.
+export const FEEDS_HTML_KEY = "feeds:html:v6";
 
 export function isArcticShift(feed) {
   const kind = String((feed && (feed.intake || feed.type || feed.format)) || "");
@@ -991,10 +991,15 @@ export function videoIndex(aggregate, { forDraft = false } = {}) {
   const trimmed = value => typeof value === "string" ? value.trim() : "";
   const matches = (item, feed) => sources.has(item?.source) || isVideo(item, feed);
   const pool = [];
+  let backfill = false;
   function add(item, feed) {
     if (!valid(item) || !trimmed(item.url) || !trimmed(item.title) || !matches(item, feed) ||
         !safeUrl(item.url) || isForumPost(item) || isForumPost(item, feed) ||
         isLowPriority(feed) || isLowPriority(item) || low.has(item.source) || excludedRadio.test(item.title)) return;
+    if (excludedVideo(item)) {
+      backfill = true;
+      return;
+    }
     const card = { ...item, url: item.url.trim(), title: item.title.trim() };
     if (feed) {
       card.source = feed.name;
@@ -1007,8 +1012,9 @@ export function videoIndex(aggregate, { forDraft = false } = {}) {
   if (Array.isArray(stored)) {
     for (const item of stored) add(item);
   }
+  // Refill gaps in older video lists from the same snapshot before applying caps.
   // Drafts rank the full candidate pool after history and editorial exclusions.
-  if (forDraft || !Array.isArray(stored)) {
+  if (forDraft || backfill || !Array.isArray(stored)) {
     for (const feed of feeds) {
       if (!Array.isArray(feed.items)) continue;
       for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(valid) })) {

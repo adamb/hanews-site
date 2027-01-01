@@ -34,7 +34,8 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
     calls.push(url);
     if (url === channel.feed_url) {
       return new Response(`<feed><entry><title>Project tour #Shorts</title>
-        <link href="https://youtube.com/shorts/abcdefghijk"/></entry></feed>`);
+        <link href="https://youtube.com/shorts/abcdefghijk"/></entry>
+        <entry><title>Project tour full</title><link href="https://youtube.com/watch?v=12345678901"/></entry></feed>`);
     }
     if (url === "https://www.home-assistant.io/atom.xml") {
       return new Response(`<feed><entry><title>A new device</title><link href="${article}"/>
@@ -74,6 +75,8 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
   const storedChannel = aggregate.feeds.find(feed => feed.feed_url === channel.feed_url);
   assert.equal(storedChannel.medium, "youtube");
   assert.equal(storedChannel.items[0].video, true);
+  assert.deepEqual(aggregate.page.videos.map(item => item.title), ["Project tour full"]);
+  assert.doesNotMatch(html, /Project tour #Shorts/);
   assert.equal(aggregate.page.videos[0].source, channel.name);
   assert.match(html, /id="videos"[\s\S]*i\.ytimg\.com[\s\S]*Project tour/);
   assert.doesNotMatch(renderHome(aggregate), /Project tour/);
@@ -88,7 +91,7 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
     assert.doesNotMatch(page.replace(forums, ""), /Showcase project|No engagement/);
   }
   const draft = buildDraft(aggregate, new Date("2026-12-30T12:00:00Z"));
-  assert.deepEqual(draft.stories.map(s => s.url), [article, article + "two", article + "one"]);
+  assert.deepEqual(draft.stories.map(s => s.url), [article, article + "two", article + "one", "https://youtube.com/watch?v=12345678901"]);
   assert.doesNotMatch(JSON.stringify(draft), /show\.jpg/);
   assert.equal(calls.length, expected.length);
 });

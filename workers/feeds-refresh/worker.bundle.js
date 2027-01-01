@@ -5096,6 +5096,14 @@ function classifyItem(item, feed) {
 
 // functions/_editorial.js
 var excludedRadio = /zig[\s-]*bee|\bz[\s\p{Pd}]*wave|\b(?:z2m|zha)\b/iu;
+function isShort({ title, url }) {
+  return /#shorts?\b/i.test(title) || /\/shorts\//i.test(new URL(url).pathname);
+}
+var kitchenVideo = /\b(?:keurig|nespresso|coffee[ -]?(?:makers?|machines?)|espresso|air[ -]?fryers?|blenders?|cooking|recipes?|instant[ -]?pots?|toasters?|kitchen[ -]+gadgets?)\b/i;
+var integration = /\b(?:home[ -]?assistant|smart[ -]?home|esphome|esp32|mqtt|automations?|smart[ -]?plugs?|sensors?|energy monitoring|robot vacuums?|floor mops?)\b/i;
+function excludedVideo(item) {
+  return isShort(item) || kitchenVideo.test(item.title) && !integration.test(item.title);
+}
 
 // functions/_feeds.js
 var USER_AGENT = "HANewsBot/1.0 (+https://hanews.org/feeds)";
@@ -5124,7 +5132,7 @@ var HOST_LIMIT = {
   "youtube.com": 2
 };
 var STALE_MS = 48 * 60 * 60 * 1e3;
-var FEEDS_HTML_KEY = "feeds:html:v5";
+var FEEDS_HTML_KEY = "feeds:html:v6";
 function isArcticShift(feed) {
   const kind = String(feed && (feed.intake || feed.type || feed.format) || "");
   return kind === "arctic-shift";
@@ -5880,8 +5888,13 @@ function videoIndex(aggregate, { forDraft = false } = {}) {
   const trimmed = (value) => typeof value === "string" ? value.trim() : "";
   const matches = (item, feed) => sources.has(item?.source) || isVideo(item, feed);
   const pool = [];
+  let backfill = false;
   function add(item, feed) {
     if (!valid(item) || !trimmed(item.url) || !trimmed(item.title) || !matches(item, feed) || !safeUrl(item.url) || isForumPost(item) || isForumPost(item, feed) || isLowPriority(feed) || isLowPriority(item) || low.has(item.source) || excludedRadio.test(item.title)) return;
+    if (excludedVideo(item)) {
+      backfill = true;
+      return;
+    }
     const card = { ...item, url: item.url.trim(), title: item.title.trim() };
     if (feed) {
       card.source = feed.name;
@@ -5893,7 +5906,7 @@ function videoIndex(aggregate, { forDraft = false } = {}) {
   if (Array.isArray(stored)) {
     for (const item of stored) add(item);
   }
-  if (forDraft || !Array.isArray(stored)) {
+  if (forDraft || backfill || !Array.isArray(stored)) {
     for (const feed of feeds) {
       if (!Array.isArray(feed.items)) continue;
       for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(valid) })) {

@@ -97,8 +97,8 @@ test("stored structured data and existing heading classes survive wrapping", () 
   assert.match(html, /<h2 class="topic-title rule" id="diy-h">/);
 });
 
-test("missing v5 HTML renders stored stories and ignores the old cached document", async () => {
-  const kv = new Map([["feeds:aggregate", aggregate], ["feeds:html:v4", "<html>old monogram</html>"]]);
+test("missing v6 HTML renders stored stories and ignores the old cached document", async () => {
+  const kv = new Map([["feeds:aggregate", aggregate], ["feeds:html:v5", "<html>old monogram</html>"]]);
   const loaded = await loadFeeds({ SUBSCRIBERS: { get: key => kv.get(key) } }, catalog);
   assert.equal(loaded.cache, "kv");
   const html = renderFeedsLayout(catalog, loaded.aggregate, loaded.html);
