@@ -34,8 +34,8 @@ export async function runRefresh(env) {
   } catch (err) {
     console.log("feeds image lookup failed");
   }
-  const aggregate = prepareAggregate(
-    capAggregate({
+  const aggregate = capAggregate(
+    prepareAggregate({
       refreshedAt: new Date().toISOString(),
       stale: false,
       freshForMs: aggregateFreshForMs(merged),
