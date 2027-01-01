@@ -5121,7 +5121,7 @@ var HOST_LIMIT = {
   "youtube.com": 2
 };
 var STALE_MS = 48 * 60 * 60 * 1e3;
-var FEEDS_HTML_KEY = "feeds:html:v3";
+var FEEDS_HTML_KEY = "feeds:html:v4";
 function isArcticShift(feed) {
   const kind = String(feed && (feed.intake || feed.type || feed.format) || "");
   return kind === "arctic-shift";
@@ -5135,11 +5135,13 @@ function keepCount(feed) {
 }
 function capAggregate(aggregate, maxBytes = AGGREGATE_MAX_BYTES) {
   const feeds = aggregate && aggregate.feeds || [];
-  const size = () => JSON.stringify(aggregate).length;
-  if (size() <= maxBytes) return aggregate;
-  const dropOne = (lowOnly) => {
+  const encoder = new TextEncoder();
+  const bytes = (value) => encoder.encode(JSON.stringify(value)).length;
+  let size = bytes(aggregate);
+  if (size <= maxBytes) return aggregate;
+  const dropOne = (lists, lowOnly) => {
     let target = null;
-    for (const feed of feeds) {
+    for (const feed of lists) {
       if (!feed.items || !feed.items.length) continue;
       if (lowOnly && !isLowPriority(feed)) continue;
       const oldest = feed.items[feed.items.length - 1];
@@ -5148,13 +5150,20 @@ function capAggregate(aggregate, maxBytes = AGGREGATE_MAX_BYTES) {
       }
     }
     if (!target) return false;
-    target.items = target.items.slice(0, -1);
+    size -= bytes(target.items.pop()) + (target.items.length ? 1 : 0);
     return true;
   };
-  while (size() > maxBytes && dropOne(true)) {
+  while (size > maxBytes && dropOne(feeds, true)) {
   }
-  while (size() > maxBytes && dropOne(false)) {
+  while (size > maxBytes && dropOne(feeds, false)) {
   }
+  if (size > maxBytes && aggregate.page) {
+    const { groups, videos, shelf } = aggregate.page;
+    const lists = [...groups, { items: videos }, { items: shelf }];
+    while (size > maxBytes && dropOne(lists, false)) {
+    }
+  }
+  if (size > maxBytes) throw new Error("Feed metadata exceeds aggregate size limit");
   return aggregate;
 }
 function arcticSubreddit(feed) {
@@ -5301,6 +5310,7 @@ async function fetchOne(feed, opts = {}) {
   const fetchedAt = (/* @__PURE__ */ new Date()).toISOString();
   const base = {
     name: feed.name,
+    ...feed.medium && { medium: feed.medium },
     site_url: feed.site_url || "",
     feed_url: feed.feed_url || "",
     category: feed.category,
@@ -5583,6 +5593,10 @@ function parseItem(block, base) {
     date: parseDate(block),
     excerpt: excerptFrom(block)
   };
+  const videoType = (el) => /^video\//i.test(attr(el.attrs, "type") || "");
+  if (walkElements(block, "enclosure", 4).some(videoType) || walkElements(block, "link", 12).some((el) => attr(el.attrs, "rel") === "enclosure" && videoType(el))) {
+    item.video = true;
+  }
   const image = imageFrom(block, url);
   if (image) item.image = image;
   return item;
@@ -5796,7 +5810,7 @@ function noisyTitle(feedUrl, title) {
   if (String(feedUrl).includes("connectedhomeip") && /-te\d/i.test(title)) return true;
   return false;
 }
-function dedupeItems(items) {
+function dedupeItems(items, limit = Infinity) {
   const kept = [];
   for (const item of items) {
     const idx = kept.findIndex(
@@ -5804,6 +5818,7 @@ function dedupeItems(items) {
     );
     if (idx === -1) {
       kept.push(item);
+      if (kept.length >= limit) break;
       continue;
     }
     if (isReleaseFeed(kept[idx]) && !isReleaseFeed(item)) kept[idx] = item;
@@ -5842,12 +5857,51 @@ function isVersionTitle(norm) {
   if (parts[0].length >= 4) return true;
   return parts.length >= 3;
 }
+function videoSource(feed) {
+  return feed?.medium === "youtube" || /^https?:\/\/(?:[\w-]+\.)*youtube\.com\/feeds\/videos\.xml(?:[?#]|$)/i.test(feed?.feed_url);
+}
+function isVideo(item, feed) {
+  if (item?.video === true || videoSource(feed) || videoSource(item)) return true;
+  try {
+    return /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com)\.?$/i.test(new URL(item.url).hostname);
+  } catch {
+    return false;
+  }
+}
+function videoIndex(aggregate) {
+  const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds : [];
+  const sources = new Set(feeds.filter(videoSource).map((feed) => feed.name).filter(Boolean));
+  const videoUrls = /* @__PURE__ */ new Set();
+  const matches = (item, feed) => videoUrls.has(item?.url) || sources.has(item?.source) || isVideo(item, feed);
+  if (Array.isArray(aggregate?.page?.videos)) {
+    for (const item of aggregate.page.videos) videoUrls.add(item.url);
+    return { matches, videos: aggregate.page.videos };
+  }
+  const pool = [];
+  for (const feed of feeds) {
+    if (!Array.isArray(feed?.items)) continue;
+    for (const item of prepareFeedItems({ ...feed, items: feed.items.filter(Boolean) })) {
+      if (!isVideo(item, feed)) continue;
+      videoUrls.add(item.url);
+      pool.push({ ...item, source: feed.name, feed_url: feed.feed_url });
+    }
+  }
+  const groups = Array.isArray(aggregate?.page?.groups) ? aggregate.page.groups : [];
+  for (const group of [...groups, { items: aggregate?.page?.shelf }]) {
+    if (!Array.isArray(group?.items)) continue;
+    for (const item of group.items) {
+      if (item && matches(item) && !isForumPost(item)) pool.push(item);
+    }
+  }
+  return { matches, videos: dedupeItems(pool.sort(compareItems), 60) };
+}
 function topicItems(feeds, topicId) {
   const pool = [];
   for (const feed of feeds || []) {
     if (isLowPriority(feed)) continue;
     const items = prepareFeedItems(feed);
     for (const item of items) {
+      if (item.video ?? isVideo(item, feed)) continue;
       const topic = item.topic || classifyItem(item, feed);
       if (topic === "shelf" || topic !== topicId) continue;
       pool.push({
@@ -5882,7 +5936,7 @@ function shelfItems(feeds) {
   const pool = [];
   for (const feed of feeds || []) {
     const low = isLowPriority(feed);
-    for (const item of prepareFeedItems(feed).slice(0, 4)) {
+    for (const item of prepareFeedItems(feed).filter((item2) => !(item2.video ?? isVideo(item2, feed))).slice(0, 4)) {
       const topic = item.topic || classifyItem(item, feed);
       if (!low && topic !== "shelf") continue;
       pool.push({
@@ -5907,13 +5961,18 @@ function forumItems(feeds) {
   const items = [];
   if (!Array.isArray(feeds)) return items;
   for (const feed of feeds) {
-    for (const item of storedShowcaseItems(feed)) items.push({ ...item, source: feed.name });
+    for (const item of storedShowcaseItems(feed)) {
+      if (!isVideo(item, feed)) items.push({ ...item, source: feed.name });
+    }
   }
   return dedupeItems(items.sort(compareItems));
 }
 function prepareAggregate(aggregate) {
   aggregate = filterStoryImages(aggregate);
-  const feeds = aggregate && aggregate.feeds || [];
+  const feeds = aggregate.feeds.map((feed) => ({
+    ...feed,
+    items: (feed.items || []).map((item) => ({ ...item, video: isVideo(item, feed) }))
+  }));
   const groups = TOPIC_GROUPS.map((group) => ({
     id: group.id,
     name: group.name,
@@ -5921,8 +5980,10 @@ function prepareAggregate(aggregate) {
   }));
   return {
     ...aggregate,
+    feeds,
     page: {
       groups,
+      videos: videoIndex({ feeds }).videos,
       shelf: shelfItems(feeds)
     }
   };
@@ -5931,7 +5992,7 @@ function legacyItems(feeds) {
   const pool = [];
   for (const feed of feeds || []) {
     if (isLowPriority(feed)) continue;
-    for (const item of (feed.items || []).slice(0, 2)) {
+    for (const item of (feed.items || []).filter((item2) => !isVideo(item2, feed)).slice(0, 2)) {
       if (isForumPost(item, feed)) continue;
       if (/\b(zigbee|z-wave|zwave)\b/i.test(item.title || "")) continue;
       pool.push({
@@ -5951,7 +6012,7 @@ function legacyShelf(feeds) {
   const pool = [];
   for (const feed of feeds || []) {
     if (!isLowPriority(feed)) continue;
-    for (const item of (feed.items || []).slice(0, 2)) {
+    for (const item of (feed.items || []).filter((item2) => !isVideo(item2, feed)).slice(0, 2)) {
       if (isForumPost(item, feed)) continue;
       pool.push({
         title: item.title,
@@ -5975,9 +6036,11 @@ function renderFeedsPage(catalog, aggregate) {
   const refreshed = formatAst(aggregate.refreshedAt, true);
   const staleNote = aggregate.stale ? " A newer check failed, so this is the last good copy." : "";
   const refreshLine = aggregate.updating ? "Updating. Headlines are stored hourly and this page does not fetch sources when you open it." : "Updated hourly. Last refresh: " + refreshed + "." + staleNote;
+  const { matches, videos } = videoIndex(aggregate);
   const prepared = aggregate.page && Array.isArray(aggregate.page.groups);
-  const grouped = prepared ? aggregate.page.groups.filter((group) => group && group.id !== "community").map((group) => ({ group, items: (group.items || []).filter((item) => !isForumPost(item)) })) : [];
-  const tabs = grouped.filter((entry) => entry.items.length).map(
+  const grouped = prepared ? aggregate.page.groups.filter((group) => group && group.id !== "community").map((group) => ({ group, items: (group.items || []).filter((item) => !isForumPost(item) && !matches(item)) })) : [];
+  const videoGroup = { id: "videos", name: "Videos" };
+  const tabs = [...grouped, { group: videoGroup, items: videos }].filter((entry) => entry.items.length).map(
     (entry) => '<a href="#' + esc(entry.group.id) + '">' + esc(entry.group.name) + "</a>"
   ).join("");
   let sections;
@@ -5987,7 +6050,7 @@ function renderFeedsPage(catalog, aggregate) {
     shelf = [];
   } else if (prepared) {
     sections = grouped.map((entry) => renderTopicSection(entry.group, entry.items, false)).join("");
-    shelf = (aggregate.page.shelf || []).filter((item) => !isForumPost(item));
+    shelf = (aggregate.page.shelf || []).filter((item) => !isForumPost(item) && !matches(item));
   } else {
     const items = legacyItems(feeds);
     sections = items.length ? '<section class="topic-sec"><div class="topic-head"><h2>Latest</h2></div><div class="topic-grid legacy">' + items.map((item, index) => renderCard(item, index === 0 ? "lead" : "tile")).join("") + "</div></section>" : '<p class="feed-empty">No items from these sources on the last check.</p>';
@@ -5999,7 +6062,7 @@ function renderFeedsPage(catalog, aggregate) {
     if (!rows.length) return "";
     return '<h3 class="source-cat">' + esc(category) + '</h3><ul class="sources">' + rows.map(renderSource).join("") + "</ul>";
   }).join("");
-  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Feeds \u2014 HA News</title>\n  <meta name="description" content="Headlines from the Home Assistant, Matter, OpenWrt, ESPHome, LoRaWAN, and smart-home sources HA News follows. Links go to the original. Excerpts are at most 300 characters.">\n  <link rel="canonical" href="https://hanews.org/feeds">\n  <link rel="alternate" type="text/x-opml" title="HA News feeds" href="https://hanews.org/feeds.opml">\n  <meta name="robots" content="index, follow">\n  <link rel="stylesheet" href="/styles.css">\n  <script src="/ga.js" defer></script>\n  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>\n</head>\n<body>\n  <a class="skip" href="#main">Skip to content</a>\n  <div class="topbar" aria-hidden="true"></div>\n  <header class="masthead">\n    <div class="masthead__meta">\n      <span class="dateline">' + esc(formatDateline(/* @__PURE__ */ new Date())) + '</span>\n      <div class="masthead__aside">\n        <span class="masthead__edition">Home automation edition</span>\n        <button type="button" class="signup-trigger">Get the briefing</button>\n      </div>\n    </div>\n    <a class="masthead__brand" href="/" aria-label="Home Assistant News home">Home Assistant News</a>\n    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>\n  </header>\n  <nav class="sectionnav" aria-label="Sections">\n    <div class="sectionnav__inner">\n      <a href="/" class="sectionnav__home">HOME</a>\n      <a href="/ha">HOME ASSISTANT</a>\n      <a href="/matter">MATTER &amp; THREAD</a>\n      <a href="/esphome">ESPHOME</a>\n      <a href="/devices">DEVICES</a>\n      <a href="/energy">ENERGY</a>\n      <a href="/explainers">EXPLAINERS</a>\n      <a href="/feeds" aria-current="page">FEEDS</a>\n      <a href="/about">ABOUT</a>\n    </div>\n  </nav>\n  <main id="main" class="page feeds-page">\n    <div class="sheet">\n      <div class="page-inner wide">\n        <p class="kicker">Outside sources</p>\n        <h1>Feeds</h1>\n        <p class="lede">Headlines from the local-stack sources we follow, grouped by topic. Every link goes to the original. Excerpts are at most 300 characters.</p>\n        <p class="feed-refresh">' + esc(refreshLine) + ' <a href="/feeds.opml">OPML</a></p>\n' + (tabs ? '<nav class="topic-tabs" aria-label="Topics">' + tabs + "</nav>\n" : "") + sections + renderShelf("Release notes &amp; industry", shelf) + renderShelf("From the forums", forumItems(feeds)) + '        <section class="sources-block" aria-labelledby="sources-h">\n          <h2 class="kicker" id="sources-h">Sources</h2>\n          <p class="feed-note">The same list a feed reader can import. Each line is the site, the feed, and the last successful check or the error.</p>\n' + sources + '        </section>\n      </div>\n    </div>\n  </main>\n  <footer class="foot">\n    <div class="sheet foot-inner">\n      <span>HA News</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <span>Published weekdays \xB7 Review welcome</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <span>\xA9 2026</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <a href="/advertise">Advertise</a>\n      <p class="host">Hosted target: Cloudflare Pages.</p>\n    </div>\n  </footer>\n' + signupDialog() + '  <script src="/subscribe.js"></script>\n  <script>(function(){var now=Date.now();document.querySelectorAll("time[datetime]").forEach(function(el){var t=Date.parse(el.getAttribute("datetime"));if(!t)return;var d=now-t;if(d<0||d>=864e5)return;if(d<36e5){el.textContent=Math.max(1,Math.round(d/6e4))+" min ago";return;}var h=Math.max(1,Math.round(d/36e5));el.textContent=h+(h===1?" hour ago":" hours ago");});})();</script>\n</body>\n</html>\n';
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>Feeds \u2014 HA News</title>\n  <meta name="description" content="Headlines from the Home Assistant, Matter, OpenWrt, ESPHome, LoRaWAN, and smart-home sources HA News follows. Links go to the original. Excerpts are at most 300 characters.">\n  <link rel="canonical" href="https://hanews.org/feeds">\n  <link rel="alternate" type="text/x-opml" title="HA News feeds" href="https://hanews.org/feeds.opml">\n  <meta name="robots" content="index, follow">\n  <link rel="stylesheet" href="/styles.css">\n  <script src="/ga.js" defer></script>\n  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>\n</head>\n<body>\n  <a class="skip" href="#main">Skip to content</a>\n  <div class="topbar" aria-hidden="true"></div>\n  <header class="masthead">\n    <div class="masthead__meta">\n      <span class="dateline">' + esc(formatDateline(/* @__PURE__ */ new Date())) + '</span>\n      <div class="masthead__aside">\n        <span class="masthead__edition">Home automation edition</span>\n        <button type="button" class="signup-trigger">Get the briefing</button>\n      </div>\n    </div>\n    <a class="masthead__brand" href="/" aria-label="Home Assistant News home">Home Assistant News</a>\n    <p class="masthead__tagline">Reporting the local stack, from radio to automations.</p>\n  </header>\n  <nav class="sectionnav" aria-label="Sections">\n    <div class="sectionnav__inner">\n      <a href="/" class="sectionnav__home">HOME</a>\n      <a href="/ha">HOME ASSISTANT</a>\n      <a href="/matter">MATTER &amp; THREAD</a>\n      <a href="/esphome">ESPHOME</a>\n      <a href="/devices">DEVICES</a>\n      <a href="/energy">ENERGY</a>\n      <a href="/explainers">EXPLAINERS</a>\n      <a href="/feeds" aria-current="page">FEEDS</a>\n      <a href="/about">ABOUT</a>\n    </div>\n  </nav>\n  <main id="main" class="page feeds-page">\n    <div class="sheet">\n      <div class="page-inner wide">\n        <p class="kicker">Outside sources</p>\n        <h1>Feeds</h1>\n        <p class="lede">Headlines from the local-stack sources we follow, grouped by topic. Every link goes to the original. Excerpts are at most 300 characters.</p>\n        <p class="feed-refresh">' + esc(refreshLine) + ' <a href="/feeds.opml">OPML</a></p>\n' + (tabs ? '<nav class="topic-tabs" aria-label="Topics">' + tabs + "</nav>\n" : "") + sections + renderTopicSection(videoGroup, videos, false) + renderShelf("Release notes &amp; industry", shelf) + renderShelf("From the forums", forumItems(feeds)) + '        <section class="sources-block" aria-labelledby="sources-h">\n          <h2 class="kicker" id="sources-h">Sources</h2>\n          <p class="feed-note">The same list a feed reader can import. Each line is the site, the feed, and the last successful check or the error.</p>\n' + sources + '        </section>\n      </div>\n    </div>\n  </main>\n  <footer class="foot">\n    <div class="sheet foot-inner">\n      <span>HA News</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <a href="https://github.com/adamb/hanews">Pipeline on GitHub</a>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <span>Published weekdays \xB7 Review welcome</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <span>\xA9 2026</span>\n      <span class="sep" aria-hidden="true">\xB7</span>\n      <a href="/advertise">Advertise</a>\n      <p class="host">Hosted target: Cloudflare Pages.</p>\n    </div>\n  </footer>\n' + signupDialog() + '  <script src="/subscribe.js"></script>\n  <script>(function(){var now=Date.now();document.querySelectorAll("time[datetime]").forEach(function(el){var t=Date.parse(el.getAttribute("datetime"));if(!t)return;var d=now-t;if(d<0||d>=864e5)return;if(d<36e5){el.textContent=Math.max(1,Math.round(d/6e4))+" min ago";return;}var h=Math.max(1,Math.round(d/36e5));el.textContent=h+(h===1?" hour ago":" hours ago");});})();</script>\n</body>\n</html>\n';
 }
 function renderTopicSection(group, items, updating) {
   if (!items.length && !updating) return "";
@@ -6511,8 +6574,8 @@ async function runRefresh(env) {
   } catch (err) {
     console.log("feeds image lookup failed");
   }
-  const aggregate = prepareAggregate(
-    capAggregate({
+  const aggregate = capAggregate(
+    prepareAggregate({
       refreshedAt: (/* @__PURE__ */ new Date()).toISOString(),
       stale: false,
       freshForMs: aggregateFreshForMs(merged),

@@ -1,7 +1,7 @@
 import { featured } from "../data/guides.mjs";
 import { isForumPost } from "./_forums.js";
 import { industry, practical } from "./_editorial.js";
-import { esc, filterStoryImages, formatDateline, isLowPriority, readFeedsKv, safeImageUrl } from "./_feeds.js";
+import { esc, filterStoryImages, formatDateline, isLowPriority, readFeedsKv, safeImageUrl, videoIndex } from "./_feeds.js";
 import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
 
 const timeZone = "America/Puerto_Rico";
@@ -77,18 +77,18 @@ function excerptText(value) {
   return (words || prefix).trimEnd() + "…";
 }
 
-function feedStories(aggregate, now, previous, week) {
+function feedStories(aggregate, now, previous, week, { matches, videos }) {
   const groups = Array.isArray(aggregate?.page?.groups) ? aggregate.page.groups : [];
   const feeds = Array.isArray(aggregate?.feeds) ? aggregate.feeds : [];
   const low = new Set(feeds.filter(isLowPriority).map(feed => feed.name));
   const cutoff = now.getTime() - 7 * 86400000;
   const stories = [];
-  for (const { id } of topics) {
-    const group = groups.find(group => group?.id === id);
+  for (const { id } of [...topics, { id: "videos" }]) {
+    const group = id === "videos" ? { items: videos } : groups.find(group => group?.id === id);
     if (!Array.isArray(group?.items)) continue;
     for (const item of group.items) {
       const title = typeof item?.title === "string" ? item.title.trim() : "";
-      if (!title || isForumPost(item) || excludedRadio.test(title) || /#shorts\b/i.test(title) ||
+      if (!title || (id !== "videos" && matches(item)) || isForumPost(item) || excludedRadio.test(title) || /#shorts\b/i.test(title) ||
           securityNews.test(title) || announcements.test(title) || industry.test(title) ||
           low.has(item.source) || isLowPriority(item) || item.topic === "shelf") continue;
       const url = storyUrl(item.url);
@@ -166,7 +166,7 @@ function roundupWeek(date, forceWeekly) {
   };
 }
 
-function weeklySections(stories, history, week) {
+function weeklySections(stories, history, week, matchesVideo) {
   // Rank practical, illustrated articles above routine updates. Give
   // prior daily picks a small advantage without crowding out new guides.
   const candidates = [];
@@ -179,7 +179,7 @@ function weeklySections(stories, history, week) {
     // A second Sunday preview or manual send can still show today's picks.
     if (day !== week.sunday && (day < week.start || day > week.end || new Date(day).getUTCDay() === 0)) continue;
     for (const entry of entries) {
-      if (!entry.title || isForumPost(entry) || !topics.some(topic => topic.id === entry.topic)) continue;
+      if (!entry.title || matchesVideo(entry) || isForumPost(entry) || !topics.some(topic => topic.id === entry.topic)) continue;
       add({ ...entry, image: leadImage(entry.image), id: entry.topic, link: urlKey(entry.url), headline: titleKey(entry.title) }, day, true);
     }
   }
@@ -231,16 +231,32 @@ function storyRecord(item) {
 export function buildDraft(aggregate, now = new Date(), previous = new Set(), history = {}, forceWeekly = false) {
   const localDate = localClock(now).date;
   const week = roundupWeek(localDate, forceWeekly);
-  const pool = feedStories(filterStoryImages(aggregate), now, previous, week);
-  const sections = week ? weeklySections(pool, history, week) : dailySections(pool);
+  aggregate = filterStoryImages(aggregate);
+  const index = videoIndex(aggregate);
+  const pool = feedStories(aggregate, now, previous, week, index);
+  const news = pool.filter(item => item.id !== "videos");
+  const sections = week ? weeklySections(news, history, week, index.matches) : dailySections(news);
   const stories = sections.flatMap(section => section.items.map(item =>
     storyRecord({ ...item, top: week ? item.top : section.featured })
   ));
+  // Weekly news can revisit daily picks. Videos always respect history.
+  const seen = new Set(stories.flatMap(item => [urlKey(item.url), titleKey(item.title)]));
+  const videos = [];
+  for (const item of pool) {
+    if (item.id !== "videos" || seen.has(item.link) || seen.has(item.headline) ||
+        videos.some(pick => pick.source === item.source)) continue;
+    videos.push(item);
+    seen.add(item.link);
+    seen.add(item.headline);
+    if (videos.length === 3) break;
+  }
+  stories.push(...videos.map(storyRecord));
   let quiet = "";
   if (week && !stories.length) quiet = "It was a quiet week. There are no stories to round up.";
   if (!week && stories.length <= 2) quiet = "It was a quiet day. " + (stories.length
     ? "Here’s what’s new." : "There are no new stories today.");
   if (guides.length) sections.push({ name: "From our guides", items: dailyGuides(localDate) });
+  if (videos.length) sections.push({ name: "Videos", items: videos });
   const day = now.toLocaleDateString("en-US", {
     timeZone, weekday: "short", month: "short", day: "numeric",
   }).replace(/,/g, "");
@@ -290,14 +306,15 @@ async function readRecord(kv, key) {
 // the current selection, without writing anything during a preview.
 function feedRecords(aggregate) {
   const records = new Map();
-  for (const groups of [aggregate?.page?.groups, aggregate?.feeds]) {
+  const { videos, matches } = videoIndex(aggregate);
+  for (const groups of [[{ id: "videos", items: videos }], aggregate?.page?.groups, aggregate?.feeds]) {
     if (!Array.isArray(groups)) continue;
     for (const group of groups) {
       if (!Array.isArray(group?.items)) continue;
       for (const item of group.items) {
         const url = urlKey(item?.url);
         if (!url || typeof item.title !== "string" || !item.title.trim() || records.has(url)) continue;
-        const id = group.id || item.topic || classifyItem(item, group);
+        const id = matches(item) ? "videos" : group.id || item.topic || classifyItem(item, group);
         records.set(url, storyRecord({ ...item, id, source: item.source || group.name }));
       }
     }

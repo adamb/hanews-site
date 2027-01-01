@@ -6,11 +6,12 @@ import { signup, signupAssets } from "./_signup.js";
 import { featured, recentBriefs } from "../data/guides.mjs";
 import {
   SHORT_CACHE, esc, finish, formatAst, isLowPriority, methodNotAllowed,
-  filterStoryImages, forumItems, prepareFeedItems, readFeedsKv, safeImageUrl,
+  filterStoryImages, forumItems, prepareFeedItems, readFeedsKv, safeImageUrl, videoIndex,
 } from "./_feeds.js";
 import { classifyItem, TOPIC_GROUPS } from "./feed-topics.js";
 
 const topics = new Map(TOPIC_GROUPS.map(({ id, name }) => [id, name]));
+topics.set("videos", "Videos");
 const monthlyRelease = /\bHome Assistant(?: Core)? 20\d{2}\.\d{1,2}(?:\.0)?(?![\d.])/i;
 
 function storyUrl(value) {
@@ -22,16 +23,20 @@ function storyUrl(value) {
 }
 
 // The refresh job already deduplicates and limits the page groups. Older KV
-// snapshots may only have feeds. Walk those once, without rebuilding /feeds.
+// snapshots may only have feeds. Read those directly without rebuilding /feeds.
 function collect(aggregate) {
   aggregate = filterStoryImages(aggregate);
+  const { videos, matches } = videoIndex(aggregate);
   const buckets = new Map([...topics.keys(), "shelf"].map(id => [id, []]));
   const seen = new Set();
   function add(item, topic, feed) {
     if (!item?.title || !buckets.has(topic) || isForumPost(item, feed)) return;
     const title = String(item.title).trim();
-    if (monthlyRelease.test(title)) topic = "home-assistant";
-    else if (industry.test(title) || /releases\.atom/.test(item.feed_url)) topic = "shelf";
+    if (topic !== "videos") {
+      if (matches(item, feed)) return;
+      if (monthlyRelease.test(title)) topic = "home-assistant";
+      else if (industry.test(title) || /releases\.atom/.test(item.feed_url)) topic = "shelf";
+    }
     const bucket = buckets.get(topic);
     if (!title) return;
     const url = storyUrl(item.url);
@@ -65,6 +70,8 @@ function collect(aggregate) {
     ...group, items: buckets.get(group.id).sort(newest).slice(0, 16),
   })).filter(group => group.items.length);
   const stories = groups.flatMap(group => group.items).sort(newest);
+  for (const item of videos) add(item, "videos");
+  groups.push({ id: "videos", name: "Videos", items: buckets.get("videos").sort(newest) });
   const forums = forumItems(aggregate.feeds).map(item => ({
     ...item, topic: "forums", date: Date.parse(item.date) || 0,
   }));
@@ -151,12 +158,13 @@ const ourGuides = `<section id="our-guides" aria-labelledby="guides-title">
 </section>`;
 
 function magazine(data, selected, stories) {
-  const [lead, ...rail] = highlights(stories, 5);
+  const videoView = selected === "videos";
+  const [lead, ...rail] = videoView ? stories.slice(0, 5) : highlights(stories, 5);
   const rest = stories.filter(item => item !== lead && !rail.includes(item));
   const grid = items => items.length ? `<div class="grid">${items.map(i => card(i, "tile")).join("")}</div>` : "";
   return `${filters(data, selected)}
     <div class="spread">${card(lead, "cover", true)}
-    ${rail.length ? `<section><h2 class="rule">Top stories</h2>${rail.map(i => card(i, "side")).join("")}</section>` : ""}</div>
+    ${rail.length ? `<section><h2 class="rule">${videoView ? "Latest videos" : "Top stories"}</h2>${rail.map(i => card(i, "side")).join("")}</section>` : ""}</div>
     ${ourGuides}
     ${rest.length ? `<h2 class="rule">More in ${esc(topics.get(selected) || "smart home")}</h2>` : ""}
     ${grid(rest.slice(0, 6))}${signup()}${grid(rest.slice(6))}`;
@@ -172,7 +180,7 @@ export function renderHome(aggregate, filter = "", data = collect(aggregate)) {
   const stories = group?.items || data.stories;
   const updated = Date.parse(aggregate.refreshedAt) ?
     `<span class="updated">Updated ${esc(formatAst(aggregate.refreshedAt, false))}</span>` : "";
-  const content = !stories.length ? `<h2>Stories are updating</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>${ourGuides}${signup()}`
+  const content = !stories.length ? `${filters(data, selected)}<h2>Stories are updating</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>${ourGuides}${signup()}`
     : magazine(data, selected, stories);
   return `<!doctype html>
 <html lang="en"><head>

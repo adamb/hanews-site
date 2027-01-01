@@ -24,6 +24,7 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
     },
     async put(key, value) { kv.set(key, value); },
   } };
+  const channel = catalog.feeds.find(feed => feed.medium === "youtube");
   const calls = [];
   const listings = new Map(catalog.feeds.filter(f => f.intake === "discourse").map(f =>
     [f.site_url + "/l/top.json?period=monthly", Number(f.site_url.split("/").at(-1))]));
@@ -31,6 +32,10 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
   t.mock.method(globalThis, "setTimeout", fn => setImmediate(fn));
   t.mock.method(globalThis, "fetch", async url => {
     calls.push(url);
+    if (url === channel.feed_url) {
+      return new Response(`<feed><entry><title>Project tour #Shorts</title>
+        <link href="https://youtube.com/shorts/abcdefghijk"/></entry></feed>`);
+    }
     if (url === "https://www.home-assistant.io/atom.xml") {
       return new Response(`<feed><entry><title>A new device</title><link href="${article}"/>
         <updated>2026-12-29T15:00:00Z</updated></entry>
@@ -66,6 +71,12 @@ test("the bundled refresh requests each showcase once and publishes only vetted 
   assert.ok(kv.has(FEEDS_KV_KEY));
   assert.ok(html && html === kv.get(FEEDS_HTML_KEY));
   assert.equal(aggregate.imagesFiltered, true);
+  const storedChannel = aggregate.feeds.find(feed => feed.feed_url === channel.feed_url);
+  assert.equal(storedChannel.medium, "youtube");
+  assert.equal(storedChannel.items[0].video, true);
+  assert.equal(aggregate.page.videos[0].source, channel.name);
+  assert.match(html, /id="videos"[\s\S]*i\.ytimg\.com[\s\S]*Project tour/);
+  assert.doesNotMatch(renderHome(aggregate), /Project tour/);
   assert.doesNotMatch(JSON.stringify(aggregate), /No engagement|Mdns-gate|show\.jpg/);
   assert.match(html, /Summer recap/);
   assert.doesNotMatch(html, /show\.jpg|class="ph"/);
