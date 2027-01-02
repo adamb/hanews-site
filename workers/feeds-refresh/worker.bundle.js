@@ -23,8 +23,8 @@ var feeds_default = {
   },
   counts_by_status: {
     keep: 14,
-    deprioritize: 99,
-    add: 81,
+    deprioritize: 100,
+    add: 80,
     replace: 0
   },
   counts_by_priority: {
@@ -4916,7 +4916,7 @@ var feeds_default = {
       category: "ESPHome & DIY",
       format: "atom",
       intake: "rss",
-      status: "add",
+      status: "deprioritize",
       priority: "low",
       why: "First-party ESPHome hardware news and Home Assistant projects.",
       newest_item_title: "Apollo Automation Is Heading to CES 2027 in Las Vegas: Partners, New Friends, and the Open Home Foundation Meetup",

@@ -73,13 +73,13 @@
         <p><code>esp32:<br>&nbsp;&nbsp;variant: esp32c6   # or esp32s3<br>&nbsp;&nbsp;flash_size: 4MB</code></p>
         <p>Both run on the ESP-IDF framework in ESPHome, and both flash through the same USB-serial flow as any other ESP32 board. The one hard rule: the variant must match the chip on your board, or the firmware will not run on it.</p>
         <p>Where the chips differ inside ESPHome is in what components they can host. The C6's 802.15.4 radio is what ESPHome's OpenThread component uses to put a device on a Thread network (it then talks to Home Assistant over ESPHome's native API, not Matter); the S3's camera and audio pipelines map to the voice assistant and camera components. Both chips do Wi-Fi, BLE, sensors, relays, displays and the usual ESPHome suspects. For build ideas that work on either family, see <a href="esp32-projects">our ESP32 projects guide</a>.</p>
+        <p>See how to <a href="/apollo-automation-new-products#breakout">connect a DS18B20 temperature probe to the ESPHome C6 Board</a> with Apollo’s breakout module.</p>
 
         <h2>Matter: C6 is a Thread device; S3 is Wi-Fi only</h2>
         <p>One thing to know first: ESPHome itself does not make Matter devices. The Matter points below are about the chips, for builds that use Espressif's own Matter SDK.</p>
         <p>Matter runs over Wi-Fi, Ethernet, and Thread. The C6 covers two of those three transports on one chip: Espressif lists Matter, HomeKit and MQTT among the protocol stacks it supports, and because of the 802.15.4 radio a C6 board can present itself as a Thread device — or as a sleepy end device, if you want battery-friendly operation. That is the profile most DIY Matter accessories want: slow-talking, low-power, mesh-routed.</p>
         <p>The S3 can only do Matter over Wi-Fi, if at all. It is fine for a powered Wi-Fi IoT gadget, but it cannot join a Thread mesh, and it cannot act as a low-power sleepy end device on one. If your Home Assistant network routes through a Thread border router, every S3 device you add is a device on the Wi-Fi side instead — more traffic on the wireless LAN, nothing on the mesh.</p>
 
-        <p>See how to <a href="/apollo-automation-new-products#breakout">connect a temperature probe to the ESPHome C6 Board</a> with Apollo’s breakout module.</p>
         <h2>Picks: board types to search for</h2>
         <p>Use these as search starting points; we don't name specific board vendors here, and there are many C6 and S3 devkits and module-based boards on the market. Check the module silkscreen against the datasheet radio features before buying.</p>
         <ul>
