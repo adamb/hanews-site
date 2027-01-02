@@ -21,8 +21,7 @@ function wrapFeeds(html) {
       /\stype=["']application\/ld\+json["']/i.test(attrs) ? script : "").trim();
   // Apply the same listing rules to stored documents and KV fallbacks.
   const content = main[1]
-    .replace(/<section\b[^>]*\bid=["'](?:our-guides|videos)["'][^>]*>[\s\S]*?<\/section>/gi, "")
-    .replaceAll('href="#videos"', 'href="/?topic=videos"')
+    .replace(/<section\b[^>]*\bid=["']our-guides["'][^>]*>[\s\S]*?<\/section>/gi, "")
     .replaceAll('href="#our-guides"', 'href="/#our-guides"')
     .replace('class="topic-tabs"', 'class="topic-tabs filters"')
     .replaceAll('class="topic-grid', 'class="grid topic-grid')
