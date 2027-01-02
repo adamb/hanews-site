@@ -1,3 +1,4 @@
+import { faviconLinks } from "./_favicons.js";
 import { featured } from "../data/guides.mjs";
 import { isForumPost } from "./_forums.js";
 import { excludedRadio, excludedVideo, industry, isShort, practical } from "./_editorial.js";
@@ -432,12 +433,15 @@ export async function previewDraft(env, now = new Date(), edition) {
   const { draft } = env.SUBSCRIBERS ? await prepareDraft(env, now, edition === "weekly") : {};
   const unavailable = env.SUBSCRIBERS ? "Draft unavailable. Feed data could not be read."
     : "Draft unavailable. Feed storage is not connected.";
-  return new Response(draft?.html || unavailable, {
+  // Only the browser preview needs site assets. Leave outgoing email unchanged.
+  const html = draft ? draft.html.replace("</head>", faviconLinks + "</head>")
+    : `<!doctype html><html><head>${faviconLinks}</head><body>${unavailable}</body></html>`;
+  return new Response(html, {
     status: draft ? 200 : 503,
     headers: {
       "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; img-src https:; style-src 'unsafe-inline'",
+      "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; img-src 'self' https:; manifest-src 'self'; style-src 'unsafe-inline'",
     },
   });
 }

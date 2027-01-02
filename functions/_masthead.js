@@ -1,8 +1,10 @@
+import { faviconLinks } from "./_favicons.js";
 import { icon } from "./_icons.js";
 
 // Bump when changing the shared header assets and run node scripts/build-guides.mjs.
 export const assetRevision = "20270101b";
-const styles = `<link rel="stylesheet" href="/home.css?v=${assetRevision}">
+const styles = `${faviconLinks}
+<link rel="stylesheet" href="/home.css?v=${assetRevision}">
 <link rel="stylesheet" href="/guides.css?v=${assetRevision}">`;
 const controls = `<script src="/home.js?v=${assetRevision}" defer></script>`;
 export const contentStyle = `<link rel="stylesheet" href="/content.css?v=${assetRevision}">`;

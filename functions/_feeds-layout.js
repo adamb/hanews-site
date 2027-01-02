@@ -16,7 +16,7 @@ function wrapFeeds(html) {
   if (!head || !main) return null;
 
   const metadata = head[1]
-    .replace(/<link\b[^>]*rel="stylesheet"[^>]*>/gi, "")
+    .replace(/<link\b[^>]*rel=["'](?:stylesheet|icon|apple-touch-icon|manifest)["'][^>]*>/gi, "")
     .replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, (script, attrs) =>
       /\stype=["']application\/ld\+json["']/i.test(attrs) ? script : "").trim();
   const content = main[1]

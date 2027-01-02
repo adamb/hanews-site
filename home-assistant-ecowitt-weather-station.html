@@ -15,6 +15,10 @@
   <meta name="robots" content="index, follow">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Ecowitt weather station in Home Assistant: local setup and my live wind page", "image": "https://hanews.org/images/ecowitt-ws90.webp", "datePublished": "2026-12-30", "dateModified": "2026-12-30", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/home-assistant-ecowitt-weather-station"}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does Ecowitt need a cloud connection to send readings to Home Assistant?", "acceptedAnswer": {"@type": "Answer", "text": "No. The gateway sends readings directly to Home Assistant on your local network. You can configure the gateway through its web interface without an Ecowitt account."}}, {"@type": "Question", "name": "Why is my Ecowitt gateway connected but no readings appear?", "acceptedAnswer": {"@type": "Answer", "text": "Check that the gateway can reach Home Assistant on the displayed port. The app adds a leading slash to the path, so remove the first slash when entering it there. Also check whether the gateway supports the protocol Home Assistant expects."}}, {"@type": "Question", "name": "Do I need to make Home Assistant public to share the wind?", "acceptedAnswer": {"@type": "Answer", "text": "No. My automation sends selected outdoor readings to a Cloudflare Worker once a minute. Visitors read the copy stored at Cloudflare."}}]}]}</script>
 <!-- Shared assets -->
+<link rel="icon" href="/favicon.ico?v=1" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg?v=1" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1" sizes="180x180">
+<link rel="manifest" href="/site.webmanifest?v=1">
 <link rel="stylesheet" href="/home.css?v=20270101b">
 <link rel="stylesheet" href="/guides.css?v=20270101b">
 <script src="/ga.js" defer></script>
