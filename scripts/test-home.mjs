@@ -140,12 +140,14 @@ test("empty and failed renders use short browser and edge caches", async () => {
 
 test("a failed snapshot preserves the requested topic and guide destination", async () => {
   const broken = { get page() { throw new Error("broken snapshot"); } };
-  for (const topic of ["diy", "videos"]) {
-    const response = await requestHome(broken, "get", "/?topic=" + topic);
-    const html = await response.text();
-    assert.equal(response.headers.get("Cache-Control"), SHORT_CACHE);
-    assert.ok(html.includes('href="/#our-guides">Our Guides'));
-    assert.doesNotMatch(html, /id="our-guides"|Past briefs/);
+  for (const snapshot of [null, broken]) {
+    for (const topic of ["diy", "videos"]) {
+      const response = await requestHome(snapshot, "get", "/?topic=" + topic);
+      const html = await response.text();
+      assert.equal(response.headers.get("Cache-Control"), SHORT_CACHE);
+      assert.ok(html.includes('href="/#our-guides">Our Guides'));
+      assert.doesNotMatch(html, /id="our-guides"|Past briefs/);
+    }
   }
 });
 

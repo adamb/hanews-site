@@ -168,7 +168,7 @@ test("subscriber responses share the layout without analytics on personal URLs",
   }
 });
 
-test("only the front page ends with guides and briefs, before the single signup", () => {
+test("only the front page ends with guides and briefs, after the single signup", () => {
   const items = Array.from({ length: 15 }, (_, i) => ({
     title: "Story " + i, url: "https://example.org/" + i,
   }));
@@ -186,20 +186,26 @@ test("only the front page ends with guides and briefs, before the single signup"
     },
   };
   for (const data of [snapshot, { feeds: [] }]) {
-    for (const topic of ["", "diy", "videos", "energy"]) {
+    for (const topic of ["", "diy", "videos", "energy", "community", "unknown"]) {
       const html = renderHome(data, topic);
       assert.ok(html.includes(masthead()));
       assert.equal(html.split(signup()).length, 2);
-      assert.ok(html.includes(signup() + "\n</main>"));
-      assert.ok(html.includes(`href="${topic ? "/" : ""}#our-guides">Our Guides</a>`));
-      if (topic) assert.doesNotMatch(html, /id="our-guides"|data-guide=|Past briefs/);
-      else assert.match(html, /id="our-guides".*Past briefs.*id="subscribe"/s);
+      const filtered = topic === "videos" || (topic === "diy" && data === snapshot);
+      if (filtered) {
+        assert.ok(html.includes('href="/#our-guides">Our Guides</a>'));
+        assert.doesNotMatch(html, /id="our-guides"|data-guide=|Past briefs/);
+        assert.match(html.split(signup())[1], /^\s*<\/main>/);
+      } else {
+        assert.ok(html.includes('href="#our-guides">Our Guides</a>'));
+        assert.match(html, /id="subscribe".*id="our-guides".*Past briefs.*<\/section>\s*<\/main>/s);
+        if (topic) assert.equal(html, renderHome(data));
+      }
       if (data === snapshot) {
-        const end = html.indexOf(topic ? 'id="subscribe"' : 'id="our-guides"');
+        const end = html.indexOf('id="subscribe"');
         assert.match(html.slice(0, end), /Release notes &amp; industry.*Patch.*From the forums.*Blueprint/s);
         assert.ok(html.lastIndexOf("</article>") < end);
       }
-      if (data !== snapshot || topic === "energy") assert.match(html, /Stories are updating|No videos are available/);
+      if (data !== snapshot) assert.match(html, topic === "videos" ? /No videos are available/ : /Stories are updating/);
       else if (topic === "videos") assert.match(html, /<h3>Clip<\/h3>/);
       else {
         assert.equal(html.match(/class="grid"/g)?.length, 1);
@@ -215,7 +221,7 @@ test("static listings keep guide promotions out of the news", () => {
     assert.doesNotMatch(read(name), /class="evergreen"|class="meta">Explainer|id="our-guides"/);
   }
   const [news, guides] = read("index").split('id="our-guides"');
-  assert.match(news, /Full brief/);
+  assert.match(news, /Full brief.*class="rail-sub"/s);
   assert.doesNotMatch(news, /class="secondary"|Guide:|Explainer:/);
-  assert.match(guides, /class="secondary".*More guides.*class="rail-sub"/s);
+  assert.match(guides, /class="secondary".*More guides.*<\/section>\s*<\/main>/s);
 });

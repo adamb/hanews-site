@@ -32,7 +32,7 @@ Do not change DNS or custom domains from this repo. Secrets (`ADMIN_PASSWORD`, `
 ## Layout
 
 - Root HTML/CSS/JS — newspaper pages and weekday briefs
-- On `/`, all stories and both news shelves precede `#our-guides` (including Past briefs), then signup. Topic and Videos views link back to `/#our-guides` and end with signup.
+- On `/`, signup follows all stories and both news shelves. `#our-guides` (including Past briefs) comes last. Empty or unknown topics fall back to the front page, except Videos, which keeps its own empty view. Topic and Videos views link back to `/#our-guides` and end with signup.
 - On `/feeds`, Pages removes guide inserts from stored and fallback HTML while keeping the separate Videos section after the news topics and its `#videos` link. Signup follows the shelves and precedes Sources.
 - `functions/` — Pages Functions (`/subscribe`, `/confirm`, `/admin`, `/feeds`, GA)
 - `data/feeds.json` — vetted source list. The hourly `hanews-feeds-refresh` Worker (`workers/feeds-refresh/`) writes the aggregate to `feeds:aggregate` and the rendered feed page to `feeds:html:v6` in the SUBSCRIBERS KV namespace. Pages read KV only.

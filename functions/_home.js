@@ -174,12 +174,15 @@ function shelf(title, items) {
 
 function view(data, filter) {
   const group = data.groups.find(g => g.id === filter);
-  if (topics.has(filter) && !group) return { selected: filter, stories: [] };
+  if (filter === "videos" && !group) return { selected: filter, stories: [] };
   return { selected: group?.id || "", stories: group?.items || data.stories };
 }
 
 export function renderHome(aggregate, filter = "", data = collect(aggregate)) {
-  const { selected, stories } = view(data, filter);
+  return renderPage(aggregate, data, view(data, filter));
+}
+
+function renderPage(aggregate, data, { selected, stories }) {
   const updated = Date.parse(aggregate.refreshedAt) ?
     `<span class="updated">Updated ${esc(formatAst(aggregate.refreshedAt, false))}</span>` : "";
   const message = selected === "videos" ? "No videos are available right now" : "Stories are updating";
@@ -201,8 +204,8 @@ ${filters(data, selected)}
 ${content}
 ${shelf("Release notes & industry", data.shelf)}
 ${shelf("From the forums", data.forums)}
-${selected ? "" : ourGuides}
 ${signup()}
+${selected ? "" : ourGuides}
 </main>${footer(updated)}
 </body></html>`;
 }
@@ -216,12 +219,20 @@ export async function home({ env, request }) {
     populated ? HOME_CACHE : SHORT_CACHE, populated ? "kv" : "empty");
   const filter = new URL(request.url).searchParams.get("topic");
   try {
-    const aggregate = await readFeedsKv(env) || { feeds: [] };
+    const aggregate = await readFeedsKv(env);
+    if (!aggregate) return unavailable();
     const data = collect(aggregate);
-    const html = method === "HEAD" ? "" : renderHome(aggregate, filter, data);
-    return respond(html, view(data, filter).stories.length > 0);
+    const page = view(data, filter);
+    const html = method === "HEAD" ? "" : renderPage(aggregate, data, page);
+    return respond(html, page.stories.length > 0);
   } catch {
     console.warn("Home feed unavailable");
-    return respond(renderHome({ feeds: [] }, filter), false);
+    return unavailable();
+  }
+
+  // A failed read cannot tell us whether a requested topic is retired.
+  function unavailable() {
+    const empty = { feeds: [] };
+    return respond(renderPage(empty, collect(empty), { selected: filter, stories: [] }), false);
   }
 }
