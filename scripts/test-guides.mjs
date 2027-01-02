@@ -167,3 +167,61 @@ test("subscriber responses share the layout without analytics on personal URLs",
     assert.doesNotMatch(html, /ga\.js|styles\.css/);
   }
 });
+
+test("only the front page ends with guides and briefs, after the single signup", () => {
+  const items = Array.from({ length: 15 }, (_, i) => ({
+    title: "Story " + i, url: "https://example.org/" + i,
+  }));
+  const snapshot = {
+    feeds: [{
+      name: "Home Assistant Community: Blueprints Exchange", ok: true, intake: "discourse",
+      feed_url: "https://community.home-assistant.io/c/blueprints-exchange/53.rss",
+      items: [{ title: "Blueprint", date: new Date().toISOString(), category_id: 53,
+        like_count: 8, url: "https://community.home-assistant.io/t/42" }],
+    }],
+    page: {
+      groups: [{ id: "diy", items }],
+      videos: [{ title: "Clip", url: "https://youtu.be/abcdefghijk" }],
+      shelf: [{ title: "Patch", url: "https://example.org/patch" }],
+    },
+  };
+  for (const data of [snapshot, { feeds: [] }]) {
+    for (const topic of ["", "diy", "videos", "energy", "community", "unknown"]) {
+      const html = renderHome(data, topic);
+      assert.ok(html.includes(masthead()));
+      assert.equal(html.split(signup()).length, 2);
+      const filtered = topic === "videos" || (topic === "diy" && data === snapshot);
+      if (filtered) {
+        assert.ok(html.includes('href="/#our-guides">Our Guides</a>'));
+        assert.doesNotMatch(html, /id="our-guides"|data-guide=|Past briefs/);
+        assert.match(html.split(signup())[1], /^\s*<\/main>/);
+      } else {
+        assert.ok(html.includes('href="#our-guides">Our Guides</a>'));
+        assert.match(html, /id="subscribe".*id="our-guides".*Past briefs.*<\/section>\s*<\/main>/s);
+        if (topic) assert.equal(html, renderHome(data));
+      }
+      if (data === snapshot) {
+        const end = html.indexOf('id="subscribe"');
+        assert.match(html.slice(0, end), /Release notes &amp; industry.*Patch.*From the forums.*Blueprint/s);
+        assert.ok(html.lastIndexOf("</article>") < end);
+      }
+      if (data !== snapshot) assert.match(html, topic === "videos" ? /No videos are available/ : /Stories are updating/);
+      else if (topic === "videos") assert.match(html, /<h3>Clip<\/h3>/);
+      else {
+        assert.equal(html.match(/class="grid"/g)?.length, 1);
+        assert.equal(html.match(/data-topic="diy"/g)?.length, items.length);
+      }
+    }
+  }
+});
+
+test("static listings keep guide promotions out of the news", () => {
+  const read = name => readFileSync(new URL(name + ".html", root), "utf8");
+  for (const name of ["ha", "devices", "energy", "matter", "esphome"]) {
+    assert.doesNotMatch(read(name), /class="evergreen"|class="meta">Explainer|id="our-guides"/);
+  }
+  const [news, guides] = read("index").split('id="our-guides"');
+  assert.match(news, /Full brief.*class="rail-sub"/s);
+  assert.doesNotMatch(news, /class="secondary"|Guide:|Explainer:/);
+  assert.match(guides, /class="secondary".*More guides.*<\/section>\s*<\/main>/s);
+});

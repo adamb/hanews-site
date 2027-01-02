@@ -122,7 +122,7 @@ function card(item, style, eager = false) {
 }
 
 function filters(data, selected) {
-  return `<nav class="filters" aria-label="Filter stories"><a href="#our-guides">Our Guides</a>
+  return `<nav class="filters" aria-label="Filter stories"><a href="${selected ? "/" : ""}#our-guides">Our Guides</a>
     <a href="/" data-filter="" ${selected ? "" : 'aria-current="true"'}>All stories</a>
     ${data.groups.map(({ id, name }) => `<a href="?topic=${esc(id)}" data-filter="${esc(id)}" ${selected === id ? 'aria-current="true"' : ""}>${esc(name)}</a>`).join("")}</nav>`;
 }
@@ -158,17 +158,14 @@ const ourGuides = `<section id="our-guides" aria-labelledby="guides-title">
   </div>
 </section>`;
 
-function magazine(data, selected, stories) {
+function magazine(selected, stories) {
   const videoView = selected === "videos";
   const [lead, ...rail] = videoView ? stories.slice(0, 5) : highlights(stories, 5);
   const rest = stories.filter(item => item !== lead && !rail.includes(item));
-  const grid = items => items.length ? `<div class="grid">${items.map(i => card(i, "tile")).join("")}</div>` : "";
-  return `${filters(data, selected)}
-    <div class="spread">${card(lead, "cover", true)}
+  return `<div class="spread">${card(lead, "cover", true)}
     ${rail.length ? `<section><h2 class="rule">${videoView ? "Latest videos" : "Top stories"}</h2>${rail.map(i => card(i, "side")).join("")}</section>` : ""}</div>
-    ${ourGuides}
-    ${rest.length ? `<h2 class="rule">More in ${esc(topics.get(selected) || "smart home")}</h2>` : ""}
-    ${grid(rest.slice(0, 6))}${signup()}${grid(rest.slice(6))}`;
+    ${rest.length ? `<h2 class="rule">More in ${esc(topics.get(selected) || "smart home")}</h2>
+    <div class="grid">${rest.map(i => card(i, "tile")).join("")}</div>` : ""}`;
 }
 
 function shelf(title, items) {
@@ -182,12 +179,15 @@ function view(data, filter) {
 }
 
 export function renderHome(aggregate, filter = "", data = collect(aggregate)) {
-  const { selected, stories } = view(data, filter);
+  return renderPage(aggregate, data, view(data, filter));
+}
+
+function renderPage(aggregate, data, { selected, stories }) {
   const updated = Date.parse(aggregate.refreshedAt) ?
     `<span class="updated">Updated ${esc(formatAst(aggregate.refreshedAt, false))}</span>` : "";
   const message = selected === "videos" ? "No videos are available right now" : "Stories are updating";
-  const content = !stories.length ? `${data.groups.length ? filters(data, selected) : ""}<h2>${message}</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>${ourGuides}${signup()}`
-    : magazine(data, selected, stories);
+  const content = !stories.length ? `<h2>${message}</h2><p>Check back soon or browse our <a href="/explainers">guides</a>.</p>`
+    : magazine(selected, stories);
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -199,9 +199,13 @@ ${signupAssets}
 </head><body class="magazine">
 <a class="skip" href="#main">Skip to stories</a>
 ${masthead()}
-<main id="main" class="wrap">${content}
+<main id="main" class="wrap">
+${filters(data, selected)}
+${content}
 ${shelf("Release notes & industry", data.shelf)}
 ${shelf("From the forums", data.forums)}
+${signup()}
+${selected ? "" : ourGuides}
 </main>${footer(updated)}
 </body></html>`;
 }
@@ -213,15 +217,22 @@ export async function home({ env, request }) {
   if (!["GET", "HEAD"].includes(method)) return methodNotAllowed();
   const respond = (html, populated) => finish({ method }, html, "text/html; charset=utf-8",
     populated ? HOME_CACHE : SHORT_CACHE, populated ? "kv" : "empty");
+  const filter = new URL(request.url).searchParams.get("topic");
   try {
-    const url = new URL(request.url);
-    const aggregate = await readFeedsKv(env) || { feeds: [] };
+    const aggregate = await readFeedsKv(env);
+    if (!aggregate) return unavailable();
     const data = collect(aggregate);
-    const filter = url.searchParams.get("topic");
-    const html = method === "HEAD" ? "" : renderHome(aggregate, filter, data);
-    return respond(html, view(data, filter).stories.length > 0);
+    const page = view(data, filter);
+    const html = method === "HEAD" ? "" : renderPage(aggregate, data, page);
+    return respond(html, page.stories.length > 0);
   } catch {
     console.warn("Home feed unavailable");
-    return respond(renderHome({ feeds: [] }), false);
+    return unavailable();
+  }
+
+  // A failed read cannot tell us whether a requested topic is retired.
+  function unavailable() {
+    const empty = { feeds: [] };
+    return respond(renderPage(empty, collect(empty), { selected: filter, stories: [] }), false);
   }
 }

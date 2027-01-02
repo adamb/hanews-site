@@ -106,3 +106,21 @@ test("missing v6 HTML renders stored stories and ignores the old cached document
   assert.ok(html.includes(item.url) && html.includes(item.image));
   assert.doesNotMatch(html, /old monogram/);
 });
+
+test("stored and fallback listings omit guides and keep the separate Videos section", () => {
+  const snapshot = { ...aggregate, page: { ...aggregate.page, videos: [
+    { ...item, title: "Video clip", url: "https://youtu.be/abcdefghijk" },
+  ] } };
+  const stored = renderFeedsPage(catalog, snapshot)
+    .replace('href="#diy"', 'href="#our-guides">Our Guides</a><a href="#diy"')
+    .replace('<section class="sources-block"', '<section id="our-guides"><div>Past briefs</div></section><section class="sources-block"');
+  assert.ok(stored.includes('id="videos"'));
+  assert.ok(renderFeedsLayout(catalog, snapshot, stored).includes('href="/#our-guides">Our Guides'));
+  for (const html of [renderFeedsLayout(catalog, snapshot, stored), renderFeedsLayout(catalog, snapshot)]) {
+    checkShell(html);
+    assert.ok(html.includes('href="#videos">Videos</a>'));
+    assert.match(html, /id="diy".*id="videos".*Video clip.*<details class="feed-shelf shelf"/s);
+    assert.doesNotMatch(html, /id="our-guides"|Past briefs|href="#our-guides"/);
+    assert.ok(html.includes(item.url));
+  }
+});

@@ -140,7 +140,7 @@ test("malformed videos, missing links and forum cards are ignored", () => {
 
 test("the rendered home view determines navigation and cache lifetime", async () => {
   const request = new Request("https://hanews.org/?topic=videos");
-  assert.doesNotMatch(renderHome({ feeds: [] }), /data-filter=/);
+  assert.match(renderHome({ feeds: [] }), /href="#our-guides">Our Guides/);
   const onlyNews = { feeds: [{ ...feeds[0], items: [news] }] };
   const empty = await home({ request, env: storage(onlyNews) });
   const html = await empty.text();

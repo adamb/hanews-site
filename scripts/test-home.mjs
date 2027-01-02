@@ -138,6 +138,19 @@ test("empty and failed renders use short browser and edge caches", async () => {
   assert.equal((await requestHome(aggregate, "head")).body, null);
 });
 
+test("a failed snapshot preserves the requested topic and guide destination", async () => {
+  const broken = { get page() { throw new Error("broken snapshot"); } };
+  for (const snapshot of [null, broken]) {
+    for (const topic of ["diy", "videos"]) {
+      const response = await requestHome(snapshot, "get", "/?topic=" + topic);
+      const html = await response.text();
+      assert.equal(response.headers.get("Cache-Control"), SHORT_CACHE);
+      assert.ok(html.includes('href="/#our-guides">Our Guides'));
+      assert.doesNotMatch(html, /id="our-guides"|Past briefs/);
+    }
+  }
+});
+
 test("invalid groups do not discard healthy stories and All stories returns to root", async () => {
   const page = { groups: [null, { items: {} }, ...aggregate.page.groups] };
   const html = await (await requestHome({ page }, "get", "/?topic=diy")).text();
@@ -243,7 +256,7 @@ test("forum logos and avatars are omitted and cannot outrank article photos", ()
   }));
   const snapshot = { page: { groups: [{ id: "diy", name: "DIY", items }] } };
   const html = renderHome(snapshot);
-  const spread = html.slice(html.indexOf('class="spread"'), html.indexOf('<section id="our-guides"'));
+  const spread = html.slice(html.indexOf('class="spread"'), html.indexOf('<h2 class="rule">More in '));
   assert.equal(spread.match(/photo\.jpg/g)?.length, 5);
   assert.doesNotMatch(spread, /How to fix/);
   assert.match(html, /Author 0/);
