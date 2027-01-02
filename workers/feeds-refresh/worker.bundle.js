@@ -17,22 +17,22 @@ var feeds_default = {
     "Home Assistant": 80,
     "Matter & Thread": 20,
     "OpenWrt & networking": 23,
-    "ESPHome & DIY": 23,
+    "ESPHome & DIY": 24,
     "LoRaWAN & mesh radio": 20,
     "Smart home news": 27
   },
   counts_by_status: {
     keep: 14,
-    deprioritize: 99,
+    deprioritize: 100,
     add: 80,
     replace: 0
   },
   counts_by_priority: {
     high: 34,
-    low: 103,
+    low: 104,
     normal: 56
   },
-  total: 193,
+  total: 194,
   feeds: [
     {
       name: "Home Assistant blog",
@@ -4907,6 +4907,28 @@ var feeds_default = {
       ],
       http_status: 200,
       notes: "Release changelog; keep in the collapsed release notes and industry shelf. Self-hosting source, placed under Home Assistant as hosting infrastructure.",
+      cors_browser_fetch: false
+    },
+    {
+      name: "Apollo Automation",
+      site_url: "https://apolloautomation.com/blogs/news",
+      feed_url: "https://apolloautomation.com/blogs/news.atom",
+      category: "ESPHome & DIY",
+      format: "atom",
+      intake: "rss",
+      status: "deprioritize",
+      priority: "low",
+      why: "First-party ESPHome hardware news and Home Assistant projects.",
+      newest_item_title: "Apollo Automation Is Heading to CES 2027 in Las Vegas: Partners, New Friends, and the Open Home Foundation Meetup",
+      newest_item_date: "2026-12-28T12:39:21-04:00",
+      newest_item_date_ast: "2026-12-28 12:39 PM AST",
+      newest_item_date_utc: "2026-12-28T16:39:21+00:00",
+      sample_titles: [
+        "Apollo Automation Is Heading to CES 2027 in Las Vegas: Partners, New Friends, and the Open Home Foundation Meetup",
+        "Happy Holidays From All of Us at Apollo Automation: A Thank You and a Look Back at 2026"
+      ],
+      http_status: 200,
+      notes: "Also publishes promotions, holiday posts and event announcements.",
       cors_browser_fetch: false
     }
   ]

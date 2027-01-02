@@ -73,6 +73,7 @@
         <p><code>esp32:<br>&nbsp;&nbsp;variant: esp32c6   # or esp32s3<br>&nbsp;&nbsp;flash_size: 4MB</code></p>
         <p>Both run on the ESP-IDF framework in ESPHome, and both flash through the same USB-serial flow as any other ESP32 board. The one hard rule: the variant must match the chip on your board, or the firmware will not run on it.</p>
         <p>Where the chips differ inside ESPHome is in what components they can host. The C6's 802.15.4 radio is what ESPHome's OpenThread component uses to put a device on a Thread network (it then talks to Home Assistant over ESPHome's native API, not Matter); the S3's camera and audio pipelines map to the voice assistant and camera components. Both chips do Wi-Fi, BLE, sensors, relays, displays and the usual ESPHome suspects. For build ideas that work on either family, see <a href="esp32-projects">our ESP32 projects guide</a>.</p>
+        <p>See how to <a href="/apollo-automation-new-products#breakout">connect a DS18B20 temperature probe to the ESPHome C6 Board</a> with Apollo’s breakout module.</p>
 
         <h2>Matter: C6 is a Thread device; S3 is Wi-Fi only</h2>
         <p>One thing to know first: ESPHome itself does not make Matter devices. The Matter points below are about the chips, for builds that use Espressif's own Matter SDK.</p>

@@ -13,6 +13,12 @@
     <priority>0.3</priority>
   </url>
   <url>
+    <loc>https://hanews.org/apollo-automation-new-products</loc>
+    <lastmod>2027-01-02</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://hanews.org/aqara-camera-home-assistant</loc>
     <lastmod>2026-11-16</lastmod>
     <changefreq>weekly</changefreq>

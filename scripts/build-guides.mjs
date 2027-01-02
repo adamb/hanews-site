@@ -13,7 +13,7 @@ const topics = {
   "Home Assistant": /^(home-assistant-|aqara-|ring-)/,
   "Networking & OpenWrt": /^(openwrt|travel-router|wifi-)/,
   "Matter & Thread": /^(matter-|article-thread|explainer-matter|thread-|zbt-)/,
-  "ESPHome & DIY": /^(esp32-|article-esphome|explainer-esphome|lorawan-|meshtastic-|water-tank)/,
+  "ESPHome & DIY": /^(apollo-automation-|esp32-|article-esphome|explainer-esphome|lorawan-|meshtastic-|water-tank)/,
   "Buying guides": /^best-(?!home-energy-monitor$)/,
   Energy: /^(home-energy-|best-home-energy-|shelly-)/,
   "Zigbee & Z-Wave": /^(zigbee-|z-wave-)/,

@@ -78,7 +78,7 @@ const ATOM = `<?xml version="1.0" encoding="utf-8"?>
 
 test("catalog keeps only showcase and official forums, with no unvetted Reddit feeds", () => {
   const feeds = activeFeeds(catalog);
-  assert.equal(feeds.length, 193);
+  assert.equal(feeds.length, 194);
   assert.equal(feeds.length, catalog.total);
   const forumFeeds = feeds.filter(f => /community\.home-assistant\.io|forum\.|\/forum\//i.test(f.feed_url));
   assert.deepEqual(forumFeeds.map(f => f.name), [
@@ -91,7 +91,7 @@ test("catalog keeps only showcase and official forums, with no unvetted Reddit f
   ]);
   assert.equal(forumFeeds.filter(f => f.intake === "discourse" && isLowPriority(f)).length, 4);
   assert.equal(feeds.filter((feed) => feed.status === "dropped").length, 0);
-  assert.equal(feeds.filter((feed) => isLowPriority(feed)).length, 103);
+  assert.equal(feeds.filter((feed) => isLowPriority(feed)).length, 104);
   assert.equal(feeds.filter((feed) => feed.intake === "arctic-shift").length, 0);
   assert.deepEqual(categoriesOf(catalog, feeds), [
     "Home Assistant",
