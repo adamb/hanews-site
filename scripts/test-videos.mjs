@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { faviconLinks } from "../functions/_favicons.js";
 import { isShort } from "../functions/_editorial.js";
 import { capAggregate, fetchOne, filterStoryImages, renderFeedsJson, SHORT_CACHE, videoIndex, isVideo, mergeResults, parseFeed, prepareAggregate, renderFeedsPage } from "../functions/_feeds.js";
 import { home, renderHome } from "../functions/_home.js";
@@ -105,7 +106,8 @@ for (const day of ["2027-01-01", "2027-01-03"]) {
     assert.match(draft.text, /Audio episode[\s\S]*From our guides[\s\S]*\nVideos\n[\s\S]*Clip One/);
     const env = { SUBSCRIBERS: { get: key => key === "feeds:aggregate" ? snapshot : history } };
     const html = await (await previewDraft(env, now)).text();
-    assert.equal(html, draft.html);
+    assert.ok(!draft.html.includes(faviconLinks));
+    assert.equal(html, draft.html.replace("</head>", faviconLinks + "</head>"));
     assert.match(html, /From our guides[\s\S]*<strong>Videos<\/strong>[\s\S]*Clip One/);
     const stale = { ...older, date: "2026-12-01" };
     if (day === "2027-01-03") assert.equal(buildDraft({ page: { groups: [], videos: [stale] } }, now).stories.length, 0);

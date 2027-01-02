@@ -9,6 +9,11 @@ Copy an existing content page when adding a new one. Edit the metadata above
 `<!-- End page content -->`. Keep all three comments intact. The build regenerates the surrounding layout
 and wraps tables for horizontal scrolling. See [the brief instructions](HANDOFF.md)
 for the story format.
+The shared assets include versioned icon links from `functions/_favicons.js`.
+Keep the standalone `index.html` and `_probe.html` links in sync. After editing
+`favicon.svg`, run `python3 scripts/build-icons.py` with PyGObject and librsvg,
+then bump the icon URLs in the links and `site.webmanifest`.
+
 Link newsletter calls to action to `#subscribe`.
 
 Run `node scripts/build-guides.mjs` after changes to content or shared components.

@@ -1,3 +1,4 @@
+import { faviconLinks } from "../_favicons.js";
 import { newsletterSection } from "./_newsletter.js";
 
 const COOKIE = "hanews_admin";
@@ -126,6 +127,7 @@ function layout(title, body) {
     '<html lang="en">\n' +
     "<head>\n" +
     '  <meta charset="utf-8">\n' +
+    faviconLinks + "\n" +
     '  <meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     "  <title>" +
     title +

@@ -4,6 +4,7 @@
 // The same KV namespace holds subscribers under other keys. Do not write
 // subscriber records from this file.
 
+import { faviconLinks } from "./_favicons.js";
 import { isForumPost, qualifiesForForum, showcaseCategory } from "./_forums.js";
 import { excludedRadio, excludedVideo } from "./_editorial.js";
 import { TOPIC_GROUPS, classifyItem } from "./feed-topics.js";
@@ -1312,6 +1313,7 @@ export function renderFeedsPage(catalog, aggregate) {
     "<html lang=\"en\">\n" +
     "<head>\n" +
     "  <meta charset=\"utf-8\">\n" +
+    faviconLinks + "\n" +
     "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
     "  <title>Feeds — HA News</title>\n" +
     "  <meta name=\"description\" content=\"Headlines from the Home Assistant, Matter, OpenWrt, ESPHome, LoRaWAN, and smart-home sources HA News follows. Links go to the original. Excerpts are at most 300 characters.\">\n" +

@@ -1,0 +1,12 @@
+/favicon.svg
+  Content-Type: image/svg+xml
+/favicon.ico
+  Content-Type: image/x-icon
+/apple-touch-icon.png
+  Content-Type: image/png
+/icon-192.png
+  Content-Type: image/png
+/icon-512.png
+  Content-Type: image/png
+/site.webmanifest
+  Content-Type: application/manifest+json

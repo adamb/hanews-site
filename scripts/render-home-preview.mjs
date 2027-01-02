@@ -22,15 +22,20 @@ async function main() {
       }))));
   }
   await mkdir(target, { recursive: true });
-  for (const file of ["home.css", "guides.css", "home.js", "subscribe.js"]) {
+  const icons = ["favicon.ico", "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"];
+  for (const file of ["home.css", "guides.css", "home.js", "subscribe.js", ...icons]) {
     await copyFile(new URL("../" + file, import.meta.url), target + "/" + file);
   }
+  const manifest = JSON.parse(await readFile(new URL("../site.webmanifest", import.meta.url), "utf8"));
+  for (const icon of manifest.icons) icon.src = icon.src.replace(/^\//, "");
+  await writeFile(target + "/site.webmanifest", JSON.stringify(manifest));
   const archive = await readFile(new URL("../explainers.html", import.meta.url), "utf8");
   for (const [, image] of archive.matchAll(/<img src="(\/images\/[\w/.-]+)"/g)) {
     await mkdir(dirname(target + image), { recursive: true });
     await copyFile(new URL(".." + image, import.meta.url), target + image);
   }
   function localize(html) {
+    for (const file of [...icons, "site.webmanifest"]) html = html.replaceAll('href="/' + file, 'href="' + file);
     return html
       .replace(/<script src="(?:\/ga.js|https:\/\/challenges.cloudflare.com[^"]+)"[^>]*><\/script>/g, "")
       .replace(/href="\/((?:home|guides)\.css[^"]*)"/g, 'href="$1"')
