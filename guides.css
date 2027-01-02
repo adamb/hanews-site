@@ -1,8 +1,8 @@
-#our-guides { margin: 32px 0 42px; padding-top: 16px; border-top: 2px solid; scroll-margin-top: 32px }
+#our-guides { margin: 32px 0 42px; padding-top: 16px; border-top: 2px solid; scroll-margin-top: 80px }
 .guide-heading,.library-title,.sections,.guide-filters { display: flex; align-items: center; gap: 16px }
 .guide-heading,.library-title { justify-content: space-between }
 .guide-heading h2 { font-size: 32px }
-.guide-heading a,.library-title a,.sections a,.filters a[href="#our-guides"] {
+.guide-heading a,.library-title a,.sections a,.filters a[href$="#our-guides"] {
   color: var(--accent); font-weight: 650;
 }
 .guide-heading a,.library-title a,.sections a { font-size: 14px }

@@ -32,6 +32,7 @@ Do not change DNS or custom domains from this repo. Secrets (`ADMIN_PASSWORD`, `
 ## Layout
 
 - Root HTML/CSS/JS — newspaper pages and weekday briefs
+- On `/`, all stories and both news shelves precede `#our-guides` (including Past briefs), then signup. Topic and Videos views link back to `/#our-guides` and end with signup. Pages applies the same guide and video exclusions to stored and fallback `/feeds` listings, with signup after the news and before Sources.
 - `functions/` — Pages Functions (`/subscribe`, `/confirm`, `/admin`, `/feeds`, GA)
 - `data/feeds.json` — vetted source list. The hourly `hanews-feeds-refresh` Worker (`workers/feeds-refresh/`) writes the aggregate to `feeds:aggregate` and the rendered feed page to `feeds:html:v6` in the SUBSCRIBERS KV namespace. Pages read KV only.
 - Four Discourse showcase categories supply the collapsed “From the forums” shelf on the front page and `/feeds`. The Worker selects up to four projects per category from the monthly top listing and displays them newest first. Posts must be at most 30 days old and have three original-post likes, or two with 300 views. When original-post likes are unavailable, the minimum is five thread likes, or three with 300 views. The Worker skips pinned, archived, hidden and non-regular topics, obvious questions and support threads. During transient failures, only previously vetted posts that still qualify can appear. Newsletter drafts exclude forum posts, including past picks.
