@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Five Home Assistant projects with Apollo Automation gear — HA News</title>
+  <meta name="description" content="Give an LED strip Matter control, start a playlist with an NFC card, share a CD player across rooms, tune desk lighting or add a temperature probe.">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Five Home Assistant projects with Apollo Automation gear">
+  <meta property="og:description" content="Give an LED strip Matter control, start a playlist with an NFC card, share a CD player across rooms, tune desk lighting or add a temperature probe.">
+  <meta property="og:url" content="https://hanews.org/apollo-automation-new-products">
+  <meta property="og:image" content="https://hanews.org/images/apollo-mled-1.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://hanews.org/apollo-automation-new-products">
+  <meta name="robots" content="index, follow">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Five Home Assistant projects with Apollo Automation gear", "image": "https://hanews.org/images/apollo-mled-1.webp", "datePublished": "2027-01-02", "dateModified": "2027-01-02", "author": {"@type": "Organization", "name": "HA News"}, "publisher": {"@type": "Organization", "name": "HA News"}, "mainEntityOfPage": "https://hanews.org/apollo-automation-new-products"}]}</script>
+<!-- Shared assets -->
+<link rel="icon" href="/favicon.ico?v=1" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg?v=1" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1" sizes="180x180">
+<link rel="manifest" href="/site.webmanifest?v=1">
+<link rel="stylesheet" href="/home.css?v=20270101b">
+<link rel="stylesheet" href="/guides.css?v=20270101b">
+<script src="/ga.js" defer></script>
+<script src="/home.js?v=20270101b" defer></script>
+<link rel="stylesheet" href="/content.css?v=20270101b">
+<script src="/subscribe.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body class="magazine">
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap mast">
+<h1><a href="/"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 2.5 21 10v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/></svg>HA News</a></h1>
+<button type="button" hidden id="menu" aria-label="Site navigation" aria-expanded="false" aria-controls="sections"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+<nav id="sections" aria-label="Main">
+<a href="/explainers">Guides</a>
+<a href="/feeds">Feeds</a><a href="/about">About</a><a href="/advertise">Advertise</a>
+</nav>
+<button type="button" hidden id="theme" aria-label="Dark mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg></button>
+<a class="primary" href="#subscribe"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> Subscribe</a>
+</div></header>
+<main id="main" class="wrap">
+<div class="prose">
+<!-- Page content -->
+    <div class="sheet page-with-rail">
+      <div class="page-inner">
+        <p class="kicker">Devices · ESPHome &amp; DIY</p>
+        <h1>Five Home Assistant projects with Apollo Automation gear</h1>
+        <p class="byline">HA News · 2 Jan 2027</p>
+
+        <p>A shelf light can warn you that the garage door is still open. A stack of cards can double as a playlist menu. Both projects use hardware from <a href="https://apolloautomation.com/collections/new-collection">Apollo Automation’s New Products collection</a>, which also includes gear for whole-home audio, room presence and DIY sensors.</p>
+
+        <h2 id="mled-1">Turn a shelf light into a garage door reminder</h2>
+        <p>Connect a short addressable LED strip to the <a href="https://apolloautomation.com/products/mled-1-mini-led-controller">MLED-1</a> and mount it under a shelf. The controller runs WLED. Save an amber preset, then use Home Assistant’s WLED integration to select it when the door has been open for five minutes. Switch back to your usual shelf lighting when it closes.</p>
+        <p>For Matter over Wi-Fi, Apollo says to flash Luxio over USB instead. Neither setup needs a Thread border router. Check the strip before ordering. The controller is rated for 5 V at 3 A, and Apollo listed it as unavailable on January 2, 2027.</p>
+        <figure class="figure" style="max-width: 400px; margin-inline: auto">
+          <img decoding="async" src="/images/apollo-mled-1.webp" alt="White MLED-1 controller wired to a coil of glowing LED strip" width="800" height="800">
+          <figcaption>The MLED-1 uses a lever connector for the strip wires. Photo by <a href="https://apolloautomation.com/products/mled-1-mini-led-controller">Apollo Automation</a>.</figcaption>
+        </figure>
+        <p>Prefer to build your own controller? See the addressable strip project in <a href="/esp32-projects">seven ESP32 projects</a>.</p>
+
+        <h2 id="nfc-1">Let someone pick a playlist with a card</h2>
+        <p>Put a few cards next to the stereo and stick an album cover on each one. The <a href="https://apolloautomation.com/products/nfc-1-nfc-reader-writer-and-emulator">NFC-1</a> can write Home Assistant tags from the dashboard. Scan a card and the reader sends a tag event. Use that tag as the trigger for an automation that starts the matching playlist on the living room speaker.</p>
+        <figure class="figure" style="max-width: 400px; margin-inline: auto">
+          <img decoding="async" loading="lazy" src="/images/apollo-nfc-1.webp" alt="A dark card held near the white NFC reader on a table" width="800" height="800">
+          <figcaption>The ESPHome reader also works as a Bluetooth proxy. Photo by <a href="https://apolloautomation.com/products/nfc-1-nfc-reader-writer-and-emulator">Apollo Automation</a>.</figcaption>
+        </figure>
+
+        <h2 id="cast-pro-1">Hear a living room CD in the kitchen</h2>
+        <p>The useful jack on the <a href="https://apolloautomation.com/products/cast-pro-1">CAST PRO-1</a> is the 3.5 mm line input. Connect a CD player’s line output and select it as a source in Music Assistant. You can keep listening on a compatible kitchen speaker while you cook.</p>
+        <figure class="figure" style="max-width: 400px; margin-inline: auto">
+          <img decoding="async" loading="lazy" src="/images/apollo-cast-pro-1.webp" alt="Rear audio ports and Ethernet socket on a CAST PRO-1 resting on a record" width="800" height="800">
+          <figcaption>The CAST PRO-1 also has analog and optical outputs. Photo by <a href="https://apolloautomation.com/products/cast-pro-1">Apollo Automation</a>.</figcaption>
+        </figure>
+        <p>If you only want to send music to a pair of powered speakers with a 3.5 mm input, the simpler <a href="https://apolloautomation.com/products/cast-1-audio-casting-device">CAST-1</a> can do that through Sendspin.</p>
+
+        <h2 id="r-pro-1">Keep the desk lamp on while you read</h2>
+        <p>In a shared office, someone walking to the printer can trip a motion sensor. With the <a href="https://apolloautomation.com/products/r-pro-1">R PRO-1</a>, use the included LD2450 radar to define a zone around the desk. Turn the lamp on when someone enters that zone. The optional LD2412 radar can help detect someone sitting still. Wait until the room has been clear for a few minutes before switching off.</p>
+        <figure class="figure" style="max-width: 400px; margin-inline: auto">
+          <img decoding="async" loading="lazy" src="/images/apollo-r-pro-1.webp" alt="Blue Ethernet cable plugged into the rear of the white R PRO-1 sensor" width="800" height="800">
+          <figcaption>Power over Ethernet lets one cable carry power and data. Photo by <a href="https://apolloautomation.com/products/r-pro-1">Apollo Automation</a>.</figcaption>
+        </figure>
+        <p>For automations that also depend on whose phone is nearby, see <a href="/home-assistant-bermuda-room-presence">how Bermuda and mmWave sensors work together</a>.</p>
+
+        <h2 id="breakout">Watch the temperature in a cold frame</h2>
+        <p>Already have the <a href="/article-esphome-starter-kit">ESPHome Starter Kit</a>? Connect the <a href="https://apolloautomation.com/products/apollo-breakout-module">Apollo Breakout Module</a> to its C6 board with a ribbon cable. Plug a compatible DS18B20 temperature probe into the 1-Wire port and add it in ESPHome Device Builder. Run the probe into the cold frame and have Home Assistant alert you when it’s time to vent the lid.</p>
+        <figure class="figure" style="max-width: 400px; margin-inline: auto">
+          <img decoding="async" loading="lazy" src="/images/apollo-breakout.webp" alt="Breakout board with labeled I²C, GPIO and 1-Wire connectors" width="800" height="800">
+          <figcaption>The breakout is a separate Apollo accessory. Photo by <a href="https://apolloautomation.com/products/apollo-breakout-module">Apollo Automation</a>.</figcaption>
+        </figure>
+        <p>Apollo also sells the <a href="https://apolloautomation.com/products/esphome-c6-board">ESPHome C6 Board</a> separately. Its chip supports Thread, but the firmware determines which network a project uses. See <a href="/esp32-c6-vs-s3">ESP32-C6 vs. S3</a> for the radio differences.</p>
+      </div>
+    </div>
+<!-- End page content -->
+</div>
+<section id="subscribe">
+    <div><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM2.5 6l9.5 7 9.5-7"/></svg> The HA briefing</h2><p>Practical smart home tips and news, delivered on weekdays.</p></div>
+    <form action="/subscribe" method="post" class="sub-form">
+      <input name="name" aria-label="Name" placeholder="Name" autocomplete="name" maxlength="80" required>
+      <input name="email" aria-label="Email address" placeholder="you@example.com" type="email" autocomplete="email" maxlength="254" required>
+      <button type="submit" class="primary">Subscribe</button>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAFXNHNNq9PO5vjk5" data-size="flexible" data-appearance="interaction-only"></div>
+      <p class="sub-status" role="status"></p>
+    </form></section>
+</main>
+<footer class="wrap"><a href="/">hanews.org</a><a href="/explainers">Guides</a><a href="/about">About</a><a href="/advertise">Advertise</a><a href="/feeds">All feeds</a></footer>
+</body>
+</html>
