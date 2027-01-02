@@ -48,6 +48,7 @@ test("versioned icon assets exist and match the header artwork and declared size
     ["/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/site.webmanifest"]);
   const manifest = JSON.parse(read("site.webmanifest"));
   assert.deepEqual(manifest.icons.map(i => i.sizes), ["192x192", "512x512"]);
+  assert.ok(manifest.icons.every(icon => icon.purpose === "any maskable"));
   for (const url of [...urls, ...manifest.icons.map(i => i.src)]) {
     assert.match(url, /^\/[\w.-]+\?v=\w+$/);
     const data = readFileSync(new URL("." + url, root));
@@ -59,6 +60,14 @@ test("versioned icon assets exist and match the header artwork and declared size
   }
   const ico = readFileSync(new URL("favicon.ico", root));
   assert.equal(ico.readUInt16LE(4), 3);
-  assert.deepEqual([ico[6], ico[22], ico[38]], [16, 32, 48]);
+  for (const [index, size] of [16, 32, 48].entries()) {
+    const entry = 6 + index * 16;
+    const dib = ico.readUInt32LE(entry + 12);
+    assert.equal(ico[entry], size);
+    assert.equal(ico.readUInt32LE(dib), 40); // BITMAPINFOHEADER
+    assert.equal(ico.readUInt32LE(dib + 4), size);
+    assert.equal(ico.readUInt32LE(dib + 8), size * 2); // Image plus transparency mask
+    assert.equal(ico.readUInt16LE(dib + 14), 32);
+  }
   assert.ok(read("favicon.svg").includes(icon("home").match(/d="M[^"]+"/)[0]));
 });

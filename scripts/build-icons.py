@@ -12,28 +12,46 @@ root = Path(__file__).resolve().parents[1]
 ET.register_namespace("", "http://www.w3.org/2000/svg")
 
 
-def render(size, apple=False):
+def render(size, home_screen=False):
     svg = ET.parse(root / "favicon.svg").getroot()
     svg.attrib.update(width=str(size), height=str(size))
-    if apple:
-        # Leave space for iOS to mask the corners of the opaque tile.
-        svg.set("viewBox", "-2 -2.25 28 28")
+    if home_screen:
+        # Keep the house inside the central circle of radius 40% of the width.
+        svg.set("viewBox", "-6 -6.25 36 36")
         tile = svg.find("{http://www.w3.org/2000/svg}rect")
-        tile.attrib.update(x="-2", y="-2.25", width="28", height="28", rx="0")
-    pixels = Rsvg.Handle.new_from_data(ET.tostring(svg)).get_pixbuf()
-    return pixels.save_to_bufferv("png", [], [])[1]
+        tile.attrib.update(x="-6", y="-6.25", width="36", height="36", rx="0")
+    return Rsvg.Handle.new_from_data(ET.tostring(svg)).get_pixbuf()
 
 
-for size in (192, 512):
-    (root / f"icon-{size}.png").write_bytes(render(size))
-(root / "apple-touch-icon.png").write_bytes(render(180, apple=True))
+def dib(size):
+    pixels = render(size)
+    rgba = pixels.get_pixels()
+    stride = pixels.get_rowstride()
+    # ICO stores bottom-up BGRA rows followed by a DWORD-aligned AND mask.
+    colors = bytearray()
+    row_bytes = ((size + 31) // 32) * 4
+    mask = bytearray(row_bytes * size)
+    for row in range(size):
+        for x in range(size):
+            i = (size - 1 - row) * stride + 4 * x
+            r, g, b, a = rgba[i:i + 4]
+            colors.extend((b, g, r, a))
+            if not a:
+                mask[row * row_bytes + x // 8] |= 128 >> (x % 8)
+    header = pack("<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0, len(colors), 0, 0, 0, 0)
+    return header + colors + mask
 
-# ICO directory followed by the independently rendered PNG frames.
+
+for size in (180, 192, 512):
+    name = "apple-touch-icon.png" if size == 180 else f"icon-{size}.png"
+    render(size, home_screen=True).savev(str(root / name), "png", [], [])
+
+# ICO directory followed by the independently rendered DIB frames.
 sizes = (16, 32, 48)
 directory = pack("<HHH", 0, 1, len(sizes))
 frames = b""
 for size in sizes:
-    frame = render(size)
+    frame = dib(size)
     offset = 6 + 16 * len(sizes) + len(frames)
     directory += pack("<BBBBHHII", size, size, 0, 0, 1, 32, len(frame), offset)
     frames += frame

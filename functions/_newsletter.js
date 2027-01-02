@@ -441,7 +441,7 @@ export async function previewDraft(env, now = new Date(), edition) {
     headers: {
       "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex, nofollow", "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; img-src https:; manifest-src 'self'; style-src 'unsafe-inline'",
+      "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; img-src 'self' https:; manifest-src 'self'; style-src 'unsafe-inline'",
     },
   });
 }
